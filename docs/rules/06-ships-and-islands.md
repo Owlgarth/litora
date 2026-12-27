@@ -24,10 +24,21 @@ developers.
 - **SEA-00** Whatever a road does for Wardens, progress cards and the Great Road, a ship does too, unless a rule says
   otherwise.
 
-## 1. The map
+## 1. The maps
 
-- **SEA-41** The game has one map for 3 or 4 players, `scenarios/archipelago.json`. Land, sea, islands and harbors are
-  always in the same places. Each game's seed decides the terrain, the numbers and the harbor types (BRD-22).
+- **SEA-41** The game has three maps, each for 3 or 4 players. The host chooses one before the game starts. On each map,
+  land, sea, islands and harbors are always in the same places. Each game's seed decides the terrain, the numbers and
+  the harbor types (BRD-22).
+
+| Map | File | Foreign islands |
+|---|---|---|
+| Four Corners | `scenarios/four_corners.json` | 4, with 4, 4, 3 and 3 Tiles |
+| The Bay | `scenarios/the_bay.json` | 4, with 4, 4, 3 and 3 Tiles |
+| Three Large Islands | `scenarios/three_large_islands.json` | 3, with 5, 5 and 4 Tiles |
+
+All three have 19 Tiles and 9 harbors on the home island and 14 Tiles on the foreign islands, with the same terrains
+and numbers to distribute. A single ship can reach every foreign island from the home island.
+
 - **SEA-01** The map consists of land Tiles and sea Tiles. Connected land Tiles form an island, unless the map file
   assigns them to islands itself (`hexes[].island`).
 - **SEA-02** The map file lists the position of every harbor.
@@ -84,6 +95,8 @@ developers.
     left.
   - A Gold Field with the Bandit on it does not produce.
   - The Trader cannot stand on a Gold Field (TRD-31).
+- **SEA-42** Gold Fields are only on the outer islands, never on the home island. Like every Tile there, they start as
+  Uncharted Tiles and have to be discovered (SEA-33).
 
 ## 4. The Corsair
 
@@ -116,12 +129,14 @@ developers.
 - **SEA-34** The game's seed decides what is on every Tile when the game is created (BRD-22). Exploring only reveals
   it.
 - **SEA-35** An Uncharted Tile is revealed as soon as any player's ship or road reaches one of its 6 Crossings. The
-  piece can be newly built or moved there. The Tile is revealed before anything else happens.
+  piece can be newly built or moved there, or placed during setup (SEA-21). The Tile is revealed before anything else
+  happens.
 - **SEA-36** A revealed Tile is visible to everyone for the rest of the game, even if the piece that revealed it
   leaves.
 - **SEA-37** **Reward:** the player whose piece reveals a Tile gets 1 of its resource from the bank. For a Gold Field,
-  they choose the resource. The Wasteland gives nothing, and neither does an empty bank. If one piece reveals several
-  Tiles, they are handled in order of their Tile IDs. The setting `discovery_reward` turns rewards off.
+  they choose the resource (`choose_gold_resources`). The Wasteland gives nothing, and neither does an empty bank. If
+  one piece reveals several Tiles, they are handled in order of their Tile IDs. The setting `discovery_reward` turns
+  rewards off. A piece placed during setup earns the reward too.
 - **SEA-38** The Bandit cannot be moved to an Uncharted Tile, and the Surveyor's Map card (`swap_numbers`) cannot
   choose one. An Uncharted Tile never produces, because no building can stand next to it before it is revealed.
 - **SEA-39** The server never sends the terrain or number of an Uncharted Tile to a client or a bot. Everyone does

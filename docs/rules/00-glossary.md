@@ -127,3 +127,11 @@ The code uses `active_player` for the player whose turn it is.
 | Supply | A player's own pieces that are not on the board. |
 | Pending decision | A choice the game is waiting for before it can continue. |
 | First attack | The Raider fleet's first attack of the game. The Bandit and the Corsair are not in play before it. |
+
+## 8. Maps
+
+| Name in the game | In the code |
+|---|---|
+| Four Corners | `four_corners` |
+| The Bay | `the_bay` |
+| Three Large Islands | `three_large_islands` |

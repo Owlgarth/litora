@@ -71,7 +71,8 @@ A Crossing holds at most one piece: a building or a Warden, from any player.
 
 ## 2. Harbors
 
-- **TRD-01** A player can use a harbor if they have a building at either end of its Path.
+- **TRD-01** A player can use a harbor if they have a building at either end of its Path. It works at once, even in the
+  turn the building was placed.
 - **TRD-02** A general harbor (`generic`) trades 3 identical cards of any type for 1. A resource harbor trades 2 for
   1, but only when giving its own resource.
 
@@ -85,13 +86,17 @@ A Crossing holds at most one piece: a building or a Warden, from any player.
 - **TRD-13** **How a trade works:**
   1. The active player makes an offer: `{give: {type: n}, receive: {type: n}, to: [seat…] | "all"}`. They can have 3
      offers open at once.
-  2. Each player it is sent to answers `accept`, `decline` or `counter`. A counter is a new offer to the active player
-     only.
-  3. The other players can also make offers to the active player, with up to 2 open each.
-  4. The active player confirms one of the players who accepted, and the cards change hands in one step. If either
-     side can no longer pay, the trade fails with `TRADE_NO_LONGER_VALID`.
+  2. Each player it is sent to answers `accept`, `decline` or `counter`. A counter declines the offer and makes a new
+     one to the active player only. A player can accept only if they have the cards. Nobody is told why a player
+     declined, and the game never declines for a player because they lack the cards.
+  3. The other players can also make offers to the active player, with up to 2 open each, counters included. If the
+     active player accepts one, the trade happens at once.
+  4. For their own offer, the active player confirms one of the players who accepted, and the cards change hands in one
+     step. Until then, a player can take back their acceptance. If either side can no longer pay, the trade fails with
+     `TRADE_NO_LONGER_VALID`.
   5. An offer closes when it is confirmed or cancelled, when the turn ends, or when the player who made it can no
      longer pay.
+  6. Open offers do not stop the active player. They can keep playing without waiting for the answers.
 - **TRD-14** Everyone can see completed trades, including those with the bank: who traded, and which cards.
 
 ### 3.2 With the bank

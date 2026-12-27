@@ -53,12 +53,12 @@ the Raider fleet. It is written for developers.
   it at level 4, it moves to the level-5 player.
 - **MET-04** The player who gains a Capital puts it on one of their Cities that does not have one. A player can hold
   several, each on a different City.
-- **MET-05** A player cannot buy a level that **would give them a Capital** if they have no City to put it on.
-  - If the purchase would not give them a Capital, they do not need a free City. CIT-04 still applies.
-  - A player who already holds the Capital at level 4 and reaches level 5 keeps it on the same City. They do not need
-    another one.
+- **MET-05** To buy **level 4 or level 5** on any track, a player needs a City without a Capital.
+  - This applies even if the purchase would not give them a Capital.
+  - There is one exception: a player who holds the track's Capital at level 4 does not need another City to buy level 5.
+    The Capital stays on the same City.
 - **MET-06** After a player has reached level 5, that track's Capital never moves again. Other players may still buy
-  levels 4 and 5 to draw progress cards more often.
+  levels 4 and 5 to draw progress cards more often, as long as they meet MET-05.
 - **MET-07** A City with a Capital cannot be pillaged (BAR-09), but it does add to raider strength (BAR-03).
 - **MET-08** A City with a Capital produces like any other City and may have a Rampart.
 - **MET-09** The player who gains the Capital chooses the City. The improvement command carries the choice as
@@ -233,4 +233,5 @@ def resolve_barbarian_attack(state):
     state.attacks_count += 1
     if state.attacks_count == 1:
         place_robber(state, state.scenario.robber_entry_hex)
+        place_pirate(state, state.scenario.pirate_entry_hex)
 ```

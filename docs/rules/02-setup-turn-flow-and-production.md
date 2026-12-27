@@ -48,6 +48,7 @@ for developers.
   instead (SEA-21).
 - **SET-07** **Starting resources:** after placing their City, the player gets 1 resource for each Tile around it that
   produces one. They get no commodities and nothing extra for having a City.
+  For a Gold Field, they choose the resource. This cannot happen on the current map (SEA-42).
 - **SET-08** The Village from round 1 gives no starting resources.
 - **SET-09** When the last City and road are placed, the first player's turn begins (`TURN_START`).
 
@@ -103,11 +104,19 @@ engine accepts only commands that answer it. Trading, building and playing cards
 - **TRN-10** **Deciding at the same time:** when several players have to decide about the same event, such as
   discarding on a 7, they all decide at once, unless a rule says otherwise. The game continues when everyone has
   answered. The results apply in turn order from the active player.
-- **TRN-11** **Time limits:**
-  - A turn lasts at most `turn_timeout_s` (120 seconds, or `null` for no limit). When time runs out, the engine
-    discards any progress cards over the limit, lowest value first, and ends the turn.
-  - A pending decision lasts at most `decision_timeout_s` (45 seconds). When time runs out, the Easy bot answers.
-  - After `afk_takeover_after` (3) timeouts in a row, a bot plays the seat until the player returns.
+- **TRN-11** **Time limits** are off by default. The host can turn them on when creating the game. A limit cannot be
+  shorter than 120 seconds.
+  - `turn_timeout_s` (`null`, no limit) limits a turn. When time runs out, the engine discards any progress cards over
+    the limit, lowest value first, and ends the turn.
+  - `decision_timeout_s` (`null`, no limit) limits a pending decision. When time runs out, the Easy bot answers.
+  - After `afk_takeover_after` (3) timeouts in a row, a bot plays the seat until the player returns. Without time limits
+    this never happens, and the game waits for the player.
+- **TRN-12** **Pausing and leaving:**
+  - The game pauses while no human player is connected. Bots wait too.
+  - If a human player is offline, the host can give their seat to a bot. If the host is offline, any other human player
+    in the game can do it. The player gets the seat back as soon as they return and ask for it.
+  - A player who resigns leaves for good, and a bot plays the seat until the end.
+  - VP-13 says when a game ends without a winner.
 
 ## 3. The dice
 
@@ -166,7 +175,8 @@ These rules apply when the total is not 7.
   - If there are not enough and several players should get that type, nobody gets any.
 - **PRD-08** **Scholarship level 3:** a player at Scholarship level 3 or higher who got no cards from production may
   take 1 resource of their choice from the bank. The reason does not matter: the Bandit or a short bank count too.
-  This never happens on a 7. The pending decision is `choose_free_resource`, and it can be declined.
+  This never happens on a 7. The pending decision is `choose_free_resource`, and it can be declined. If the bank is
+  short, players choose one after another, as for Gold Fields (SEA-15).
 - **PRD-09** Choices from Gold Fields come before PRD-08, so a player who gets something from a Gold Field did get
   cards.
 - **PRD-10** Everyone can see what each player got.

@@ -183,14 +183,14 @@ that only the engine tests use.
 
 ## 5. Map file
 
-The map is a JSON file. It fixes the positions and lists the terrains and numbers that each game's seed distributes
+Each map (SEA-41) is a JSON file. It fixes the positions and lists the terrains and numbers that each game's seed distributes
 (BRD-22). This example shows the format with only a few positions.
 
 ```jsonc
 {
-  "id": "archipelago",
+  "id": "the_bay",
   "version": 1,
-  "name_key": "map.archipelago.name",        // key in the translation files
+  "name_key": "map.the_bay.name",            // key in the translation files
   "players": { "min": 3, "max": 4 },
   "vp_target": 15,
   "barbarian_track_length": 7,
@@ -207,7 +207,7 @@ The map is a JSON file. It fixes the positions and lists the terrains and number
     },
     {
       "id": "outer",
-      "islands": [2, 3, 4],
+      "islands": [2, 3, 4, 5],
       "discovered": false,
       "terrain_pool": { "forest": 2, "pasture": 2, "fields": 3, "hills": 2, "mountains": 3, "gold": 2 },
       "number_pool": [3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11]

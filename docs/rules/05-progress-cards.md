@@ -36,7 +36,8 @@ This file defines what every progress card does. It is written for developers.
 - **PC-04** A card can be played in the turn it was drawn.
 - **PC-05** A played card goes face down under its own deck, even if it had no effect. To prevent wasted cards, the
   engine rejects a card when the player could already know that it cannot do anything. "Playable when" below gives the
-  condition for each card. A card whose result depends on hidden cards can always be played.
+  condition for each card. When it asks whether an opponent has cards, it means resources and commodities, unless it
+  says progress card. Apart from these conditions, a card whose result depends on hidden cards can always be played.
 - **PC-06** A player can hold 4 progress cards, not counting VP cards (DIC-07).
 - **PC-07** Everyone can see which card was played and what was chosen, unless the card says otherwise. Everyone can
   also see how many progress cards each player holds, but not which ones.
@@ -79,7 +80,8 @@ This file defines what every progress card does. It is written for developers.
 
 ### Bountiful Harvest: `grain_harvest` (2)
 
-- **Playable when:** at least one of the player's buildings is next to a Farmland Tile.
+- **Playable when:** at least one of the player's buildings is next to a Farmland Tile,
+  and the bank has Grain.
 - **Effect:** the player gets 2 Grain for each Farmland Tile next to their buildings, as far as the bank has them.
   Each Tile counts once, even with several of the player's buildings around it.
 - **Notes:** a Tile with the Bandit on it counts too.
@@ -93,7 +95,8 @@ This file defines what every progress card does. It is written for developers.
 
 ### Deep Veins: `ore_harvest` (2)
 
-- **Playable when:** at least one of the player's buildings is next to a Highlands Tile.
+- **Playable when:** at least one of the player's buildings is next to a Highlands Tile,
+  and the bank has Iron.
 - **Effect:** the player gets 2 Iron for each Highlands Tile next to their buildings, as far as the bank has them.
   Each Tile counts once.
 - **Notes:** a Tile with the Bandit on it counts too.
@@ -120,7 +123,7 @@ This file defines what every progress card does. It is written for developers.
 
 ### Barter Fleet: `commodity_exchange` (2)
 
-- **Playable when:** the player has at least 1 resource.
+- **Playable when:** the player has at least 1 resource, and an opponent has at least 1 card.
 - **Effect:** until the end of the turn, the player can make one offer to each opponent with `commodity_exchange_offer
   {target, resource}`. The player gives 1 resource of their choice, and the opponent must give back 1 commodity of the
   opponent's choice.
@@ -154,14 +157,14 @@ This file defines what every progress card does. It is written for developers.
 
 ### Corner the Market: `take_resource_type` (4)
 
-- **Playable when:** always.
+- **Playable when:** an opponent has at least 1 card, of any type.
 - **Parameters:** `resource`.
 - **Effect:** every opponent gives the player 2 cards of that resource, or 1 if they have only 1.
 - **Visibility:** everyone sees how many cards each opponent gave.
 
 ### Guild Embargo: `take_commodity_type` (2)
 
-- **Playable when:** always.
+- **Playable when:** an opponent has at least 1 card, of any type.
 - **Parameters:** `commodity`.
 - **Effect:** every opponent who has that commodity gives the player 1 of it.
 - **Visibility:** everyone sees who gave a card.
@@ -186,6 +189,7 @@ This file defines what every progress card does. It is written for developers.
 - **Effect:** the player looks at the opponent's progress cards and may take 1. VP cards are not in hand, so they are
   safe.
 - **Decision:** `pick_progress_card`. It can be declined.
+- **Visibility:** only the two players see which card was taken. Everyone sees whether one was taken.
 
 ### Rallying Cry: `activate_all_knights` (2)
 
@@ -207,6 +211,7 @@ This file defines what every progress card does. It is written for developers.
 - **Parameters:** `hex`, a different land Tile from the one the Bandit is on, and not an Uncharted Tile (SEA-38).
 - **Effect:** the player moves the Bandit there and takes 1 random resource or commodity from each opponent who has a
   building next to that Tile. Each opponent loses at most 1 card.
+- **Visibility:** everyone sees who lost a card. Only that opponent and the player see which card it was (ROB-07).
 - **Notes:** this card never moves the Corsair.
 
 ### Charter of Rights: `vp_politics` (1)
@@ -230,7 +235,7 @@ This file defines what every progress card does. It is written for developers.
 
 ### Royal Feast: `leader_gifts` (2)
 
-- **Playable when:** at least one opponent has more VP than the player.
+- **Playable when:** an opponent has more VP than the player and at least 1 card.
 - **Effect:** every opponent with more VP than the player gives them 2 resources or commodities, choosing which. An
   opponent with fewer than 2 gives what they have.
 - **Decision:** `give_cards`, for those opponents at the same time (TRN-10).
@@ -238,8 +243,8 @@ This file defines what every progress card does. It is written for developers.
 
 ### Unrest: `leaders_discard` (2)
 
-- **Playable when:** at least one opponent has as many VP as the player, or more.
-- **Effect:** each of those opponents returns half of their resources and commodities to the bank, rounded down,
-  choosing which.
+- **Playable when:** an opponent has as many VP as the player, or more, and at least 2 cards.
+- **Effect:** every opponent with as many VP as the player, or more, returns half of their resources and
+  commodities to the bank, rounded down, choosing which.
 - **Decision:** `discard_cards`, for those opponents at the same time (TRN-10).
 - **Visibility:** everyone sees the discarded cards.
