@@ -1,0 +1,21 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #2b2520;
+  --color-muted: #6a5c4e;
+  --color-paper: #fffaf0;
+  --color-sand: #efe4d0;
+  --color-sand-deep: #e4d5ba;
+  --color-line: #dccbaa;
+  --color-sea: #2a6673;
+  --color-main: #0b7a6e;
+  --color-main-deep: #096358;
+  --color-good: #0b6b3a;
+  --color-bad: #b3261e;
+  --font-sans: system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-sea);
+  color: var(--color-ink);
+}

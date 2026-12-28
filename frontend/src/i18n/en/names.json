@@ -1,0 +1,128 @@
+{
+  "board": {
+    "player": "Player",
+    "vp": "Victory Point",
+    "hex": "Tile",
+    "undiscovered": "Uncharted Tile",
+    "vertex": "Crossing",
+    "edge": "Path",
+    "number_token": "Number marker",
+    "harbor": "Harbor"
+  },
+  "terrain": {
+    "hills": "Clay Pits",
+    "forest": "Woodland",
+    "pasture": "Meadow",
+    "fields": "Farmland",
+    "mountains": "Highlands",
+    "desert": "Wasteland",
+    "gold": "Gold Field",
+    "sea": "Sea"
+  },
+  "resource": {
+    "brick": "Clay",
+    "lumber": "Timber",
+    "wool": "Fleece",
+    "grain": "Grain",
+    "ore": "Iron"
+  },
+  "commodity": {
+    "paper": "Parchment",
+    "cloth": "Silk",
+    "coin": "Coin"
+  },
+  "piece": {
+    "road": "Road",
+    "ship": "Ship",
+    "settlement": "Village",
+    "city": "City",
+    "city_wall": "Rampart",
+    "knight": "Warden",
+    "knight_1": "Militia",
+    "knight_2": "Veteran",
+    "knight_3": "Champion",
+    "metropolis": "Capital",
+    "metropolis_science": "Scholar's Capital",
+    "metropolis_trade": "Merchant's Capital",
+    "metropolis_politics": "Sovereign's Capital",
+    "robber": "Bandit",
+    "pirate": "Corsair",
+    "merchant": "Trader",
+    "barbarians": "Raider fleet",
+    "defender_token": "Hero's Laurel",
+    "island_bonus": "Explorer's Mark",
+    "longest_route": "Great Road"
+  },
+  "dice": {
+    "marked_die": "Omen die",
+    "plain_die": "Plain die",
+    "event_die": "Event die",
+    "ship": "Raider sail",
+    "science": "Scholarship gate",
+    "trade": "Commerce gate",
+    "politics": "Statecraft gate"
+  },
+  "track": {
+    "science": "Scholarship",
+    "trade": "Commerce",
+    "politics": "Statecraft"
+  },
+  "level": {
+    "science": {
+      "0": "Plain City",
+      "1": "Scriptorium",
+      "2": "Archive",
+      "3": "Workshop",
+      "4": "Observatory",
+      "5": "Academy"
+    },
+    "trade": {
+      "0": "Plain City",
+      "1": "Bazaar",
+      "2": "Warehouse",
+      "3": "Caravanserai",
+      "4": "Counting House",
+      "5": "Exchange Hall"
+    },
+    "politics": {
+      "0": "Plain City",
+      "1": "Council Hut",
+      "2": "Envoy House",
+      "3": "Citadel",
+      "4": "Tribunal",
+      "5": "Senate"
+    }
+  },
+  "card": {
+    "set_dice": "Loaded Fortune",
+    "discount_improvement": "Master Builder",
+    "free_wall": "Stonemasons",
+    "swap_numbers": "Surveyor's Map",
+    "grain_harvest": "Bountiful Harvest",
+    "cheap_city": "Civic Charter",
+    "ore_harvest": "Deep Veins",
+    "vp_science": "Great Treatise",
+    "free_roads": "Pathfinders",
+    "free_promotions": "Forge Masters",
+    "commodity_exchange": "Barter Fleet",
+    "take_from_leader": "Levy",
+    "place_merchant": "Trader",
+    "trade_rate_boost": "Trade Winds",
+    "take_resource_type": "Corner the Market",
+    "take_commodity_type": "Guild Embargo",
+    "remove_route": "Border Treaty",
+    "steal_progress_card": "Spy Ring",
+    "activate_all_knights": "Rallying Cry",
+    "force_displace": "Conspiracy",
+    "robber_tax": "Tax Collector",
+    "vp_politics": "Charter of Rights",
+    "defect_knight": "Turncoat",
+    "leader_gifts": "Royal Feast",
+    "leaders_discard": "Unrest"
+  },
+  "map": {
+    "four_corners": { "name": "Four Corners" },
+    "the_bay": { "name": "The Bay" },
+    "three_large_islands": { "name": "Three Large Islands" }
+  }
+}

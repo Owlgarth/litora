@@ -1,0 +1,11 @@
+{
+  "app": {
+    "name": "Litora",
+    "tagline": "Sail and Settle"
+  },
+  "server": {
+    "connecting": "Connecting to the server…",
+    "connected": "The server is ready.",
+    "failed": "The server does not answer. Is it running?"
+  }
+}

@@ -1,0 +1,192 @@
+#!/usr/bin/env bash
+# The one entry point for local work. Run ./dev.sh without arguments for the list of commands.
+# It has to run with bash 3.2, the version that macOS ships: no mapfile, no associative arrays.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+TYPES=frontend/src/api/generated/openapi.ts
+
+usage() {
+    cat <<'EOF'
+Usage: ./dev.sh <command> [args]
+
+Start
+  up                  Start the server and the client in the background and wait until they answer
+  down                Stop both
+  backend, frontend   Start one of them in this terminal. Both reload when a file changes
+
+Tools
+  setup               Install the packages of both parts and create .env
+  hexgame <args>      The command line tool of the server
+  pnpm <args>         pnpm in frontend/
+  gen-types           Write the TypeScript types of the API again
+
+Quality
+  lint                Format the code and fix what can be fixed
+  check [--all]       Check format, types, layers and names. --all adds the production build
+  proof <name>        Run one proof and print its details: layers, names, shortcuts
+  look <path> [name]  Take a screenshot of a page into tmp/look/. Needs ./dev.sh up
+EOF
+}
+
+die() {
+    echo "Error: $*" >&2
+    exit 1
+}
+
+load_env() {
+    [ -f .env ] || die ".env is missing. Run: ./dev.sh setup"
+    set -a
+    # shellcheck disable=SC1091
+    . ./.env
+    set +a
+}
+
+backend_run() { (cd backend && uv run --quiet "$@"); }
+frontend_run() { (cd frontend && pnpm --silent "$@"); }
+
+# exec: the process keeps its number, so `down` stops the program itself and not only this script.
+start_backend() {
+    cd backend
+    exec .venv/bin/uvicorn --factory hexgame.api.app:create_app --port "$API_PORT" --reload --reload-dir src
+}
+
+start_frontend() {
+    cd frontend
+    exec node_modules/.bin/vite
+}
+
+answers() { curl -sf -o /dev/null "http://localhost:$1"; }
+
+wait_for() {
+    local _
+    for _ in $(seq 1 30); do
+        answers "$2" && return 0
+        sleep 1
+    done
+    tail -20 "tmp/$1.log" >&2
+    die "the $1 does not answer. Its messages are above and in tmp/$1.log"
+}
+
+up() {
+    down
+    ! answers "$API_PORT/healthz" || die "another program uses port $API_PORT. Change API_PORT in .env"
+    ! answers "$UI_PORT/" || die "another program uses port $UI_PORT. Change UI_PORT in .env"
+    (start_backend) >tmp/backend.log 2>&1 &
+    echo $! >tmp/backend.pid
+    (start_frontend) >tmp/frontend.log 2>&1 &
+    echo $! >tmp/frontend.pid
+    wait_for backend "$API_PORT/healthz"
+    wait_for frontend "$UI_PORT/"
+    echo "ready: http://localhost:$UI_PORT"
+}
+
+down() {
+    local name pid
+    for name in backend frontend; do
+        [ -f "tmp/$name.pid" ] || continue
+        pid=$(cat "tmp/$name.pid")
+        # Only stop the process if it is still ours: numbers are used again.
+        if ps -o command= -p "$pid" 2>/dev/null | grep -qE 'uvicorn|vite'; then
+            kill "$pid"
+            while kill -0 "$pid" 2>/dev/null; do sleep 0.2; done
+        fi
+        rm "tmp/$name.pid"
+    done
+}
+
+# Run one step quietly. Show its output only when it fails.
+step() {
+    local name=$1 out
+    shift
+    if out=$("$@" 2>&1); then
+        echo "ok      $name"
+    else
+        echo "FAILED  $name"
+        echo "$out"
+        FAILED=1
+    fi
+}
+
+write_types() {
+    backend_run hexgame openapi >tmp/openapi.json
+    frontend_run exec openapi-typescript ../tmp/openapi.json -o "$1" >/dev/null
+}
+
+types_are_current() {
+    write_types ../tmp/openapi.ts
+    diff "$TYPES" tmp/openapi.ts || die "the API types are old. Run: ./dev.sh gen-types"
+}
+
+proof() {
+    case "${1:-}" in
+        layers | names | shortcuts) PYTHONDONTWRITEBYTECODE=1 backend_run python "../tools/check_$1.py" ;;
+        *) die "unknown proof '${1:-}'. Known: layers, names, shortcuts" ;;
+    esac
+}
+
+check() {
+    FAILED=0
+    step "backend format" backend_run ruff format --check .
+    step "backend lint" backend_run ruff check .
+    step "backend types" backend_run mypy
+    step "layers" proof layers
+    step "shortcuts" proof shortcuts
+    if [ -f frontend/package.json ]; then
+        step "names" proof names
+        step "frontend format" frontend_run format:check
+        step "frontend lint" frontend_run lint
+        step "frontend types" frontend_run types
+        step "API types" types_are_current
+        [ "${1:-}" != "--all" ] || step "production build" frontend_run build
+    else
+        echo "skipped frontend: there is no frontend/package.json yet"
+    fi
+    [ "$FAILED" = 0 ] || die "the check found problems"
+    echo "check: all green"
+}
+
+mkdir -p tmp
+command=${1:-help}
+[ $# -eq 0 ] || shift
+
+case "$command" in
+    setup)
+        [ -f .env ] || cp example.env .env
+        (cd backend && uv sync)
+        [ ! -f frontend/package.json ] || (cd frontend && pnpm install)
+        ;;
+    up)
+        load_env
+        up
+        ;;
+    down) down ;;
+    backend)
+        load_env
+        start_backend
+        ;;
+    frontend)
+        load_env
+        start_frontend
+        ;;
+    hexgame) backend_run hexgame "$@" ;;
+    pnpm) (cd frontend && pnpm "$@") ;;
+    gen-types) write_types "src/api/generated/openapi.ts" ;;
+    lint)
+        backend_run ruff check --fix .
+        backend_run ruff format .
+        frontend_run format
+        frontend_run lint
+        ;;
+    check) check "$@" ;;
+    proof) proof "$@" ;;
+    look)
+        load_env
+        frontend_run exec node scripts/look.mjs "$@"
+        ;;
+    help | -h | --help) usage ;;
+    *)
+        usage >&2
+        die "unknown command '$command'"
+        ;;
+esac
