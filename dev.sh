@@ -24,7 +24,15 @@ Tools
 Quality
   lint                Format the code and fix what can be fixed
   check [--all]       Check format, types, layers and names. --all adds the production build
-  proof <name>        Run one proof and print its details: layers, names, shortcuts
+  proof <name>        Run one proof and print its details:
+                      layers, names, shortcuts   how the code is built
+                      foundation, map            the base of the engine, and a new board as text
+                      examples, PRD-07           all worked examples, or those of one rule or card
+                      random [--games 200]       whole games with random and forbidden moves
+                      rules                      which rules have no example yet
+                      secrets                    nobody sees what the rules keep secret
+                      bots [--games 100]         bots play whole games, with a report
+                      bot-examples               what the bot does in clear positions
   look <path> [name]  Take a screenshot of a page into tmp/look/. Needs ./dev.sh up
 EOF
 }
@@ -120,9 +128,22 @@ types_are_current() {
 
 proof() {
     case "${1:-}" in
-        layers | names | shortcuts) PYTHONDONTWRITEBYTECODE=1 backend_run python "../tools/check_$1.py" ;;
-        *) die "unknown proof '${1:-}'. Known: layers, names, shortcuts" ;;
+        layers | names | shortcuts) tool "check_$1" ;;
+        foundation) tool check_foundation "${@:2}" ;;
+        map) tool print_map "${@:2}" ;;
+        random) tool random_games "${@:2}" ;;
+        rules) tool check_rules ;;
+        secrets) tool check_secrets "${@:2}" ;;
+        bots) tool bot_games "${@:2}" ;;
+        bot-examples) tool bot_examples ;;
+        "" | -*) die "which proof? Run ./dev.sh for the list" ;;
+        *) tool examples "$1" ;;
     esac
+}
+
+tool() {
+    [ -f "tools/$1.py" ] || die "tools/$1.py does not exist yet"
+    PYTHONDONTWRITEBYTECODE=1 backend_run python "../tools/$1.py" "${@:2}"
 }
 
 check() {
@@ -132,6 +153,11 @@ check() {
     step "backend types" backend_run mypy
     step "layers" proof layers
     step "shortcuts" proof shortcuts
+    [ ! -f tools/check_foundation.py ] || step "foundation" proof foundation --boards 10
+    [ ! -f tools/examples.py ] || step "examples" proof examples
+    [ ! -f tools/random_games.py ] || step "random games" proof random --games 20
+    [ ! -f tools/check_secrets.py ] || step "secrets" proof secrets --games 20
+    [ ! -f tools/bot_games.py ] || step "bots" proof bots --games 16
     if [ -f frontend/package.json ]; then
         step "names" proof names
         step "frontend format" frontend_run format:check

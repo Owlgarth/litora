@@ -1,0 +1,464 @@
+{
+ "id": "practice",
+ "version": 1,
+ "name_key": "map.practice.name",
+ "players": {
+  "min": 3,
+  "max": 4
+ },
+ "vp_target": 15,
+ "barbarian_track_length": 7,
+ "hexes": [
+  {
+   "q": -2,
+   "r": 0,
+   "island": 1
+  },
+  {
+   "q": -2,
+   "r": 1,
+   "island": 1
+  },
+  {
+   "q": -2,
+   "r": 2,
+   "island": 1
+  },
+  {
+   "q": -1,
+   "r": -1,
+   "island": 1
+  },
+  {
+   "q": -1,
+   "r": 0,
+   "island": 1
+  },
+  {
+   "q": -1,
+   "r": 1,
+   "island": 1
+  },
+  {
+   "q": -1,
+   "r": 2,
+   "island": 1
+  },
+  {
+   "q": 0,
+   "r": -2,
+   "island": 1
+  },
+  {
+   "q": 0,
+   "r": -1,
+   "island": 1
+  },
+  {
+   "q": 0,
+   "r": 0,
+   "island": 1
+  },
+  {
+   "q": 0,
+   "r": 1,
+   "island": 1
+  },
+  {
+   "q": 0,
+   "r": 2,
+   "island": 1
+  },
+  {
+   "q": 1,
+   "r": -2,
+   "island": 1
+  },
+  {
+   "q": 1,
+   "r": -1,
+   "island": 1
+  },
+  {
+   "q": 1,
+   "r": 0,
+   "island": 1
+  },
+  {
+   "q": 1,
+   "r": 1,
+   "island": 1
+  },
+  {
+   "q": 2,
+   "r": -2,
+   "island": 1
+  },
+  {
+   "q": 2,
+   "r": -1,
+   "island": 1
+  },
+  {
+   "q": 2,
+   "r": 0,
+   "island": 1
+  },
+  {
+   "q": 4,
+   "r": -2,
+   "island": 2
+  },
+  {
+   "q": 4,
+   "r": -1,
+   "island": 2
+  },
+  {
+   "q": 5,
+   "r": -2,
+   "island": 2
+  },
+  {
+   "q": -4,
+   "r": 1,
+   "island": 3
+  },
+  {
+   "q": -4,
+   "r": 2,
+   "island": 3
+  }
+ ],
+ "regions": [
+  {
+   "id": "home",
+   "islands": [
+    1
+   ],
+   "discovered": true,
+   "terrain_pool": {
+    "forest": 4,
+    "pasture": 4,
+    "fields": 4,
+    "hills": 3,
+    "mountains": 3,
+    "desert": 1
+   },
+   "number_pool": [
+    2,
+    3,
+    3,
+    4,
+    4,
+    5,
+    5,
+    6,
+    6,
+    8,
+    8,
+    9,
+    9,
+    10,
+    10,
+    11,
+    11,
+    12
+   ]
+  },
+  {
+   "id": "outer",
+   "islands": [
+    2,
+    3
+   ],
+   "discovered": false,
+   "terrain_pool": {
+    "gold": 1,
+    "mountains": 1,
+    "desert": 1,
+    "fields": 1,
+    "pasture": 1
+   },
+   "number_pool": [
+    4,
+    5,
+    9,
+    10
+   ]
+  }
+ ],
+ "constraints": [],
+ "profile": "balanced",
+ "sea_hexes": [
+  {
+   "q": -5,
+   "r": 1
+  },
+  {
+   "q": -5,
+   "r": 2
+  },
+  {
+   "q": -5,
+   "r": 3
+  },
+  {
+   "q": -4,
+   "r": 0
+  },
+  {
+   "q": -4,
+   "r": 3
+  },
+  {
+   "q": -3,
+   "r": 0
+  },
+  {
+   "q": -3,
+   "r": 1
+  },
+  {
+   "q": -3,
+   "r": 2
+  },
+  {
+   "q": -3,
+   "r": 3
+  },
+  {
+   "q": -2,
+   "r": -1
+  },
+  {
+   "q": -2,
+   "r": 3
+  },
+  {
+   "q": -1,
+   "r": -2
+  },
+  {
+   "q": -1,
+   "r": 3
+  },
+  {
+   "q": 0,
+   "r": -3
+  },
+  {
+   "q": 0,
+   "r": 3
+  },
+  {
+   "q": 1,
+   "r": -3
+  },
+  {
+   "q": 1,
+   "r": 2
+  },
+  {
+   "q": 2,
+   "r": -3
+  },
+  {
+   "q": 2,
+   "r": 1
+  },
+  {
+   "q": 3,
+   "r": -3
+  },
+  {
+   "q": 3,
+   "r": -2
+  },
+  {
+   "q": 3,
+   "r": -1
+  },
+  {
+   "q": 3,
+   "r": 0
+  },
+  {
+   "q": 4,
+   "r": -3
+  },
+  {
+   "q": 4,
+   "r": 0
+  },
+  {
+   "q": 5,
+   "r": -3
+  },
+  {
+   "q": 5,
+   "r": -1
+  },
+  {
+   "q": 6,
+   "r": -3
+  },
+  {
+   "q": 6,
+   "r": -2
+  }
+ ],
+ "harbors": {
+  "positions": [
+   {
+    "q": 0,
+    "r": -2,
+    "side": "NW"
+   },
+   {
+    "q": 2,
+    "r": -2,
+    "side": "NE"
+   },
+   {
+    "q": 3,
+    "r": 0,
+    "side": "W"
+   },
+   {
+    "q": -2,
+    "r": 1,
+    "side": "W"
+   },
+   {
+    "q": 0,
+    "r": 3,
+    "side": "NW"
+   }
+  ],
+  "types": {
+   "generic": 2,
+   "grain": 1,
+   "wool": 1,
+   "ore": 1
+  }
+ },
+ "robber_entry_hex": "first_desert",
+ "pirate_entry_hex": {
+  "q": 3,
+  "r": -2
+ },
+ "setup": {
+  "allowed_islands": [
+   1
+  ]
+ },
+ "island_bonus_vp": 1,
+ "fixed": {
+  "hexes": {
+   "h:-4:1": [
+    "mountains",
+    10
+   ],
+   "h:-4:2": [
+    "gold",
+    4
+   ],
+   "h:-2:0": [
+    "hills",
+    5
+   ],
+   "h:-2:1": [
+    "hills",
+    12
+   ],
+   "h:-2:2": [
+    "fields",
+    4
+   ],
+   "h:-1:-1": [
+    "fields",
+    6
+   ],
+   "h:-1:0": [
+    "pasture",
+    3
+   ],
+   "h:-1:1": [
+    "desert",
+    null
+   ],
+   "h:-1:2": [
+    "pasture",
+    8
+   ],
+   "h:0:-2": [
+    "forest",
+    10
+   ],
+   "h:0:-1": [
+    "mountains",
+    9
+   ],
+   "h:0:0": [
+    "pasture",
+    11
+   ],
+   "h:0:1": [
+    "forest",
+    3
+   ],
+   "h:0:2": [
+    "fields",
+    10
+   ],
+   "h:1:-2": [
+    "forest",
+    2
+   ],
+   "h:1:-1": [
+    "fields",
+    6
+   ],
+   "h:1:0": [
+    "mountains",
+    4
+   ],
+   "h:1:1": [
+    "forest",
+    8
+   ],
+   "h:2:-2": [
+    "hills",
+    9
+   ],
+   "h:2:-1": [
+    "pasture",
+    11
+   ],
+   "h:2:0": [
+    "mountains",
+    5
+   ],
+   "h:4:-2": [
+    "desert",
+    null
+   ],
+   "h:4:-1": [
+    "pasture",
+    5
+   ],
+   "h:5:-2": [
+    "fields",
+    9
+   ]
+  },
+  "harbors": [
+   "wool",
+   "generic",
+   "generic",
+   "grain",
+   "ore"
+  ]
+ }
+}
