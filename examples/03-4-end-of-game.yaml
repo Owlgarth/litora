@@ -1,0 +1,33 @@
+# Winning. The words are explained in README.md.
+
+- id: VP-10 a
+  says: The active player wins at once with 15 points.
+  given:
+    config: {vp_target: 15}
+    settlements: {0: ["c:0:0:N"]}
+    laurels: {0: 13}
+    hands: {0: {grain: 2, ore: 3}}
+  do: [{build_city: {vertex: "c:0:0:N"}}]
+  then:
+    gets: {0: {grain: -2, ore: -3}}
+    winner: 0
+    phase: GAME_OVER
+    sees: {1: {GameWon: {winner: 0, reason: victory, points: {0: 15, 1: 0, 2: 0, 3: 0}}}}
+
+- id: VP-10 b
+  says: After the end, nothing works any more.
+  given: {turn: {phase: GAME_OVER}}
+  do: [{end_turn: {}}]
+  then: {refused: GAME_OVER}
+
+- id: VP-11 a
+  says: A player with enough points in someone else's turn wins when their own turn begins, before rolling.
+  given: {turn: {active: 0}, laurels: {1: 15}}
+  do: [{end_turn: {}}]
+  then: {winner: 1, active: 1, phase: GAME_OVER, never: [DiceRolled]}
+
+- id: VP-11 b
+  says: Until then, the game goes on.
+  given: {turn: {active: 0, phase: TURN_START}, laurels: {1: 15}}
+  do: [{roll: [1, 1, science]}]
+  then: {phase: ACTION, winner: null}

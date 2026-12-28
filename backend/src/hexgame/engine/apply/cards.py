@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import Any
 
 from hexgame.engine.apply.tools import move
-from hexgame.engine.events import FreeResourceChosen, ResourcesProduced, ShortageApplied
+from hexgame.engine.events import CardsDiscarded, CardStolen, FreeResourceChosen, ResourcesProduced, ShortageApplied
 from hexgame.engine.queries import turn_order
 from hexgame.engine.state import GameState
 
@@ -27,8 +27,21 @@ def free_resource_chosen(state: GameState, event: FreeResourceChosen) -> None:
         move(state, {event.resource: 1}, None, event.seat)
 
 
+def cards_discarded(state: GameState, event: CardsDiscarded) -> None:
+    """Return the chosen cards to the bank (ROB-02)."""
+    move(state, event.cards, event.seat, None)
+
+
+def card_stolen(state: GameState, event: CardStolen) -> None:
+    """Move the drawn card and advance the steal stream position (ROB-05)."""
+    move(state, {event.card_type: 1}, event.from_seat, event.to_seat)
+    state.counters["steal"] = event.steal_no
+
+
 APPLY: dict[str, Callable[[GameState, Any], None]] = {
     "ResourcesProduced": resources_produced,
     "ShortageApplied": shortage_applied,
     "FreeResourceChosen": free_resource_chosen,
+    "CardsDiscarded": cards_discarded,
+    "CardStolen": card_stolen,
 }

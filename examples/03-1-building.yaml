@@ -1,0 +1,256 @@
+# Roads, Villages, Cities, Ramparts and points. The words are explained in README.md.
+
+- id: BLD-01a a
+  says: A road costs 1 Clay and 1 Timber.
+  also: [BLD-02, BLD-12]
+  given: {settlements: {0: ["c:0:0:N"]}, hands: {0: {brick: 2, lumber: 1}}}
+  do: [{build_road: {edge: "s:0:0:NE"}}]
+  then: {gets: {0: {brick: -1, lumber: -1}}, at: {"s:0:0:NE": road 0}, supply: {0: {road: 14}}, bank: {brick: 18, lumber: 19}}
+
+- id: BLD-01c a
+  says: A Village costs 1 Clay, 1 Timber, 1 Fleece and 1 Grain.
+  also: [BLD-11]
+  given: {roads: {0: ["s:0:0:NE"]}, hands: {0: {brick: 1, lumber: 1, wool: 1, grain: 1}}}
+  do: [{build_settlement: {vertex: "c:0:0:N"}}]
+  then: {gets: {0: {brick: -1, lumber: -1, wool: -1, grain: -1}}, at: {"c:0:0:N": settlement 0}, vp: {0: 1}}
+
+- id: BLD-01d a
+  says: A City costs 2 Grain and 3 Iron, and the Village comes back.
+  also: [BLD-13, CMP-41]
+  given: {settlements: {0: ["c:0:0:N"]}, hands: {0: {grain: 2, ore: 3}}}
+  do: [{build_city: {vertex: "c:0:0:N"}}]
+  then: {gets: {0: {grain: -2, ore: -3}}, at: {"c:0:0:N": city 0}, supply: {0: {settlement: 5, city: 3}}, vp: {0: 2}}
+
+- id: BLD-01e a
+  says: A Rampart costs 2 Clay.
+  also: [WAL-01]
+  given: {cities: {0: ["c:0:0:N"]}, hands: {0: {brick: 2}}}
+  do: [{build_city_wall: {vertex: "c:0:0:N"}}]
+  then: {gets: {0: {brick: -2}}, at: {"c:0:0:N": city 0 wall}, supply: {0: {city_wall: 2}}}
+
+- id: BLD-02 a
+  says: Too few cards.
+  given: {settlements: {0: ["c:0:0:N"]}, hands: {0: {brick: 1}}}
+  do: [{build_road: {edge: "s:0:0:NE"}}]
+  then: {refused: BLD-02}
+
+- id: BLD-02 b
+  says: What the player can pay and where it could stand are two different things.
+  given: {settlements: {0: ["c:0:0:N"]}, hands: {0: {brick: 2, grain: 2, ore: 2}}}
+  do: []
+  then:
+    legal:
+      0:
+        build.road: {affordable: false, edges: ["e:0:0:NE", "e:0:0:NW", "e:1:-1:W"]}
+      1: {can_end_turn: false}
+
+- id: BLD-03 a
+  says: Without a City in the supply, no City can be built.
+  also: [CMP-40]
+  given:
+    cities: {0: ["c:0:-2:N", "c:2:-2:N", "c:2:0:SE", "c:-1:2:S"]}
+    settlements: {0: ["c:0:0:N"]}
+    hands: {0: {grain: 2, ore: 3}}
+  do: [{build_city: {vertex: "c:0:0:N"}}]
+  then: {refused: CMP-40}
+
+- id: BLD-10 a
+  says: A Village cannot stand next to another building, not even an own one.
+  given: {settlements: {0: ["c:0:0:N"]}, roads: {0: ["s:0:0:NE"]}, hands: {0: {brick: 1, lumber: 1, wool: 1, grain: 1}}}
+  do: [{build_settlement: {vertex: "c:0:0:NE"}}]
+  then: {refused: BLD-10}
+
+- id: BLD-10 b
+  says: A Warden next to the Crossing does not matter.
+  given:
+    roads: {0: ["s:0:0:NE", "s:0:0:E"], 1: ["s:1:-1:SE"]}
+    knights: {1: {"c:1:-1:SE": "1"}}
+    hands: {0: {brick: 1, lumber: 1, wool: 1, grain: 1}}
+  do: [{build_settlement: {vertex: "c:0:0:NE"}}]
+  then: {gets: {0: {brick: -1, lumber: -1, wool: -1, grain: -1}}, at: {"c:0:0:NE": settlement 0}}
+
+- id: BLD-11 a
+  says: A Village needs an own road or ship.
+  given: {roads: {1: ["s:0:0:NE"]}, hands: {0: {brick: 1, lumber: 1, wool: 1, grain: 1}}}
+  do: [{build_settlement: {vertex: "c:0:0:N"}}]
+  then: {refused: BLD-11}
+
+- id: BLD-11 b
+  says: The player's own Warden is in the way too.
+  also: [KN-41]
+  given: {roads: {0: ["s:0:0:NE"]}, knights: {0: {"c:0:0:N": "1"}}, hands: {0: {brick: 1, lumber: 1, wool: 1, grain: 1}}}
+  do: [{build_settlement: {vertex: "c:0:0:N"}}]
+  then: {refused: BLD-11}
+
+- id: BLD-11 c
+  says: A Village needs a Crossing at a land Tile.
+  given: {ships: {0: ["s:0:-3:E"]}, hands: {0: {brick: 1, lumber: 1, wool: 1, grain: 1}}}
+  do: [{build_settlement: {vertex: "c:0:-3:NE"}}]
+  then: {refused: BLD-11}
+
+- id: BLD-12 a
+  says: A road goes on from another own road.
+  given: {settlements: {0: ["c:0:0:N"]}, roads: {0: ["s:0:0:NE"]}, hands: {0: {brick: 1, lumber: 1}}}
+  do: [{build_road: {edge: "s:0:0:E"}}]
+  then: {gets: {0: {brick: -1, lumber: -1}}, at: {"s:0:0:E": road 0}}
+
+- id: BLD-12 b
+  says: An opponent's Village on the Crossing between is in the way.
+  given: {settlements: {0: ["c:0:0:N"], 1: ["c:0:0:SE"]}, roads: {0: ["s:0:0:NE", "s:0:0:E"]}, hands: {0: {brick: 1, lumber: 1}}}
+  do: [{build_road: {edge: "s:0:0:SE"}}]
+  then: {refused: BLD-12}
+
+- id: BLD-12 c
+  says: An opponent's Warden is in the way too.
+  also: [KN-40]
+  given:
+    settlements: {0: ["c:0:0:N"]}
+    roads: {0: ["s:0:0:NE"], 1: ["s:1:-1:SE"]}
+    knights: {1: {"c:0:0:NE": "1"}}
+    hands: {0: {brick: 1, lumber: 1}}
+  do: [{build_road: {edge: "s:0:0:E"}}]
+  then: {refused: BLD-12}
+
+- id: BLD-12 d
+  says: The player's own Warden is not in the way.
+  given: {roads: {0: ["s:0:0:NE"]}, knights: {0: {"c:0:0:NE": "1"}}, hands: {0: {brick: 1, lumber: 1}}}
+  do: [{build_road: {edge: "s:0:0:E"}}]
+  then: {gets: {0: {brick: -1, lumber: -1}}, at: {"s:0:0:E": road 0}}
+
+- id: BLD-12 e
+  says: A ship is not enough to go on with a road.
+  also: [SEA-07]
+  given: {ships: {0: ["s:0:-2:NW"]}, hands: {0: {brick: 1, lumber: 1}}}
+  do: [{build_road: {edge: "s:0:-2:NE"}}]
+  then: {refused: BLD-12}
+
+- id: BLD-12 f
+  says: With the player's building between them, the road can go on from the ship.
+  given: {settlements: {0: ["c:0:-2:N"]}, ships: {0: ["s:0:-2:NW"]}, hands: {0: {brick: 1, lumber: 1}}}
+  do: [{build_road: {edge: "s:0:-2:NE"}}]
+  then: {gets: {0: {brick: -1, lumber: -1}}, at: {"s:0:-2:NE": road 0}}
+
+- id: BLD-12 g
+  says: No road between two sea Tiles.
+  also: [SEA-03]
+  given: {ships: {0: ["s:0:-2:NW"]}, settlements: {0: ["c:0:-2:N"]}, hands: {0: {brick: 1, lumber: 1}}}
+  do: [{build_road: {edge: "s:0:-3:E"}}]
+  then: {refused: BLD-12}
+
+- id: BLD-12 h
+  says: A Path holds only one piece.
+  given: {settlements: {0: ["c:0:0:N"]}, roads: {1: ["s:0:0:NE"]}, hands: {0: {brick: 1, lumber: 1}}}
+  do: [{build_road: {edge: "s:0:0:NE"}}]
+  then: {refused: BLD-12}
+
+- id: BLD-13 a
+  says: Only an own Village can become a City.
+  given: {settlements: {1: ["c:0:0:N"]}, hands: {0: {grain: 2, ore: 3}}}
+  do: [{build_city: {vertex: "c:0:0:N"}}]
+  then: {refused: BLD-13}
+
+- id: BLD-13 b
+  says: A laid-down City has to be upgraded first.
+  also: [BAR-12]
+  given: {settlements: {0: ["c:0:0:N"]}, laid_down: {0: ["c:0:2:N"]}, hands: {0: {grain: 2, ore: 3}}}
+  do: [{build_city: {vertex: "c:0:0:N"}}]
+  then: {refused: BLD-13}
+
+- id: BLD-13 c
+  says: Upgrading a laid-down City costs the normal price and moves no piece.
+  given: {laid_down: {0: ["c:0:2:N"]}, hands: {0: {grain: 2, ore: 3}}}
+  do: [{build_city: {vertex: "c:0:2:N"}}]
+  then: {gets: {0: {grain: -2, ore: -3}}, at: {"c:0:2:N": city 0}, supply: {0: {city: 3, settlement: 5}}}
+
+- id: BLD-13 d
+  says: Another player's laid-down City does not matter.
+  given: {settlements: {0: ["c:0:0:N"]}, laid_down: {1: ["c:0:2:N"]}, hands: {0: {grain: 2, ore: 3}}}
+  do: [{build_city: {vertex: "c:0:0:N"}}]
+  then: {gets: {0: {grain: -2, ore: -3}}, at: {"c:0:0:N": city 0}}
+
+- id: BLD-13 e
+  says: A City cannot be upgraded again.
+  given: {cities: {0: ["c:0:0:N"]}, hands: {0: {grain: 2, ore: 3}}}
+  do: [{build_city: {vertex: "c:0:0:N"}}]
+  then: {refused: BLD-13}
+
+- id: BLD-13 f
+  says: No City left in the supply, but the laid-down one can still be upgraded.
+  given:
+    laid_down: {0: ["c:0:2:N"]}
+    cities: {0: ["c:0:-2:N", "c:2:-2:N", "c:2:0:SE"]}
+    settlements: {0: ["c:0:0:N"]}
+  do: []
+  then: {legal: {0: {build.city: {affordable: false, vertices: ["v:0:2:N"]}}}}
+
+- id: BLD-14 a
+  says: A Village between two roads of an opponent is allowed.
+  given:
+    roads: {0: ["s:0:0:E"], 1: ["s:0:0:NE", "s:1:-1:SE"]}
+    hands: {0: {brick: 1, lumber: 1, wool: 1, grain: 1}}
+  do: [{build_settlement: {vertex: "c:0:0:NE"}}]
+  then: {gets: {0: {brick: -1, lumber: -1, wool: -1, grain: -1}}, at: {"c:0:0:NE": settlement 0}}
+
+- id: WAL-01 a
+  says: No Rampart under a Village.
+  given: {settlements: {0: ["c:0:0:N"]}, hands: {0: {brick: 2}}}
+  do: [{build_city_wall: {vertex: "c:0:0:N"}}]
+  then: {refused: WAL-01}
+
+- id: WAL-01 b
+  says: No Rampart under an opponent's City.
+  given: {cities: {1: ["c:0:0:N"]}, hands: {0: {brick: 2}}}
+  do: [{build_city_wall: {vertex: "c:0:0:N"}}]
+  then: {refused: WAL-01}
+
+- id: WAL-02 a
+  says: One Rampart for each City.
+  given: {cities: {0: ["c:0:0:N"]}, walls: {0: ["c:0:0:N"]}, hands: {0: {brick: 2}}}
+  do: [{build_city_wall: {vertex: "c:0:0:N"}}]
+  then: {refused: WAL-02}
+
+- id: WAL-02 b
+  says: At most 3 Ramparts on the board.
+  given:
+    cities: {0: ["c:0:-2:N", "c:2:-2:N", "c:2:0:SE", "c:0:0:N"]}
+    walls: {0: ["c:0:-2:N", "c:2:-2:N", "c:2:0:SE"]}
+    hands: {0: {brick: 2}}
+  do: [{build_city_wall: {vertex: "c:0:0:N"}}]
+  then: {refused: WAL-02}
+
+- id: VP-01 a
+  says: Every source of points.
+  also: [VP-02, SEA-22, TRD-32, MET-01, LR-04, DIC-06]
+  given:
+    settlements: {0: ["c:0:0:N", "c:0:2:N"], 1: ["c:-2:2:S"]}
+    cities: {0: ["c:2:-2:N", "c:2:0:SE"]}
+    laid_down: {0: ["c:-2:0:N"]}
+    metropolises: {trade: {at: "c:2:-2:N"}}
+    levels: {0: {trade: 4}}
+    merchant: [0, "h:0:0"]
+    longest_route: {holder: 0, lengths: [5, 0, 0, 0]}
+    laurels: {0: 2}
+    island_marks: {0: [2]}
+    vp_cards: {0: [vp_science]}
+  do: []
+  then: {vp: {0: 16, 1: 1}}
+
+- id: CMP-40 a
+  says: No Village left in the supply. A Village is no longer possible.
+  given:
+    settlements: {0: ["c:0:-2:N", "c:2:-2:N", "c:2:0:SE", "c:-1:2:S", "c:-2:0:N"]}
+    roads: {0: ["s:0:0:NE"]}
+    hands: {0: {brick: 1, lumber: 1, wool: 1, grain: 1}}
+  do: [{build_settlement: {vertex: "c:0:0:N"}}]
+  then: {refused: CMP-40}
+
+- id: CMP-40 b
+  says: All 15 roads are on the board.
+  given:
+    settlements: {0: ["c:0:0:N"]}
+    roads:
+      0: ["s:0:0:NE", "s:0:0:E", "s:0:0:SE", "s:0:0:SW", "s:0:0:W", "s:0:0:NW", "s:2:0:NE", "s:2:0:E", "s:2:0:SE", "s:2:0:SW",
+        "s:2:0:W", "s:2:0:NW", "s:-2:0:NW", "s:-2:0:NE", "s:-2:0:W"]
+    hands: {0: {brick: 1, lumber: 1}}
+  do: [{build_road: {edge: "s:0:-1:E"}}]
+  then: {refused: CMP-40, legal: {0: {build.road: {affordable: true, edges: []}}}}

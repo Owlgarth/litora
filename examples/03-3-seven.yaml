@@ -1,0 +1,178 @@
+# A 7, the Bandit, the Corsair and stealing. The words are explained in README.md.
+
+- id: ROB-01 a
+  says: On a 7, nothing is produced.
+  given: {turn: {phase: TURN_START}, settlements: {0: ["c:0:0:N"]}, numbers: {}}
+  do: [{roll: [3, 4, science]}]
+  then: {phase: ACTION, never: [ResourcesProduced]}
+
+- id: ROB-02 a
+  says: 7 cards are fine. With 9 cards, the player returns 4, rounded down. Commodities count.
+  given: {turn: {phase: TURN_START}, hands: {0: {brick: 7}, 1: {brick: 5, coin: 4}}}
+  do: [{roll: [3, 4, science]}]
+  then: {asks: [{seat: 1, kind: discard_cards, count: 4}], phase: SEVEN}
+
+- id: ROB-02 b
+  says: The player chooses which cards. Everyone sees them.
+  also: [ROB-03]
+  given: {turn: {phase: TURN_START}, hands: {1: {brick: 5, coin: 4}}}
+  do: [{roll: [3, 4, science]}, {seat: 1, answer: {cards: {coin: 3, brick: 1}}}]
+  then:
+    gets: {1: {coin: -3, brick: -1}}
+    bank: {coin: 11}
+    phase: ACTION
+    sees: {3: {CardsDiscarded: {seat: 1, cards: {coin: 3, brick: 1}, reason: seven}}}
+
+- id: ROB-02 c
+  says: Too few cards, or cards the player does not have, are refused.
+  given: {turn: {phase: TURN_START}, hands: {1: {brick: 5, coin: 4}}}
+  do: [{roll: [3, 4, science]}, {seat: 1, answer: {cards: {coin: 3}}}]
+  then: {refused: ROB-02, asks: [{seat: 1, kind: discard_cards}]}
+
+- id: ROB-02 d
+  says: Two Ramparts raise the limit to 11.
+  also: [WAL-03]
+  given:
+    turn: {phase: TURN_START}
+    cities: {0: ["c:0:0:N", "c:0:2:N"], 1: ["c:2:-2:N"]}
+    walls: {0: ["c:0:0:N", "c:0:2:N"], 1: ["c:2:-2:N"]}
+    hands: {0: {brick: 11}, 1: {wool: 10}}
+  do: [{roll: [3, 4, science]}]
+  then: {asks: [{seat: 1, kind: discard_cards, count: 5}]}
+
+- id: ROB-02 e
+  says: The right number, but not the player's own cards.
+  given: {turn: {phase: TURN_START}, hands: {1: {brick: 9}}}
+  do: [{roll: [3, 4, science]}, {seat: 1, answer: {cards: {ore: 4}}}]
+  then: {refused: ROB-02, asks: [{seat: 1, kind: discard_cards, count: 4}]}
+
+- id: ROB-03 a
+  says: Before the first attack, nobody moves the Bandit.
+  given: {turn: {phase: TURN_START}, settlements: {1: ["c:0:0:N"]}, hands: {1: {brick: 1}}}
+  do: [{roll: [3, 4, science]}]
+  then: {phase: ACTION, robber: null, never: [DecisionRequested]}
+
+- id: ROB-04 a
+  says: After the first attack, the active player chooses between Bandit and Corsair. First everyone discards.
+  also: [SEA-16]
+  given: {turn: {phase: TURN_START}, robber: "h:-1:1", hands: {2: {brick: 8}}}
+  do: [{roll: [3, 4, science]}, {seat: 2, answer: {cards: {brick: 4}}}]
+  then: {gets: {2: {brick: -4}}, asks: [{seat: 0, kind: choose_robber_or_pirate}]}
+
+- id: ROB-04 b
+  says: The Bandit has to move, stays on land, and cannot go to an Uncharted Tile.
+  also: [SEA-23, SEA-38]
+  given: {turn: {phase: TURN_START}, robber: "h:0:0", discovered: ["h:4:-1"]}
+  do: [{roll: [3, 4, science]}, {answer: {target: robber}}]
+  then:
+    asks:
+      - seat: 0
+        kind: move_robber
+        allowed_hexes: ["h:-1:-1", "h:-1:0", "h:-1:1", "h:-1:2", "h:-2:0", "h:-2:1", "h:-2:2", "h:0:-1", "h:0:-2", "h:0:1", "h:0:2",
+          "h:1:-1", "h:1:-2", "h:1:0", "h:1:1", "h:2:-1", "h:2:-2", "h:2:0", "h:4:-1"]
+
+- id: ROB-04 c
+  says: The Bandit cannot stay where it is.
+  given: {turn: {phase: TURN_START}, robber: "h:0:0"}
+  do: [{roll: [3, 4, science]}, {answer: {target: robber}}, {answer: {hex: "h:0:0"}}]
+  then: {refused: ROB-04, asks: [{seat: 0, kind: move_robber}]}
+
+- id: ROB-05 a
+  says: Only one opponent can be robbed, so the engine picks them. The third card in the order of card types is taken.
+  also: [ROB-07]
+  given:
+    turn: {phase: TURN_START}
+    robber: "h:-1:1"
+    settlements: {1: ["c:0:0:N"], 2: ["c:0:0:S"]}
+    hands: {1: {brick: 2, wool: 1}}
+  steals: [2]
+  do: [{roll: [3, 4, science]}, {answer: {target: robber}}, {answer: {hex: "h:0:0"}}]
+  then:
+    gets: {0: {wool: 1}, 1: {wool: -1}}
+    robber: "h:0:0"
+    phase: ACTION
+    sees:
+      0: {CardStolen: {from_seat: 1, to_seat: 0, card_type: wool, steal_no: 1}}
+      1: {CardStolen: {from_seat: 1, to_seat: 0, card_type: wool, steal_no: 1}}
+      3: {CardStolen: {from_seat: 1, to_seat: 0, steal_no: 1}}
+
+- id: ROB-05 b
+  says: Two opponents can be robbed, so the player chooses. The player's own building and a Warden do not count.
+  given:
+    turn: {phase: TURN_START}
+    robber: "h:-1:1"
+    settlements: {0: ["c:0:0:NE"], 1: ["c:0:0:NW"], 2: ["c:0:0:S"]}
+    roads: {3: ["s:0:0:NE"]}
+    knights: {3: {"c:0:0:N": "1 active"}}
+    hands: {1: {brick: 1}, 2: {ore: 1}, 3: {ore: 3}}
+  steals: [0]
+  do: [{roll: [3, 4, science]}, {answer: {target: robber}}, {answer: {hex: "h:0:0"}}, {answer: {seat: 2}}]
+  then: {gets: {0: {ore: 1}, 2: {ore: -1}}, phase: ACTION}
+
+- id: ROB-05 c
+  says: Nobody next to the Tile has a card, so nothing is stolen.
+  given: {turn: {phase: TURN_START}, robber: "h:-1:1", settlements: {1: ["c:0:0:N"]}, hands: {2: {ore: 1}}}
+  do: [{roll: [3, 4, science]}, {answer: {target: robber}}, {answer: {hex: "h:0:0"}}]
+  then: {phase: ACTION, never: [CardStolen]}
+
+- id: ROB-05 d
+  says: Everything the player could choose. Someone without cards is not on the list.
+  given:
+    turn: {phase: TURN_START}
+    robber: "h:-1:1"
+    settlements: {1: ["c:0:0:NW"], 2: ["c:0:0:S"], 3: ["c:0:0:NE"]}
+    hands: {1: {brick: 1}, 2: {ore: 1}}
+  do: [{roll: [3, 4, science]}, {answer: {target: robber}}, {answer: {hex: "h:0:0"}}, {answer: {seat: 3}}]
+  then: {refused: ROB-05, asks: [{seat: 0, kind: choose_steal_victim, candidates: [1, 2]}]}
+
+- id: SEA-16 a
+  says: The Corsair takes a card from a player with a ship beside its new Tile. A Village there does not count.
+  given:
+    turn: {phase: TURN_START}
+    pirate: "h:3:-2"
+    settlements: {2: ["c:0:-2:NE"]}
+    ships: {1: ["s:0:-2:NW"]}
+    hands: {1: {coin: 1}, 2: {ore: 1}}
+  steals: [0]
+  do: [{roll: [3, 4, science]}, {answer: {target: pirate}}, {answer: {hex: "h:0:-3"}}]
+  then: {gets: {0: {coin: 1}, 1: {coin: -1}}, pirate: "h:0:-3", events: [PirateMoved, CardStolen]}
+
+- id: SEA-16 b
+  says: The Corsair has to move to another sea Tile.
+  given: {turn: {phase: TURN_START}, pirate: "h:3:-2"}
+  do: [{roll: [3, 4, science]}, {answer: {target: pirate}}, {answer: {hex: "h:3:-2"}}]
+  then: {refused: SEA-16, asks: [{seat: 0, kind: move_pirate}]}
+
+- id: SEA-16 c
+  says: A road next to the Corsair's Tile does not count.
+  given: {turn: {phase: TURN_START}, pirate: "h:3:-2", roads: {1: ["s:0:-2:NW"]}, hands: {1: {coin: 1}}}
+  do: [{roll: [3, 4, science]}, {answer: {target: pirate}}, {answer: {hex: "h:0:-3"}}]
+  then: {phase: ACTION, never: [CardStolen]}
+
+- id: SEA-16 d
+  says: What everyone sees when the Corsair moves.
+  given: {turn: {phase: TURN_START}, robber: "h:0:0", pirate: "h:3:-2"}
+  do: [{roll: [3, 4, science]}, {answer: {target: pirate}}, {answer: {hex: "h:0:-3"}}]
+  then: {sees: {2: {PirateMoved: {seat: 0, from_hex: "h:3:-2", to_hex: "h:0:-3", reason: seven}}}, robber: "h:0:0"}
+
+- id: SEA-23 a
+  says: The Corsair stays at sea.
+  given: {turn: {phase: TURN_START}, pirate: "h:3:-2"}
+  do: [{roll: [3, 4, science]}, {answer: {target: pirate}}, {answer: {hex: "h:0:0"}}]
+  then: {refused: SEA-16, asks: [{seat: 0, kind: move_pirate}]}
+
+- id: DEC a
+  says: While a decision is open, nothing else works.
+  given: {turn: {phase: TURN_START}, robber: "h:0:0"}
+  do: [{roll: [3, 4, science]}, {end_turn: {}}]
+  then: {refused: DECISION_PENDING, asks: [{seat: 0, kind: choose_robber_or_pirate}]}
+
+- id: WAL-03 a
+  says: The Ramparts of others do not help.
+  given:
+    turn: {phase: TURN_START}
+    cities: {0: ["c:0:0:N"], 1: ["c:2:-2:N"]}
+    walls: {0: ["c:0:0:N"]}
+    hands: {0: {brick: 9}, 1: {wool: 8}}
+  do: [{roll: [3, 4, science]}]
+  then: {asks: [{seat: 1, kind: discard_cards, count: 4}]}

@@ -101,6 +101,13 @@ def turn_ended(state: GameState, event: Any) -> None:
     """TurnEnded: TurnStarted installs the clean state for the next player (TRN-08)."""
 
 
+def game_won(state: GameState, event: Any) -> None:
+    """GameWon: record the result and end the game (VP-10)."""
+    # rule: VP-10
+    state.winner = event.winner
+    state.turn.phase = "GAME_OVER"
+
+
 APPLY = {
     "GameCreated": game_created,
     "BoardGenerated": board_generated,
@@ -113,4 +120,5 @@ APPLY = {
     "DiceRolled": dice_rolled,
     "BarbarianAdvanced": barbarian_advanced,
     "TurnEnded": turn_ended,
+    "GameWon": game_won,
 }

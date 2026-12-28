@@ -1,10 +1,11 @@
 """Small questions that several rule files ask about the same state."""
 
 from collections.abc import Callable, Iterator
+from typing import cast
 
-from hexgame.engine.constants import RESOURCES
+from hexgame.engine.constants import CARD_TYPES, RESOURCES, SETTLEMENT_GETS
 from hexgame.engine.state import GameState, Knight
-from hexgame.engine.words import Cards, RouteKind
+from hexgame.engine.words import Cards, CardType, RouteKind
 
 
 def allowed(names: tuple[str, ...], check: Callable[[int], object | None]) -> list[str]:
@@ -43,6 +44,70 @@ def knights_of(state: GameState, seat: int) -> list[tuple[int, Knight]]:
     return sorted(found, key=lambda item: item[0])
 
 
+def owners_at_hex(state: GameState, hex: int) -> set[int]:
+    """Owners of buildings at the corners of a Tile."""
+    return {
+        building.owner
+        for vertex in state.topo.hex_vertices[hex]
+        if (building := state.board.buildings.get(vertex)) is not None
+    }
+
+
+def ship_owners_at_hex(state: GameState, hex: int) -> set[int]:
+    """Owners of ships on the sides of a Tile."""
+    return {
+        piece.owner
+        for edge in state.topo.hex_edges[hex]
+        if (piece := state.board.routes.get(edge)) is not None and piece.kind == "ship"
+    }
+
+
 def bank_resources(state: GameState) -> int:
     """How many resource cards the bank holds in total."""
     return sum(state.bank.get(card, 0) for card in RESOURCES)
+
+
+def hex_resource(state: GameState, hex: int) -> CardType | None:
+    """The resource of a hex, or None for sea, desert and gold."""
+    gets = SETTLEMENT_GETS.get(state.board.hex_terrain[hex], {})
+    return next(iter(gets), None)
+
+
+def opponents(state: GameState, seat: int) -> list[int]:
+    """The other seats in turn order from `seat`."""
+    return [other for other in turn_order(state, seat) if other != seat]
+
+
+def hand_size(state: GameState, seat: int) -> int:
+    """How many cards a seat holds."""
+    return total(state.players[seat].hand)
+
+
+def total(cards: Cards) -> int:
+    """How many cards a pile holds."""
+    return sum(cards.values())
+
+
+def valid_cards(value: object, types: tuple[str, ...] = CARD_TYPES) -> Cards | None:
+    """Validate a JSON card pile, rejecting booleans and other non-integers."""
+    if not isinstance(value, dict):
+        return None
+    cards: Cards = {}
+    for card, number in value.items():
+        if not isinstance(card, str) or card not in types or type(number) is not int or number < 1:
+            return None
+        cards[cast(CardType, card)] = number
+    return cards
+
+
+def taken_by_opponent(state: GameState, seat: int, vertex: int) -> bool:
+    """Whether an opponent's building or knight stands on a Crossing."""
+    building = state.board.buildings.get(vertex)
+    knight = state.board.knights.get(vertex)
+    return (building is not None and building.owner != seat) or (knight is not None and knight.owner != seat)
+
+
+def own_building(state: GameState, seat: int, vertex: int) -> bool:
+    """Whether the seat has a building on a Crossing."""
+    building = state.board.buildings.get(vertex)
+    return building is not None and building.owner == seat
