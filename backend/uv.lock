@@ -163,7 +163,9 @@ dependencies = [
 dev = [
     { name = "httpx" },
     { name = "mypy" },
+    { name = "pyyaml" },
     { name = "ruff" },
+    { name = "types-pyyaml" },
 ]
 
 [package.metadata]
@@ -180,7 +182,9 @@ requires-dist = [
 dev = [
     { name = "httpx", specifier = ">=0.29" },
     { name = "mypy", specifier = ">=2.5,<3" },
+    { name = "pyyaml", specifier = ">=6.0" },
     { name = "ruff", specifier = ">=0.17,<0.18" },
+    { name = "types-pyyaml", specifier = ">=6.0" },
 ]
 
 [[package]]
@@ -652,6 +656,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/5e/89/b4a0bcfdf4f71a3dea31379f095929613d7e4528a0996bca6aa964cd0dca/structlog-26.1.0.tar.gz", hash = "sha256:f63a716cbd1b1291cf7661de7794b455acfa4c43c5bcf1630e6ad5ddc1adb3b7", size = 1459881, upload-time = "2026-06-06T07:33:39.348Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a9/18/489c97b834dfff9cf2fc2507cede4bcd4b11e67f84bc462acd1992496f86/structlog-26.1.0-py3-none-any.whl", hash = "sha256:e081a26d6c373e6d201eca24eede26d8ffab07f88f477822e679183428d3d91e", size = 73764, upload-time = "2026-06-06T07:33:38.046Z" },
+]
+
+[[package]]
+name = "types-pyyaml"
+version = "6.0.12.20261226"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ce/c7/6e1cda39a53d77b01199ff9d452847e16fe97783fa7ed6ab123803e482ff/types_pyyaml-6.0.12.20261226.tar.gz", hash = "sha256:bc72ae110960900c6538e9c1e734d8a79f322479984ed85a1dbd4e0198da20b1", size = 19596, upload-time = "2026-12-26T07:55:49.888Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e2/8c/26e67abaa05f50c0c69504cbc78450a9d0ac9421959c62bd2c2fcf206f5f/types_pyyaml-6.0.12.20261226-py3-none-any.whl", hash = "sha256:2d7464f60c2ebd63502e8498f3d5dd04c5eb36b22bf2610855ca9a73ed5809c3", size = 21583, upload-time = "2026-12-26T07:55:49.089Z" },
 ]
 
 [[package]]

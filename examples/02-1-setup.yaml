@@ -1,0 +1,109 @@
+# Setup. The words are explained in README.md.
+
+- id: SET-03 a
+  says: Round 1. The first player places a Village, then a road next to it, then it is the next player's turn.
+  also: [SET-05]
+  given: {turn: {phase: SETUP_R1, active: 0}}
+  do:
+    - place_setup_settlement: {vertex: "c:0:0:N"}
+    - place_setup_route: {edge: "s:0:0:NE", piece: road}
+  then: {at: {"c:0:0:N": settlement 0, "s:0:0:NE": road 0}, active: 1, phase: SETUP_R1, supply: {0: {settlement: 4, road: 14}}}
+
+- id: SET-03 b
+  says: The next Village cannot come before the road.
+  given: {turn: {phase: SETUP_R1, active: 0}, settlements: {0: ["c:0:0:N"]}}
+  do: [{place_setup_settlement: {vertex: "c:0:0:S"}}]
+  then: {refused: SET-06}
+
+- id: SET-03 c
+  says: Round 1 goes on until everyone has placed. After the third player comes the fourth.
+  given:
+    turn: {phase: SETUP_R1, active: 1, first: 3}
+    settlements: {3: ["c:0:-2:N"], 0: ["c:2:-2:N"], 1: ["c:2:0:NE"]}
+    roads: {3: ["s:0:-2:NE"], 0: ["s:2:-2:NE"]}
+  do: [{place_setup_route: {edge: "s:2:0:E", piece: road}}]
+  then: {phase: SETUP_R1, active: 2}
+
+- id: SET-04 a
+  says: The last player of round 1 also begins round 2.
+  given:
+    turn: {phase: SETUP_R1, active: 2, first: 3}
+    settlements: {3: ["c:0:-2:N"], 0: ["c:2:-2:N"], 1: ["c:2:0:NE"], 2: ["c:0:0:N"]}
+    roads: {3: ["s:0:-2:NE"], 0: ["s:2:-2:NE"], 1: ["s:2:0:E"]}
+  do: [{place_setup_route: {edge: "s:0:0:NE", piece: road}}]
+  then: {phase: SETUP_R2, active: 2}
+
+- id: SET-04 b
+  says: Round 2 goes backwards. After seat 2, seat 1 places its City.
+  given:
+    turn: {phase: SETUP_R2, active: 2, first: 3}
+    settlements: {3: ["c:0:-2:N"], 0: ["c:2:-2:N"], 1: ["c:2:0:NE"], 2: ["c:0:0:N"]}
+    roads: {3: ["s:0:-2:NE"], 0: ["s:2:-2:NE"], 1: ["s:2:0:E"], 2: ["s:0:0:NE"]}
+    cities: {2: ["c:0:2:N"]}
+  do: [{place_setup_route: {edge: "s:0:2:NE", piece: road}}]
+  then: {phase: SETUP_R2, active: 1}
+
+- id: SET-05 a
+  says: Too close to another building.
+  also: [BLD-10]
+  given: {turn: {phase: SETUP_R1, active: 1}, settlements: {0: ["c:0:0:N"]}, roads: {0: ["s:0:0:NE"]}}
+  do: [{place_setup_settlement: {vertex: "c:0:0:NE"}}]
+  then: {refused: BLD-10}
+
+- id: SET-05 b
+  says: Setup is only on the home island.
+  also: [SEA-20]
+  given: {turn: {phase: SETUP_R1, active: 0}}
+  do: [{place_setup_settlement: {vertex: "c:4:-1:S"}}]
+  then: {refused: SET-05}
+
+- id: SET-05 c
+  says: The Crossing is taken.
+  given: {turn: {phase: SETUP_R1, active: 1}, settlements: {0: ["c:0:0:N"]}, roads: {0: ["s:0:0:NE"]}}
+  do: [{place_setup_settlement: {vertex: "c:0:0:N"}}]
+  then: {refused: SET-05}
+
+- id: SET-06 a
+  says: The road of round 2 has to touch the City, not the Village of round 1.
+  given:
+    turn: {phase: SETUP_R2, active: 0}
+    settlements: {0: ["c:0:0:N"]}
+    roads: {0: ["s:0:0:NE"]}
+    cities: {0: ["c:0:2:N"]}
+  do: [{place_setup_route: {edge: "s:0:0:NW", piece: road}}]
+  then: {refused: SET-06}
+
+- id: SET-06 b
+  says: Nothing can be placed on a Path twice, and a road needs land.
+  given: {turn: {phase: SETUP_R1, active: 0}, settlements: {0: ["c:0:-2:N"]}}
+  do: [{place_setup_route: {edge: "s:0:-3:E", piece: road}}]
+  then: {refused: SET-06}
+
+- id: SET-06 c
+  says: The Crossing at the desert coast offers all its free Paths on land. Nobody else may place now.
+  given: {turn: {phase: SETUP_R1, active: 0}, settlements: {0: ["c:0:0:N"]}}
+  do: []
+  then: {legal: {0: {setup.edges.road: ["s:0:0:NE", "s:0:0:NW", "s:0:-1:E"]}, 1: {setup: null}}}
+
+- id: SET-07 a
+  says: A City gives 1 resource for each Tile around it. No commodities, and nothing double.
+  given: {turn: {phase: SETUP_R2, active: 0}, settlements: {0: ["c:-1:2:S"]}, roads: {0: ["s:-1:2:SE"]}}
+  do: [{place_setup_city: {vertex: "c:1:0:N"}}]
+  then: {gets: {0: {ore: 1, grain: 1, wool: 1}}, at: {"c:1:0:N": city 0}, active: 0}
+
+- id: SET-07 b
+  says: The Wasteland gives nothing.
+  also: [SET-08]
+  given: {turn: {phase: SETUP_R2, active: 0}, settlements: {0: ["c:2:-2:N"]}, roads: {0: ["s:2:-2:NE"]}}
+  do: [{place_setup_city: {vertex: "c:0:0:S"}}]
+  then: {gets: {0: {lumber: 1, wool: 1}}}
+
+- id: SET-09 a
+  says: After the last road, the first player's first turn begins.
+  given:
+    turn: {phase: SETUP_R2, active: 3, first: 3}
+    settlements: {3: ["c:0:-2:N"], 0: ["c:2:-2:N"], 1: ["c:2:0:NE"], 2: ["c:0:0:N"]}
+    roads: {3: ["s:0:-2:NE"], 0: ["s:2:-2:NE", "s:-2:1:NW"], 1: ["s:2:0:E", "s:-1:2:SE"], 2: ["s:0:0:NE", "s:0:2:NE"]}
+    cities: {2: ["c:0:2:N"], 1: ["c:-1:2:S"], 0: ["c:-2:1:N"], 3: ["c:1:1:SE"]}
+  do: [{place_setup_route: {edge: "s:1:1:E", piece: road}}]
+  then: {phase: TURN_START, active: 3, turn: 1}

@@ -1,0 +1,55 @@
+# Turns and dice. The words are explained in README.md.
+
+- id: TRN-02 a
+  says: Nothing can be done before the roll, not even ending the turn.
+  given: {turn: {phase: TURN_START}}
+  do: [{end_turn: {}}]
+  then: {refused: WRONG_PHASE}
+
+- id: TRN-02 b
+  says: What the legal actions say before the roll.
+  given: {turn: {phase: TURN_START, active: 1}}
+  do: []
+  then: {legal: {0: {can_roll: false, can_end_turn: false}, 1: {can_roll: true, can_end_turn: false}}}
+
+- id: TRN-04 a
+  says: Nobody rolls twice in one turn.
+  given: {turn: {phase: ACTION}}
+  do: [{roll_dice: {}}]
+  then: {refused: WRONG_PHASE}
+
+- id: TRN-05 a
+  says: When the Action phase begins, the engine notes which Wardens of the active player are active.
+  given:
+    turn: {phase: TURN_START}
+    settlements: {0: ["c:0:0:N"]}
+    roads: {0: ["s:0:0:NE", "s:0:0:NW"]}
+    knights: {0: {"c:0:0:NE": "1 active", "c:0:0:NW": "1"}}
+  do: [{roll: [1, 1, science]}]
+  then: {phase: ACTION, sees: {1: {PhaseStarted: {phase: PRODUCTION, seat: 0, eligible_knights: []}}}}
+
+- id: TRN-06 a
+  says: Ending the turn makes the next player active.
+  also: [TRN-08]
+  given: {turn: {active: 3, number: 8}}
+  do: [{end_turn: {}}]
+  then: {phase: TURN_START, active: 0, turn: 9, events: [TurnEnded, TurnStarted]}
+
+- id: TRN-09 a
+  says: Another player cannot roll.
+  given: {turn: {phase: TURN_START, active: 0}}
+  do: [{seat: 1, roll_dice: {}}]
+  then: {refused: NOT_YOUR_TURN}
+
+- id: DIC-03 a
+  says: The Raider sail moves the fleet by 1.
+  also: [BAR-01]
+  given: {turn: {phase: TURN_START}, raiders: 3}
+  do: [{roll: [1, 1, ship]}]
+  then: {raiders: 4}
+
+- id: TRN-08 a
+  says: What they say in the Action phase.
+  given: {turn: {active: 1}}
+  do: []
+  then: {legal: {0: {can_roll: false, can_end_turn: false}, 1: {can_roll: false, can_end_turn: true}}}

@@ -1,0 +1,87 @@
+# The first decisions of players: a free resource with Scholarship level 3. The words are explained in README.md.
+
+- id: PRD-08 a
+  says: Scholarship level 3 and no cards. The player chooses 1 resource.
+  also: [CIT-10]
+  given: {turn: {phase: TURN_START, active: 1}, levels: {0: {science: 3}}}
+  do: [{roll: [1, 1, politics]}, {seat: 0, answer: {resource: ore}}]
+  then: {gets: {0: {ore: 1}}, phase: ACTION}
+
+- id: PRD-08 b
+  says: The player may also take nothing.
+  given: {turn: {phase: TURN_START, active: 1}, levels: {0: {science: 4}}}
+  do: [{roll: [6, 5, politics]}, {seat: 0, answer: {resource: null}}]
+  then: {phase: ACTION}
+
+- id: PRD-08 c
+  says: Level 2 is not enough, and a player who got a card is not asked.
+  given: {turn: {phase: TURN_START}, levels: {0: {science: 2}, 1: {science: 3}}, settlements: {1: ["c:0:0:N"]}}
+  do: [{roll: [5, 6, politics]}]
+  then: {gets: {1: {wool: 1}}, phase: ACTION}
+
+- id: PRD-08 d
+  says: A short bank is a reason too. Commodities cannot be chosen.
+  given:
+    turn: {phase: TURN_START}
+    bank: {grain: 1}
+    levels: {0: {science: 3}}
+    settlements: {0: ["c:-1:-1:NW"], 1: ["c:1:-1:NE"]}
+  do: [{roll: [3, 3, politics]}, {seat: 0, answer: {resource: coin}}]
+  then: {refused: PRD-08, asks: [{seat: 0, kind: choose_free_resource}]}
+
+- id: PRD-08 e
+  says: Never on a 7.
+  given: {turn: {phase: TURN_START}, levels: {0: {science: 5}}}
+  do: [{roll: [6, 1, politics]}]
+  then: {phase: ACTION, never: [DecisionRequested, ResourcesProduced]}
+
+- id: PRD-08 f
+  says: The bank has enough of everything for both players, so they choose at the same time.
+  given: {turn: {phase: TURN_START, active: 1}, levels: {0: {science: 3}, 2: {science: 3}}}
+  do: [{roll: [1, 1, politics]}]
+  then: {phase: PRODUCTION, asks: [{seat: 2, kind: choose_free_resource}, {seat: 0, kind: choose_free_resource}]}
+
+- id: PRD-08 g
+  says: The bank has only 1 Iron, so they choose one after another, in turn order from the active player.
+  given: {turn: {phase: TURN_START, active: 1}, bank: {ore: 1}, levels: {0: {science: 3}, 2: {science: 3}}}
+  do: [{roll: [1, 1, politics]}, {seat: 2, answer: {resource: ore}}]
+  then: {gets: {2: {ore: 1}}, asks: [{seat: 0, kind: choose_free_resource}]}
+
+- id: PRD-08 h
+  says: The bank has no Iron, so nobody can choose it.
+  given: {turn: {phase: TURN_START, active: 1}, bank: {ore: 0}, levels: {0: {science: 3}}}
+  do: [{roll: [1, 1, politics]}, {seat: 0, answer: {resource: ore}}]
+  then: {refused: PRD-08, asks: [{seat: 0, kind: choose_free_resource}]}
+
+- id: PRD-08 i
+  says: Exactly 2 of every resource are enough for two players. They choose at the same time.
+  given:
+    turn: {phase: TURN_START, active: 1}
+    bank: {brick: 2, lumber: 2, wool: 2, grain: 2, ore: 2}
+    levels: {0: {science: 3}, 2: {science: 3}}
+  do: [{roll: [1, 1, politics]}]
+  then: {asks: [{seat: 2, kind: choose_free_resource}, {seat: 0, kind: choose_free_resource}]}
+
+- id: PRD-08 j
+  says: The bank has no resources at all, so there is nothing to choose.
+  given:
+    turn: {phase: TURN_START, active: 1}
+    bank: {brick: 0, lumber: 0, wool: 0, grain: 0, ore: 0}
+    levels: {0: {science: 3}}
+  do: [{roll: [1, 1, politics]}]
+  then: {phase: ACTION}
+
+- id: TRN-10 a
+  says: Two players decide at once. Nothing happens before both have answered, and the first answer stays secret.
+  given: {turn: {phase: TURN_START, active: 1}, levels: {0: {science: 3}, 2: {science: 3}}}
+  do: [{roll: [1, 1, politics]}, {seat: 0, answer: {resource: ore}}]
+  then:
+    asks: [{seat: 2, kind: choose_free_resource}]
+    never: [FreeResourceChosen]
+    sees: {2: {DecisionResolved: {decision_id: "d:2", kind: choose_free_resource, seat: 0, auto: false}}}
+
+- id: TRN-10 b
+  says: The results come in turn order from the active player, whoever answered first.
+  given: {turn: {phase: TURN_START, active: 1}, levels: {0: {science: 3}, 2: {science: 3}}}
+  do: [{roll: [1, 1, politics]}, {seat: 0, answer: {resource: ore}}, {seat: 2, answer: {resource: wool}}]
+  then: {gets: {0: {ore: 1}, 2: {wool: 1}}, phase: ACTION, sees: {3: {FreeResourceChosen: {seat: 2, resource: wool}}}}

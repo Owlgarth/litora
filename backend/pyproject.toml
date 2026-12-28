@@ -16,7 +16,13 @@ dependencies = [
 hexgame = "hexgame.cli.main:main"
 
 [dependency-groups]
-dev = ["httpx>=0.29", "mypy>=2.5,<3", "ruff>=0.17,<0.18"]
+dev = [
+    "httpx>=0.29",
+    "mypy>=2.5,<3",
+    "pyyaml>=6.0",
+    "ruff>=0.17,<0.18",
+    "types-pyyaml>=6.0",
+]
 
 [build-system]
 requires = ["hatchling"]

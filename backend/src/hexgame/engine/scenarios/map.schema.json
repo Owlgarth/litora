@@ -78,6 +78,14 @@
     "setup": {
       "type": "object", "additionalProperties": false, "required": ["allowed_islands"],
       "properties": {"allowed_islands": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1}}}
+    },
+    "fixed": {
+      "type": "object", "additionalProperties": false, "required": ["hexes", "harbors"],
+      "description": "Optional: terrain, numbers and harbor types fixed in advance, for deterministic example boards. The three shipped maps do not use it.",
+      "properties": {
+        "hexes": {"type": "object", "additionalProperties": {"type": "array", "minItems": 2}},
+        "harbors": {"type": "array", "minItems": 1, "items": {"enum": ["generic", "brick", "lumber", "wool", "grain", "ore"]}}
+      }
     }
   }
 }

@@ -3,7 +3,8 @@
 from dataclasses import replace
 from typing import Any
 
-from hexgame.engine.state import GameState, Harbor
+from hexgame.engine.apply.tools import move, take_piece
+from hexgame.engine.state import Building, Dice, GameState, Harbor, RoutePiece, TurnState
 from hexgame.engine.words import HarborType
 
 
@@ -55,10 +56,61 @@ def phase_started(state: GameState, event: Any) -> None:
     state.turn.eligible_knights = list(event.eligible_knights)
 
 
+def setup_piece_placed(state: GameState, event: Any) -> None:
+    """SetupPiecePlaced: take the piece from the supply and put it on the board."""
+    take_piece(state, event.seat, event.piece)
+    if event.piece == "settlement":
+        vertex = state.topo.vertex_index[event.at]
+        state.board.buildings[vertex] = Building(event.seat, "settlement")
+    elif event.piece == "city":
+        vertex = state.topo.vertex_index[event.at]
+        state.board.buildings[vertex] = Building(event.seat, "city")
+    elif event.piece == "road":
+        edge = state.topo.edge_index[event.at]
+        state.board.routes[edge] = RoutePiece(event.seat, "road")
+    elif event.piece == "ship":
+        edge = state.topo.edge_index[event.at]
+        state.board.routes[edge] = RoutePiece(event.seat, "ship")
+    else:
+        raise ValueError(f"not a setup piece: {event.piece}")
+
+
+def starting_resources_granted(state: GameState, event: Any) -> None:
+    """StartingResourcesGranted: move the granted cards from the bank to the player."""
+    move(state, event.cards, None, event.seat)
+
+
+def turn_started(state: GameState, event: Any) -> None:
+    """TurnStarted: start with a clean TurnState (SET-09)."""
+    state.turn = TurnState(number=event.turn, active=event.seat, phase="TURN_START")
+
+
+def dice_rolled(state: GameState, event: Any) -> None:
+    """DiceRolled: save the dice and begin resolving them (DIC-01)."""
+    state.turn.dice = Dice(event.marked, event.plain, event.event)
+    state.turn.phase = "ROLL_RESOLUTION"
+    state.counters["roll"] = event.roll_no
+
+
+def barbarian_advanced(state: GameState, event: Any) -> None:
+    """BarbarianAdvanced: move the Raider fleet (DIC-03)."""
+    state.barbarian_position = event.position
+
+
+def turn_ended(state: GameState, event: Any) -> None:
+    """TurnEnded: TurnStarted installs the clean state for the next player (TRN-08)."""
+
+
 APPLY = {
     "GameCreated": game_created,
     "BoardGenerated": board_generated,
     "DecksShuffled": decks_shuffled,
     "SeatOrderSet": seat_order_set,
     "PhaseStarted": phase_started,
+    "SetupPiecePlaced": setup_piece_placed,
+    "StartingResourcesGranted": starting_resources_granted,
+    "TurnStarted": turn_started,
+    "DiceRolled": dice_rolled,
+    "BarbarianAdvanced": barbarian_advanced,
+    "TurnEnded": turn_ended,
 }

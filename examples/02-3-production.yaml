@@ -1,0 +1,149 @@
+# What the numbers give. The words are explained in README.md.
+
+- id: TRN-01 a
+  says: Roll, production, Action phase, in this order.
+  given: {turn: {phase: TURN_START, active: 1}}
+  do: [{roll: [1, 1, science]}]
+  then: {phase: ACTION, active: 1, events: [DiceRolled, PhaseStarted, ResourcesProduced, PhaseStarted]}
+
+- id: TRN-03 a
+  says: The Event die comes before production.
+  given: {turn: {phase: TURN_START}, settlements: {0: ["c:0:0:N"]}}
+  do: [{roll: [5, 6, ship]}]
+  then: {raiders: 1, gets: {0: {wool: 1}}, events: [DiceRolled, BarbarianAdvanced, ResourcesProduced]}
+
+- id: DIC-01 a
+  says: The Omen die and the Plain die together give the number.
+  given: {turn: {phase: TURN_START}, settlements: {0: ["c:0:0:N"]}}
+  do: [{roll: [4, 5, trade]}]
+  then: {gets: {0: {ore: 1}}, sees: {2: {DiceRolled: {seat: 0, marked: 4, plain: 5, event: trade, roll_no: 1, chosen: false}}}}
+
+- id: PRD-01 a
+  says: A Tile produces for all players, not only for the active one.
+  given: {turn: {phase: TURN_START, active: 0}, settlements: {0: ["c:0:0:N"], 1: ["c:0:0:S"]}}
+  do: [{roll: [5, 6, science]}]
+  then: {gets: {0: {wool: 1}, 1: {wool: 1}}}
+
+- id: PRD-01 b
+  says: The Bandit's Tile gives nothing. Another Tile with the same number does.
+  also: [ROB-06]
+  given:
+    turn: {phase: TURN_START}
+    robber: "h:1:-1"
+    settlements: {0: ["c:1:-1:NE"], 1: ["c:-1:-1:NW"]}
+  do: [{roll: [2, 4, science]}]
+  then: {gets: {1: {grain: 1}}}
+
+- id: PRD-02 a
+  says: A Village between two Tiles with the same number gets both.
+  given: {turn: {phase: TURN_START}, settlements: {0: ["c:0:-1:N"]}, numbers: {"h:1:-2": 9}}
+  do: [{roll: [4, 5, science]}]
+  then: {gets: {0: {lumber: 1, ore: 1}}}
+
+- id: PRD-03 a
+  says: A City gets 2 Clay from Clay Pits.
+  given: {turn: {phase: TURN_START}, cities: {0: ["c:-2:0:N"]}}
+  do: [{roll: [2, 3, science]}]
+  then: {gets: {0: {brick: 2}}}
+
+- id: PRD-03 b
+  says: A City gets 2 Grain from Farmland.
+  given: {turn: {phase: TURN_START}, cities: {0: ["c:0:2:SE"]}}
+  do: [{roll: [5, 5, science]}]
+  then: {gets: {0: {grain: 2}}}
+
+- id: PRD-03 c
+  says: A City gets 1 Timber and 1 Parchment from Woodland.
+  given: {turn: {phase: TURN_START}, cities: {0: ["c:1:1:SE"]}}
+  do: [{roll: [4, 4, science]}]
+  then: {gets: {0: {lumber: 1, paper: 1}}}
+
+- id: PRD-03 d
+  says: A City gets 1 Fleece and 1 Silk from a Meadow.
+  given: {turn: {phase: TURN_START}, cities: {0: ["c:-1:0:NW"]}}
+  do: [{roll: [1, 2, science]}]
+  then: {gets: {0: {wool: 1, cloth: 1}}}
+
+- id: PRD-03 e
+  says: A City with a Capital gets 1 Iron and 1 Coin from Highlands, like any City.
+  also: [MET-08]
+  given:
+    turn: {phase: TURN_START}
+    cities: {0: ["c:2:0:SE"]}
+    levels: {0: {politics: 4}}
+    metropolises: {politics: {at: "c:2:0:SE"}}
+  do: [{roll: [1, 4, ship]}]
+  then: {gets: {0: {ore: 1, coin: 1}}}
+
+- id: PRD-04 a
+  says: One building collects from two Tiles, and one Tile gives to two buildings of the same player.
+  given: {turn: {phase: TURN_START}, settlements: {0: ["c:0:0:N", "c:0:0:S"]}, numbers: {"h:0:1": 11}}
+  do: [{roll: [5, 6, science]}]
+  then: {gets: {0: {wool: 2, lumber: 1}}}
+
+- id: PRD-05 a
+  says: A laid-down City produces like a Village.
+  also: [BAR-12]
+  given: {turn: {phase: TURN_START}, laid_down: {0: ["c:-2:0:N"]}}
+  do: [{roll: [2, 3, science]}]
+  then: {gets: {0: {brick: 1}}}
+
+- id: PRD-06 a
+  says: Everything is worked out first. Nobody is paid first because it is their turn.
+  given: {turn: {phase: TURN_START, active: 0}, bank: {grain: 1}, settlements: {0: ["c:-1:-1:NW"], 1: ["c:1:-1:NE"]}}
+  do: [{roll: [3, 3, science]}]
+  then: {bank: {grain: 1}, events: [ShortageApplied]}
+
+- id: PRD-07 a
+  says: The bank has enough for everyone.
+  given: {turn: {phase: TURN_START}, bank: {grain: 5}, settlements: {0: ["c:-1:-1:NW"]}, cities: {1: ["c:1:-1:NE"]}}
+  do: [{roll: [3, 3, science]}]
+  then: {gets: {0: {grain: 1}, 1: {grain: 2}}, bank: {grain: 2}, never: [ShortageApplied]}
+
+- id: PRD-07 b
+  says: Exactly enough is enough.
+  given: {turn: {phase: TURN_START}, bank: {grain: 3}, settlements: {0: ["c:-1:-1:NW"]}, cities: {1: ["c:1:-1:NE"]}}
+  do: [{roll: [3, 3, science]}]
+  then: {gets: {0: {grain: 1}, 1: {grain: 2}}, bank: {grain: 0}, never: [ShortageApplied]}
+
+- id: PRD-07 c
+  says: Two players should get Grain, and the bank has too few. Nobody gets any.
+  given: {turn: {phase: TURN_START}, bank: {grain: 2}, settlements: {0: ["c:-1:-1:NW"]}, cities: {1: ["c:1:-1:NE"]}}
+  do: [{roll: [3, 3, science]}]
+  then:
+    bank: {grain: 2}
+    sees: {2: {ShortageApplied: {card_type: grain, wanted: {0: 1, 1: 2}, left: 2}, ResourcesProduced: {total: 6, gains: {}}}}
+
+- id: PRD-07 d
+  says: Only one player should get Grain. They get what is left.
+  given: {turn: {phase: TURN_START}, bank: {grain: 1}, cities: {1: ["c:1:-1:NE"]}}
+  do: [{roll: [3, 3, science]}]
+  then: {gets: {1: {grain: 1}}, bank: {grain: 0}, events: [ShortageApplied]}
+
+- id: PRD-07 e
+  says: Two buildings of the same player are still one player.
+  given: {turn: {phase: TURN_START}, bank: {grain: 2}, settlements: {1: ["c:-1:-1:NW"]}, cities: {1: ["c:1:-1:NE"]}}
+  do: [{roll: [3, 3, science]}]
+  then: {gets: {1: {grain: 2}}, bank: {grain: 0}, events: [ShortageApplied]}
+
+- id: PRD-07 f
+  says: Each card type is on its own. There is no Timber, but the Parchment is paid.
+  given: {turn: {phase: TURN_START}, bank: {lumber: 0, paper: 3}, cities: {1: ["c:1:1:SE"]}}
+  do: [{roll: [4, 4, science]}]
+  then: {gets: {1: {paper: 1}}, bank: {lumber: 0, paper: 2}}
+
+- id: PRD-07 g
+  says: The Bandit's Tile does not count when the bank is short.
+  given:
+    turn: {phase: TURN_START}
+    robber: "h:-1:-1"
+    bank: {grain: 1}
+    settlements: {0: ["c:-1:-1:NW"], 1: ["c:1:-1:NE"]}
+  do: [{roll: [3, 3, science]}]
+  then: {gets: {1: {grain: 1}}, bank: {grain: 0}, never: [ShortageApplied]}
+
+- id: PRD-10 a
+  says: Everyone sees who got what.
+  given: {turn: {phase: TURN_START}, settlements: {0: ["c:0:0:N"], 1: ["c:0:0:S"]}}
+  do: [{roll: [5, 6, science]}]
+  then: {gets: {0: {wool: 1}, 1: {wool: 1}}, sees: {3: {ResourcesProduced: {total: 11, gains: {0: {wool: 1}, 1: {wool: 1}}}}}}

@@ -1,10 +1,10 @@
 """Apply events to a state; unknown events are programming errors."""
 
-from hexgame.engine.apply import turns
+from hexgame.engine.apply import cards, decisions, turns
 from hexgame.engine.events import Event
 from hexgame.engine.state import GameState
 
-APPLY = dict(turns.APPLY)
+APPLY = dict(turns.APPLY) | cards.APPLY | decisions.APPLY
 
 
 def apply_event(state: GameState, event: Event) -> None:
