@@ -294,7 +294,8 @@
     text-align: left;
     white-space: nowrap;
   }
-  .with-log .flat {
+  .with-log .flat,
+  .with-log .solid {
     padding-right: 246px;
   }
   .players {
@@ -1555,6 +1556,37 @@
     font-family: system-ui, sans-serif;
     text-anchor: middle;
   }
+  /* The 3D board fills everything. Its padding only tells the camera which part is free. */
+  .solid {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    padding: 64px 10px 10px 166px;
+    touch-action: none;
+  }
+  .solid canvas {
+    display: block;
+  }
+  .solid > div:first-child {
+    position: absolute !important;
+    inset: 0;
+  }
+  /* What can be tapped lies over the canvas. Only the marks themselves take a pointer. */
+  .marks {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .marks [role='button'] {
+    pointer-events: auto;
+  }
+  .free {
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
   .flat-piece.dim {
     opacity: 0.22;
   }
@@ -1710,7 +1742,9 @@
       width: 104px;
     }
     .flat,
-    .with-log .flat {
+    .solid,
+    .with-log .flat,
+    .with-log .solid {
       padding: 160px 10px 10px;
     }
     .players {

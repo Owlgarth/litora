@@ -6,6 +6,7 @@ import { api } from '../api/client'
 import type { Game, View } from '../api/types'
 import { Problem } from '../app/Page'
 import { STYLES } from '../art/pictures'
+import { canShow3D, chooseBoard, useShown, useSolid } from '../board/solid'
 import { CardIcon, type EventFace } from '../art/icons'
 import { useSettings, type Motion } from '../settings'
 import { useGame } from '../store/game'
@@ -24,6 +25,7 @@ export function Menu({ game, view, onClose }: { game: Game; view: View; onClose:
           ✕
         </button>
       </h2>
+      <ChooseMap />
       <h3>{t('menu.style')}</h3>
       <div className="row">
         {STYLES.map((name) => (
@@ -51,6 +53,37 @@ export function Menu({ game, view, onClose }: { game: Game; view: View; onClose:
       <Leaving game={game} view={view} />
       {game.is_test && <Testing game={game} view={view} />}
     </section>
+  )
+}
+
+function ChooseMap() {
+  const { t } = useTranslation()
+  const shown = useShown()
+  const state = useSolid((solid) => solid.state)
+  const missing = !canShow3D()
+  const note = missing ? 'missing' : state === 'loading' || state === 'stopped' ? state : null
+  return (
+    <>
+      <h3>{t('menu.board')}</h3>
+      <div className="row">
+        {(['flat', '3d'] as const).map((board) => (
+          <button
+            key={board}
+            data-action={`board_${board}`}
+            aria-pressed={shown === board}
+            aria-disabled={board === '3d' && missing}
+            onClick={() => chooseBoard(board)}
+          >
+            {t(`menu.board_${board}`)}
+          </button>
+        ))}
+      </div>
+      {note && (
+        <p role="status" data-board-note={note} className={note === 'loading' ? '' : 'bad'}>
+          {t(`menu.board_${note}`)}
+        </p>
+      )}
+    </>
   )
 }
 

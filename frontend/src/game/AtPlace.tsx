@@ -2,7 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { run, send, setMode, useGame } from '../store/game'
 import type { View } from '../api/types'
-import type { Ghost } from '../board/FlatBoard'
+import type { Ghost } from '../board/marks'
 import { cancel } from './AskBar'
 import { IDLE } from './mode'
 import { Price, PRICES } from './parts'

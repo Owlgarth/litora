@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import type { View } from '../api/types'
 import { InkFilter } from '../art/Art'
-import { FlatBoard, piecesOf, type Ghost } from '../board/FlatBoard'
+import { Board } from '../board/Board'
+import { piecesOf } from '../board/FlatBoard'
 import type { BoardMap } from '../board/geometry'
+import type { Ghost, PlaceBox } from '../board/marks'
+import { canShow3D, chooseBoard, useShown, useSolid } from '../board/solid'
 import { AskBar, cancel, WardenBar } from '../game/AskBar'
 import { AskHere, BuildHere } from '../game/AtPlace'
 import { BuildView, ImproveView, InfoView, WardensView } from '../game/Build'
@@ -70,6 +73,8 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
   const { t } = useTranslation()
   const { game, online, players, mode, chosen, drawer, sending, moments, log } = useGame()
   const { style, confirm } = useSettings()
+  const shown = useShown()
+  const loading = useSolid((solid) => solid.state === 'loading')
   const [focus, setFocus] = useState<number | null>(null)
   const [menu, setMenu] = useState(false)
   const [logOpen, setLogOpen] = useState(() => window.innerWidth >= WIDE)
@@ -150,7 +155,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
   }
 
   let ghost: Ghost | null = null
-  let box: { at: string; content: ReactNode } | null = null
+  let box: PlaceBox | null = null
   if (question && chosen) {
     const kind = question.ghostAt?.(chosen) ?? question.ghost
     ghost = { kind, at: chosen, seat: me.seat, level: question.level }
@@ -168,7 +173,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
     <div
       className="game"
       style={seatColors(players, me.seat)}
-      data-ready={online && !sending && !moments.length}
+      data-ready={online && !sending && !moments.length && !loading}
       data-phase={meta.phase}
       data-seq={meta.seq}
     >
@@ -189,7 +194,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
           onPointerDownCapture={({ clientX, clientY }) => setPressed({ x: clientX, y: clientY })}
           onClick={seaClick}
         >
-          <FlatBoard
+          <Board
             map={map}
             hexes={board.hexes}
             harbors={board.harbors}
@@ -204,6 +209,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
             focus={focus}
             fresh={place ? [place] : undefined}
             recenter={recenter}
+            test={game?.is_test}
             onPick={pick}
             spots={spots}
             box={box}
@@ -215,6 +221,16 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
         {logOpen && <Log onShow={setPlace} />}
         <div className="view">
           {over && closed && <button onClick={() => setClosed(false)}>{t('summary.title')}</button>}
+          {canShow3D() && (
+            <button
+              data-action="switch_board"
+              aria-label={t(shown === '3d' ? 'board.to_flat' : 'board.to_3d')}
+              title={t(shown === '3d' ? 'board.to_flat' : 'board.to_3d')}
+              onClick={() => chooseBoard(shown === '3d' ? 'flat' : '3d')}
+            >
+              {t(shown === '3d' ? 'menu.board_flat' : 'menu.board_3d')}
+            </button>
+          )}
           <button
             aria-label={t('board.recenter')}
             title={t('board.recenter')}

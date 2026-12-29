@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { Style } from './art/pictures'
 
 export type Motion = 'normal' | 'fast' | 'off'
-type Settings = { style: Style; motion: Motion; confirm: boolean }
+type Settings = { board: 'flat' | '3d'; style: Style; motion: Motion; confirm: boolean }
 type Store = Settings & { change: (values: Partial<Settings>) => void }
 
 const matches = (query: string) => window.matchMedia(query).matches
@@ -12,6 +12,7 @@ const matches = (query: string) => window.matchMedia(query).matches
 export const useSettings = create<Store>()(
   persist(
     (set) => ({
+      board: 'flat',
       style: 'Drawn',
       motion: matches('(prefers-reduced-motion: reduce)') ? 'off' : 'normal',
       confirm: matches('(pointer: coarse)'),
@@ -21,12 +22,14 @@ export const useSettings = create<Store>()(
   ),
 )
 
-// ?style=Blocks&motion=off&confirm=true: for pictures and tests. Later visits keep it.
+// ?board=3d&style=Blocks&motion=off&confirm=true: for pictures and tests. Later visits keep it.
 const wanted = new URLSearchParams(window.location.search)
+const board = wanted.get('board')
 const style = wanted.get('style')
 const motion = wanted.get('motion')
 const confirm = wanted.get('confirm')
 useSettings.setState({
+  ...(board === 'flat' || board === '3d' ? { board } : {}),
   ...(style === 'Drawn' || style === 'Blocks' ? { style } : {}),
   ...(motion === 'normal' || motion === 'fast' || motion === 'off' ? { motion } : {}),
   ...(confirm ? { confirm: confirm === 'true' } : {}),

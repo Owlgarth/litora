@@ -1,6 +1,7 @@
 // Play prepared situations or whole games through the screen. Usage:
 //   ./dev.sh proof play [group or situation ...]
 //   ./dev.sh proof play --tablet [...]           with animations, and every place has to be confirmed
+//   ./dev.sh proof play --3d [...]               on the 3D board
 //   ./dev.sh proof play --whole [seed ...]        one game for each number, at the same time
 import { launch, Robot } from './robot.mjs'
 import { GOALS } from './goals.mjs'
@@ -10,7 +11,10 @@ const seeds = wanted.filter((word) => /^\d+$/.test(word)).map(Number)
 const seed = seeds[0] ?? 1
 const whole = wanted.includes('--whole')
 const AT_ONCE = 6
-const LOOK = wanted.includes('--tablet') ? 'motion=normal&confirm=true' : 'motion=off&confirm=false'
+const SOLID = wanted.includes('--3d')
+const LOOK =
+  (wanted.includes('--tablet') ? 'motion=normal&confirm=true' : 'motion=off&confirm=false') +
+  `&board=${SOLID ? '3d' : 'flat'}`
 const browser = await launch()
 
 /** Do everything in the list, in this order. In between, answer whatever the screen asks. */
@@ -38,6 +42,8 @@ async function situation(name, goals) {
   await robot.ready().catch(() => robot.answer())
   await robot.page.waitForTimeout(200) // the answer of the server to the last command
   robot.checkPlaces(true)
+  if (!(await robot.any(`[data-board="${SOLID ? '3d' : 'flat'}"]`)))
+    robot.problems.push('the wrong board is on the screen')
   await robot.page.context().close()
   return robot.problems
 }
@@ -84,6 +90,8 @@ async function game(seed) {
   for (let i = 0; i < 100 && !robot.problems.length && !(await robot.any('[data-summary]')); i++)
     if (!(await robot.answer())) await page.waitForTimeout(200)
   if (!(await robot.any('[data-summary]'))) robot.problems.push('the result is not shown')
+  if (!(await robot.any(`[data-board="${SOLID ? '3d' : 'flat'}"]`)))
+    robot.problems.push('the wrong board is on the screen')
   await page.screenshot({
     path: `${process.env.PICTURES}/${robot.problems.length ? 'failed-' : ''}whole-game-${seed}.png`,
   })

@@ -533,11 +533,20 @@ function pixels(ground: Ground) {
   })
 }
 
+const canvases = new Map<string, HTMLCanvasElement>()
+/** The picture of a landscape. Each one is painted only once. */
+export function picture(style: Style, ground: Ground): HTMLCanvasElement {
+  const key = `${style}:${ground}`
+  const canvas = canvases.get(key) ?? (style === 'Drawn' ? drawn(ground) : pixels(ground))
+  canvases.set(key, canvas)
+  return canvas
+}
+
 const urls = new Map<string, string>()
-/** The picture of a landscape as an address for `<image>`. Each one is painted only once. */
+/** The same as an address for `<image>`. */
 export function pictureUrl(style: Style, ground: Ground): string {
   const key = `${style}:${ground}`
-  const url = urls.get(key) ?? (style === 'Drawn' ? drawn(ground) : pixels(ground)).toDataURL()
+  const url = urls.get(key) ?? picture(style, ground).toDataURL()
   urls.set(key, url)
   return url
 }

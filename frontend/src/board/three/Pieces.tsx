@@ -1,0 +1,154 @@
+import { memo } from 'react'
+import * as THREE from 'three'
+import type { BoardMap } from '../geometry'
+import type { BoardProps, Ghost } from '../marks'
+import { pose, type Piece, type PieceKind } from '../pieces'
+import {
+  crownGeometry,
+  dashGeometry,
+  figureGeometry,
+  flagGeometry,
+  pieceGeometry,
+  poleGeometry,
+  shieldMaterial,
+  wallGeometry,
+} from './figures'
+import { Mover } from './movement'
+import { keep, once, paintedMaterial, paleMaterial, SAND_TOP, signGeometry, TILE_TOP } from './models'
+import { seatMaterial, type Look, type SeatColors } from './seats'
+
+type V3 = [x: number, y: number, z: number]
+const SEA_TOP = 0.02
+// Small enough that Tiles, borders and harbors stay visible on a full board.
+const SCALE: Record<PieceKind, number> = { road: 1, ship: 1.05, settlement: 1.18, city: 1.04, knight: 0.92 }
+
+/** The height of the ground at a place: sand if there is land around it, otherwise the sea. */
+export function groundAt(map: BoardMap, id: string): number {
+  if (map.hexes.has(id)) return map.hexes.get(id)?.sea ? SEA_TOP : TILE_TOP
+  const around = (map.vertices.get(id) ?? map.edges.get(id))?.hexes ?? []
+  return around.some((hex) => map.hexes.get(hex)?.sea === false) ? SAND_TOP : SEA_TOP
+}
+
+const readyGeometry = once<'dot', THREE.BufferGeometry>(() => new THREE.SphereGeometry(0.06, 12, 8))
+const readyMaterial = keep(new THREE.MeshBasicMaterial({ color: '#1fae62' }))
+
+/** Where a piece stands, and how it is turned. A ship never sails with its mast to the left. */
+function stand(map: BoardMap, { kind, at }: Piece): { position: V3; turn: number } {
+  const { x, y, angle } = pose(map, kind, at)
+  if (kind === 'road') return { position: [x, SAND_TOP, y], turn: (-angle * Math.PI) / 180 }
+  if (kind !== 'ship') return { position: [x, groundAt(map, at), y], turn: 0 }
+  const path = (-(map.edges.get(at)?.angle ?? 0) * Math.PI) / 180
+  return { position: [x, 0, y], turn: Math.cos(path) < 0 ? path + Math.PI : path }
+}
+
+type PieceProps = { map: BoardMap; piece: Piece; colors: SeatColors; look: Look }
+const PieceMesh = memo(function PieceMesh({ map, piece, colors, look }: PieceProps) {
+  const { kind, seat, level = 1, active, canAct, wall, capital, laidDown } = piece
+  const { position, turn } = stand(map, piece)
+  const { color, mark } = colors[seat] ?? { color: '#888888', mark: '#201b26' }
+  const material = seatMaterial(color, look)
+  const shadow = look === 'normal'
+  const painted = look === 'dim' ? paleMaterial : paintedMaterial
+  if (kind === 'knight') {
+    const shield = shieldMaterial(`${color}|${mark}|${level}|${active ? 'active' : 'rests'}|${look}`)
+    return (
+      <Mover at={position}>
+        {active && (
+          <mesh
+            geometry={pieceGeometry('knight')}
+            material={material}
+            position={[0, 0, -0.1]}
+            scale={0.94 + 0.08 * level}
+            castShadow={shadow}
+          />
+        )}
+        <mesh
+          geometry={signGeometry('0.25')}
+          material={shield}
+          position={active ? [0, 0.21, 0.1] : [0, 0.12, 0]}
+          rotation-x={active ? -0.95 : -Math.PI / 2}
+          scale={active ? 0.8 : 1}
+        />
+        {canAct && look !== 'dim' && (
+          <mesh geometry={readyGeometry('dot')} material={readyMaterial} position={[0.17, 0.36, 0.06]} />
+        )}
+      </Mover>
+    )
+  }
+  return (
+    <Mover at={position}>
+      <mesh
+        geometry={pieceGeometry(kind)}
+        material={material}
+        rotation-y={turn}
+        scale={SCALE[kind]}
+        castShadow={shadow}
+        receiveShadow={shadow}
+      />
+      {wall && <mesh geometry={wallGeometry('wall')} material={painted} castShadow={shadow} />}
+      {capital && (
+        <mesh
+          geometry={crownGeometry(capital)}
+          material={painted}
+          position={[-0.13, 0.63, -0.03]}
+          castShadow={shadow}
+        />
+      )}
+      {laidDown && <mesh geometry={dashGeometry('dash')} material={painted} />}
+    </Mover>
+  )
+})
+
+type Props = Pick<BoardProps, 'map' | 'robber' | 'pirate' | 'merchant' | 'focus'> & {
+  pieces: Piece[]
+  ghost: Ghost | null
+  colors: SeatColors
+}
+
+export function Pieces({ map, pieces, robber, pirate, merchant, focus = null, ghost, colors }: Props) {
+  const bandit = map.hexes.get((ghost?.kind === 'robber' ? ghost.at : robber) ?? '')
+  const corsair = map.hexes.get((ghost?.kind === 'pirate' ? ghost.at : pirate) ?? '')
+  const market = merchant && map.hexes.get(merchant.hex)
+  const planned = ghost && ghost.kind !== 'robber' && ghost.kind !== 'pirate' && ghost.kind !== 'mark'
+  const lookOf = (seat: number): Look => (focus !== null && focus !== seat ? 'dim' : 'normal')
+  return (
+    <>
+      {pieces.map((piece) => (
+        <PieceMesh
+          key={piece.id ?? `${piece.kind}:${piece.at}`}
+          map={map}
+          piece={piece}
+          colors={colors}
+          look={lookOf(piece.seat)}
+        />
+      ))}
+      {planned && (
+        <PieceMesh
+          map={map}
+          piece={{ ...ghost, kind: ghost.kind as PieceKind, active: true }}
+          colors={colors}
+          look="ghost"
+        />
+      )}
+      {bandit && (
+        <Mover at={[bandit.x, TILE_TOP, bandit.y - 0.4]}>
+          <mesh geometry={figureGeometry('bandit')} material={paintedMaterial} scale={1.3} castShadow />
+        </Mover>
+      )}
+      {corsair && (
+        <Mover at={[corsair.x, 0, corsair.y]}>
+          <mesh geometry={figureGeometry('corsair')} material={paintedMaterial} castShadow />
+        </Mover>
+      )}
+      {market && merchant && (
+        <Mover at={[market.x + 0.42, TILE_TOP, market.y + 0.02]}>
+          <mesh geometry={poleGeometry('pole')} material={paintedMaterial} castShadow />
+          <mesh
+            geometry={flagGeometry('flag')}
+            material={seatMaterial(colors[merchant.owner]?.color ?? '#888888', 'normal')}
+          />
+        </Mover>
+      )}
+    </>
+  )
+}

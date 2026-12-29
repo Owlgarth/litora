@@ -4,6 +4,8 @@ import type { BoardMap } from './geometry'
 
 export type PieceKind = 'road' | 'ship' | 'settlement' | 'city' | 'knight'
 export type Piece = {
+  /** Wardens keep it when they move. */
+  id?: string
   kind: PieceKind
   at: string
   seat: number

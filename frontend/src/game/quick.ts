@@ -1,6 +1,6 @@
 // Building without the drawer: what the server offers in each place, so that a tap on the map can ask what to build.
 import type { Command, View } from '../api/types'
-import type { Ghost } from '../board/FlatBoard'
+import type { Ghost } from '../board/marks'
 import { PRICES } from './parts'
 
 export type Offer = {

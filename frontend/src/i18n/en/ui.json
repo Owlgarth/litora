@@ -81,7 +81,9 @@
   },
   "board": {
     "label": "The map",
-    "recenter": "Show the whole map"
+    "recenter": "Show the whole map",
+    "to_3d": "Show the map in 3D",
+    "to_flat": "Show the flat map"
   },
   "game": {
     "you": "You",
@@ -377,6 +379,12 @@
   },
   "menu": {
     "title": "Menu",
+    "board": "Map",
+    "board_flat": "Flat",
+    "board_3d": "3D",
+    "board_loading": "The 3D map is loading",
+    "board_missing": "This device cannot show the 3D map",
+    "board_stopped": "The 3D map stopped. Tap 3D to try again",
     "style": "Pictures",
     "style_Drawn": "Drawn",
     "style_Blocks": "Blocks",

@@ -1,5 +1,5 @@
 import type { Command, OpenDecision, PlayableCard, View } from '../api/types'
-import type { Ghost, Target } from '../board/FlatBoard'
+import type { Ghost, Target } from '../board/marks'
 import type { BoardMap } from '../board/geometry'
 import type { Mode, Track } from './mode'
 

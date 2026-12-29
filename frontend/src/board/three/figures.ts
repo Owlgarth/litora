@@ -1,0 +1,147 @@
+// The shapes of all pieces. White parts take the colour of the player.
+import * as THREE from 'three'
+import type { Piece, PieceKind } from '../pieces'
+import { ball, box, circle, cone, cylinder, merge, once, part, sign } from './models'
+
+const PIECES: Record<PieceKind, () => THREE.BufferGeometry[]> = {
+  road: () => [part(box(0.6, 0.1, 0.15), '#ffffff', [0, 0.05, 0])],
+  ship: () => [
+    part(box(0.42, 0.1, 0.17), '#eeeeee', [0, 0.07, 0]),
+    part(cone(0.1, 0.16, 4), '#eeeeee', [0.28, 0.07, 0], [0, 0, -Math.PI / 2]),
+    part(cylinder(0.012, 0.012, 0.44, 5), '#777777', [0, 0.3, 0]),
+    part(box(0.27, 0.27, 0.035), '#ffffff', [0, 0.35, 0.02]),
+  ],
+  settlement: () => [
+    part(box(0.27, 0.18, 0.24), '#ffffff', [0, 0.09, 0]),
+    part(cone(0.24, 0.17, 4), '#dedede', [0, 0.26, 0], [0, Math.PI / 4, 0]),
+    part(box(0.07, 0.1, 0.02), '#444444', [0, 0.05, 0.125]),
+  ],
+  city: () => [
+    part(box(0.42, 0.2, 0.3), '#ffffff', [0, 0.1, 0]),
+    part(cylinder(0.1, 0.11, 0.46, 8), '#ffffff', [-0.13, 0.23, -0.03]),
+    part(cone(0.14, 0.18, 8), '#d4d4d4', [-0.13, 0.55, -0.03]),
+    part(box(0.18, 0.13, 0.2), '#ffffff', [0.12, 0.26, 0]),
+    part(cone(0.16, 0.12, 4), '#dedede', [0.12, 0.385, 0], [0, Math.PI / 4, 0]),
+    part(box(0.08, 0.11, 0.02), '#444444', [0.08, 0.06, 0.155]),
+  ],
+  knight: () => [
+    part(cylinder(0.15, 0.17, 0.06, 14), '#cfcfcf', [0, 0.03, 0]),
+    part(cylinder(0.07, 0.12, 0.24, 8), '#ffffff', [0, 0.18, 0]),
+    part(ball(0.085), '#eeeeee', [0, 0.36, 0]),
+    part(cone(0.05, 0.1, 6), '#ffffff', [0, 0.47, 0]),
+    part(cylinder(0.012, 0.012, 0.52, 5), '#555555', [0.15, 0.27, 0.03]),
+    part(box(0.03, 0.18, 0.15), '#e6e6e6', [-0.12, 0.2, 0.04]),
+  ],
+}
+export const pieceGeometry = once((kind: PieceKind) => merge(PIECES[kind]()))
+
+export const wallGeometry = once<'wall', THREE.BufferGeometry>(() =>
+  merge(
+    [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+      const angle = (i * Math.PI) / 4
+      const at: [number, number, number] = [Math.sin(angle) * 0.31, 0.07, Math.cos(angle) * 0.31]
+      return part(box(0.24, 0.15, 0.07), i % 2 ? '#a9a4b0' : '#918b99', at, [0, angle, 0])
+    }),
+  ),
+)
+
+const CROWN: Record<NonNullable<Piece['capital']>, string> = {
+  science: '#8fb7d8',
+  trade: '#ffd23f',
+  politics: '#e08a9a',
+}
+/** The crown of a Capital in the colour of its track. Its dark inside makes it a ring when it is seen from above. */
+export const crownGeometry = once((track: NonNullable<Piece['capital']>) => {
+  const points = [0, 1, 2, 3, 4, 5].flatMap((i) => {
+    const angle = (i * Math.PI) / 3 + Math.PI / 6
+    const [x, z] = [Math.cos(angle), Math.sin(angle)]
+    return [
+      part(cone(0.075, 0.2, 4), CROWN[track], [x * 0.215, 0.2, z * 0.215], [z * 0.25, -angle, -x * 0.25]),
+      part(ball(0.036), '#fffaf0', [x * 0.24, 0.31, z * 0.24]),
+    ]
+  })
+  return merge([
+    part(cylinder(0.245, 0.215, 0.12, 18), CROWN[track], [0, 0.06, 0]),
+    part(cylinder(0.25, 0.245, 0.03, 18), '#38271a', [0, 0.015, 0]),
+    part(cylinder(0.17, 0.17, 0.02, 18), '#7a1f2b', [0, 0.125, 0]),
+    ...points,
+  ])
+})
+
+/** In front of a pillaged City: a dashed line on the ground. */
+export const dashGeometry = once<'dash', THREE.BufferGeometry>(() =>
+  merge([-0.24, -0.08, 0.08, 0.24].map((x) => part(box(0.1, 0.03, 0.055), '#2b1f18', [x, 0.015, 0.25]))),
+)
+
+/** The pole of the Trader. The flag on it has the colour of the owner. */
+export const poleGeometry = once<'pole', THREE.BufferGeometry>(() =>
+  merge([
+    part(cylinder(0.13, 0.17, 0.07, 12), '#6b4a2f', [0, 0.035, 0]),
+    part(cylinder(0.026, 0.026, 0.86, 6), '#38271a', [0, 0.46, 0]),
+    part(ball(0.05), '#ffd23f', [0, 0.91, 0]),
+    part(box(0.44, 0.31, 0.02), '#17121b', [0.235, 0.7, 0], [-0.5, 0, 0]),
+  ]),
+)
+/** A little in front of its dark border, and turned towards the camera. */
+export const flagGeometry = once<'flag', THREE.BufferGeometry>(() =>
+  merge([part(box(0.385, 0.255, 0.03), '#ffffff', [0.235, 0.705, 0.008], [-0.5, 0, 0])]),
+)
+
+export const figureGeometry = once((kind: 'bandit' | 'corsair') =>
+  merge(
+    kind === 'bandit'
+      ? [
+          part(cone(0.24, 0.52, 10), '#6a5f78', [0, 0.26, 0]),
+          part(ball(0.13, 2), '#6a5f78', [0, 0.52, 0]),
+          part(cone(0.1, 0.16, 8), '#6a5f78', [0, 0.67, -0.02]),
+          part(ball(0.085, 2), '#17121b', [0, 0.52, 0.065]),
+          part(ball(0.02), '#ffd23f', [-0.035, 0.535, 0.143]),
+          part(ball(0.02), '#ffd23f', [0.035, 0.535, 0.143]),
+          part(cylinder(0.13, 0.15, 0.08, 10), '#c8392b', [0, 0.4, 0]),
+        ]
+      : [
+          part(box(0.72, 0.17, 0.27), '#5a3a26', [0, 0.1, 0]),
+          part(cone(0.15, 0.26, 4), '#5a3a26', [0.47, 0.1, 0], [0, 0, -Math.PI / 2]),
+          part(cylinder(0.018, 0.018, 0.85, 5), '#2b2430', [0, 0.55, 0]),
+          part(box(0.46, 0.44, 0.035), '#2b2430', [0, 0.55, 0.03]),
+          part(box(0.2, 0.05, 0.02), '#f3eadb', [0, 0.52, 0.055], [0, 0, 0.6]),
+          part(box(0.2, 0.05, 0.02), '#f3eadb', [0, 0.52, 0.055], [0, 0, -0.6]),
+          part(ball(0.06, 2), '#f3eadb', [0, 0.62, 0.05]),
+          part(box(0.2, 0.1, 0.02), '#c8392b', [-0.1, 0.95, 0]),
+        ],
+  ),
+)
+
+/** The round shield of a Warden, the same sign as on the flat board. The key: colour|mark|level|active or rests|look. */
+export const shieldMaterial = once((key: string) => {
+  const [color = '', mark = '', level = '1', state, look] = key.split('|')
+  const active = state === 'active'
+  const map = sign((c) => {
+    c.lineCap = c.lineJoin = 'round'
+    circle(c, 128, 128, 118)
+    c.fillStyle = color
+    c.fill()
+    c.lineWidth = 12
+    c.strokeStyle = '#0008'
+    c.stroke()
+    if (!active) {
+      circle(c, 128, 128, 78)
+      c.fillStyle = '#f3dfb3'
+      c.fill()
+      c.stroke()
+    }
+    c.strokeStyle = active ? mark : '#2b1f18'
+    c.lineWidth = active ? 26 : 20
+    const size = active ? 1 : 0.72
+    for (let i = 0; i < Number(level); i++) {
+      const y = 128 + (i - (Number(level) - 1) / 2) * 50 * size
+      c.beginPath()
+      c.moveTo(128 - 50 * size, y + 25 * size)
+      c.lineTo(128, y - 25 * size)
+      c.lineTo(128 + 50 * size, y + 25 * size)
+      c.stroke()
+    }
+  })
+  const pale = look === 'normal' ? {} : { opacity: look === 'dim' ? 0.22 : 0.65, depthWrite: false }
+  return new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: look === 'normal' ? 0.5 : 0, ...pale })
+})
