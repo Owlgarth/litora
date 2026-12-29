@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import type { View } from '../api/types'
 import { InkFilter } from '../art/Art'
-import { FlatBoard, piecesOf } from '../board/FlatBoard'
+import { FlatBoard, piecesOf, type Ghost } from '../board/FlatBoard'
 import type { BoardMap } from '../board/geometry'
 import { AskBar, cancel, WardenBar } from '../game/AskBar'
+import { AskHere, BuildHere } from '../game/AtPlace'
 import { BuildView, ImproveView, InfoView, WardensView } from '../game/Build'
 import { CardsView } from '../game/CardsView'
 import { seatColors } from '../game/colors'
@@ -17,6 +18,7 @@ import { actingAt, IDLE } from '../game/mode'
 import { Moments } from '../game/Moments'
 import { Players } from '../game/Players'
 import { questionOf } from '../game/question'
+import { offersByPlace } from '../game/quick'
 import { Summary } from '../game/Summary'
 import { TopBar } from '../game/TopBar'
 import { OfferTray, TradeTable } from '../game/Trade'
@@ -73,6 +75,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
   const [logOpen, setLogOpen] = useState(() => window.innerWidth >= WIDE)
   const [read, setRead] = useState(view.meta.seq) // the last event before the log was closed
   const [place, setPlace] = useState<string | null>(null) // where something in the log happened
+  const [hint, setHint] = useState<Ghost['kind'] | null>(null) // what the mouse points at in the box at a place
   const [closed, setClosed] = useState(false) // the result
   const [recenter, setRecenter] = useState(0)
   const [lookedAway, setLookedAway] = useState<string | null>(null) // from the sheet with this decision
@@ -131,15 +134,31 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
       openDrawer(null)
       setMode({ kind: 'warden', at: warden.vertex })
     } else {
-      if (mode.kind === 'warden') setMode(IDLE)
+      if (mode.kind === 'warden' || mode.kind === 'place') setMode(IDLE)
       setFocus(seat)
     }
   }
-  const choices = (chosen && question?.choices?.(chosen)) || []
-  const ghost =
-    question && chosen
-      ? { kind: question.ghostAt?.(chosen) ?? question.ghost, at: chosen, seat: me.seat, level: question.level }
-      : null
+  // Without a question, a tap on a place asks what to build there.
+  const offers = useMemo(() => offersByPlace(view), [view])
+  const calm = !silent && !question && !forced
+  const spots = useMemo(() => (calm ? [...offers.keys()] : []), [calm, offers])
+  const here = calm && mode.kind === 'place' ? offers.get(mode.at) : undefined
+  const openSpot = (at: string) => {
+    openDrawer(null)
+    setHint(null)
+    setMode({ kind: 'place', at })
+  }
+
+  let ghost: Ghost | null = null
+  let box: { at: string; content: ReactNode } | null = null
+  if (question && chosen) {
+    const kind = question.ghostAt?.(chosen) ?? question.ghost
+    ghost = { kind, at: chosen, seat: me.seat, level: question.level }
+    box = { at: chosen, content: <AskHere question={question} chosen={chosen} /> }
+  } else if (here && mode.kind === 'place') {
+    ghost = hint && { kind: hint, at: mode.at, seat: me.seat }
+    box = { at: mode.at, content: <BuildHere view={view} offers={here} onHint={setHint} /> }
+  }
   const seaClick = (event: MouseEvent) => {
     const dragged = Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > TAP_SLOP
     if (!dragged && !(event.target as Element).closest('[data-id]')) cancel(question)
@@ -186,8 +205,9 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
             fresh={place ? [place] : undefined}
             recenter={recenter}
             onPick={pick}
-            onConfirm={question && chosen && !choices.length ? () => run(question.pick(chosen)) : undefined}
-            onCancel={() => cancel(question)}
+            spots={spots}
+            box={box}
+            onSpot={openSpot}
             onSelect={select}
           />
         </div>
@@ -203,7 +223,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
             ⌖
           </button>
         </div>
-        {question && <AskBar question={question} />}
+        {question && !chosen && <AskBar question={question} />}
         {mode.kind === 'warden' && !forced && <WardenBar view={view} map={map} at={mode.at} />}
         {sheet && hidden && <BackToSheet decision={sheet} onBack={() => setLookedAway(null)} />}
         {sheet && (

@@ -13,27 +13,19 @@ export function cancel(question: Question | null) {
   else if (!question?.forced && mode !== IDLE) setMode(IDLE)
 }
 
-/** The question over the map, with everything that can be answered without a place. */
+/** The question over the map, with everything that can be answered without a place. The rest is asked at the place. */
 export function AskBar({ question }: { question: Question }) {
   const { t } = useTranslation()
-  const chosen = useGame((state) => state.chosen)
   const values = { ...question.values, track: question.track && t(`names:track.${question.track}`) }
-  const choices = chosen ? (question.choices?.(chosen) ?? []) : []
   return (
     <section className="ask" aria-label={t('ask.label')}>
       <p>
-        <b>{t((choices.length && question.chosenText) || question.text, values)}</b>
+        <b>{t(question.text, values)}</b>
       </p>
-      {choices.map((choice) => (
-        <ChoiceButton key={choice.text} choice={choice} main />
+      {question.extra?.map((choice, i) => (
+        <ChoiceButton key={i} choice={choice} />
       ))}
-      {chosen && !choices.length && (
-        <button className="main" data-action="confirm" onClick={() => run(question.pick(chosen))}>
-          {t('ask.here')}
-        </button>
-      )}
-      {!chosen && question.extra?.map((choice, i) => <ChoiceButton key={i} choice={choice} />)}
-      {(chosen || !question.forced) && (
+      {!question.forced && (
         <button data-action="cancel" onClick={() => cancel(question)}>
           {t('ask.cancel')}
         </button>
@@ -42,10 +34,10 @@ export function AskBar({ question }: { question: Question }) {
   )
 }
 
-function ChoiceButton({ choice, main }: { choice: Choice; main?: boolean }) {
+function ChoiceButton({ choice }: { choice: Choice }) {
   const { t } = useTranslation()
   return (
-    <button className={main ? 'main' : ''} data-action="choice" onClick={() => run(choice.step)}>
+    <button data-action="choice" onClick={() => run(choice.step)}>
       {t(choice.text, { ...choice.values })}
     </button>
   )

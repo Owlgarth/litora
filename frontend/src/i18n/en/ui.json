@@ -81,8 +81,6 @@
   },
   "board": {
     "label": "The map",
-    "confirm": "Yes, here",
-    "cancel": "No, not here",
     "recenter": "Show the whole map"
   },
   "game": {
@@ -218,7 +216,8 @@
     "card_discount_improvement": "Choose a City for the Capital",
     "setup_route_both": "Now a Road or a Ship next to it",
     "free_route_both": "Free Road or Ship: {{count}} left",
-    "road_or_ship": "A Road or a Ship here?"
+    "road_or_ship": "A Road or a Ship here?",
+    "figure_here": "Move here?"
   },
   "warden": {
     "recruit": "Recruit",

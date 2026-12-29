@@ -417,6 +417,7 @@ function figure(text: string, view: View, map: BoardMap, { places, kindAt, step 
     ghost: 'robber',
     pick: (hex) => step(hex, kindAt(hex)),
     ghostAt: kindAt,
+    chosenText: 'ask.figure_here',
     confirm: true,
     forced: true,
   }

@@ -613,11 +613,21 @@
     border: 2px solid #fffaf0;
     box-sizing: content-box;
   }
+  /* The most important button of the game. */
   .end {
-    min-width: 118px;
-    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 190px;
+    height: 66px;
+    border-radius: 14px;
     font-weight: 700;
-    font-size: 17px;
+    font-size: 22px;
+  }
+  .pair {
+    display: flex;
+    gap: 3px;
   }
 
   /* The bottom bar grows over the board. The board itself keeps its size. */
@@ -1621,8 +1631,73 @@
     stroke: #fff;
     stroke-width: 0.05;
   }
-  .flat-confirm [role='button'] {
+  /* Places that can be tapped without a question. */
+  .flat-spot {
     cursor: pointer;
+    outline: none;
+    fill: #fff;
+    stroke: #1d2b36;
+    stroke-width: 0.05;
+  }
+  .flat-spot .hit {
+    fill: transparent;
+    stroke: none;
+  }
+  .flat-spot .hint {
+    opacity: 0;
+  }
+  .flat-spot .around {
+    r: 0.36px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 0.06;
+  }
+  .flat-spot:hover .hint {
+    opacity: 0.75;
+  }
+  /* The box at a place. The board moves it with `transform`. */
+  .at-place {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    width: max-content;
+  }
+  .ask.here {
+    position: static;
+    translate: none;
+    max-width: 460px;
+    gap: 8px;
+    padding: 8px;
+  }
+  .ask.here p {
+    min-width: 0;
+    padding: 0 4px;
+  }
+  .ask.here > button {
+    min-width: 76px;
+    min-height: 52px;
+  }
+  .ask.here > .round {
+    min-width: 44px;
+  }
+  [data-build-here] > button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    padding: 6px 10px;
+  }
+  [data-build-here] .price i {
+    background: #fffaf0;
+    color: #2b2520;
+  }
+  [data-build-here] .price .short {
+    background: #f3c4b4;
+    color: #8f1d14;
+  }
+  [data-build-here] [aria-disabled='true'] > b {
+    opacity: 0.6;
   }
 
   /* iPad held upright: the free space is above and below the map, so the players move to a row at the top. */
@@ -1647,18 +1722,13 @@
       flex-wrap: wrap;
     }
     .hand {
-      flex: 1;
+      flex: 1 1 100%;
     }
     .hand li {
       flex: 1;
-      max-width: 80px;
-    }
-    .end {
-      order: 1;
     }
     nav {
-      order: 2;
-      width: 100%;
+      flex: 1;
     }
     nav button {
       flex: 1;
@@ -1713,7 +1783,7 @@
       width: 280px;
     }
   }
-  @media (max-width: 1100px) and (min-aspect-ratio: 1/1) {
+  @media (max-width: 1170px) and (min-aspect-ratio: 1/1) {
     header {
       gap: 10px;
     }
@@ -1739,7 +1809,8 @@
       width: 58px;
     }
     .end {
-      min-width: 104px;
+      min-width: 150px;
+      font-size: 19px;
     }
   }
 

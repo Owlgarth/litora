@@ -2,6 +2,7 @@
 import {
   memo,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   type KeyboardEvent,
@@ -234,23 +235,45 @@ type Props = {
   focus?: number | null
   /** Change it to show the whole map again. */
   recenter?: number
+  /** Places that can be tapped although nothing was asked. They are visible only under the mouse. */
+  spots?: string[]
+  /** A box that belongs to a place. It stays there while the map moves. */
+  box?: { at: string; content: ReactNode } | null
   onPick?: (id: string) => void
-  onConfirm?: () => void
-  onCancel?: () => void
+  onSpot?: (id: string) => void
   onHover?: (seat: number | null) => void
   onSelect?: (seat: number | null, at?: string) => void
 }
 
 export function FlatBoard(props: Props) {
   const { map, hexes, harbors, style, pieces = [], robber, pirate, merchant, targets = [], ghost, chosen } = props
-  const { glow = [], fresh = [], focus = null, recenter = 0, onPick, onConfirm, onCancel, onHover, onSelect } = props
+  const { glow = [], fresh = [], focus = null, recenter = 0, spots = [], onPick, onSpot, onHover, onSelect } = props
   const { t } = useTranslation()
   const svg = useRef<SVGSVGElement>(null)
   const world = useRef<SVGGElement>(null)
+  const popup = useRef<HTMLDivElement>(null)
   const camera = useRef({ x: 0, y: 0, zoom: 1 })
   const touches = useRef(new Map<number, { x: number; y: number }>())
   const moved = useRef(0)
   const { box } = map
+  const popupAt = props.box?.at
+
+  /** Put the box above its place, or below it if there is no space. It never leaves the free part of the map. */
+  const layPopup = () => {
+    const place = popupAt && placeOf(map, popupAt)
+    const matrix = world.current?.getScreenCTM()
+    if (!place || !matrix || !svg.current || !popup.current) return
+    const frame = svg.current.getBoundingClientRect()
+    const free = getComputedStyle(svg.current)
+    const { offsetWidth: w, offsetHeight: h } = popup.current
+    const point = new DOMPoint(place.x, place.y).matrixTransform(matrix)
+    const [x, y] = [point.x - frame.left, point.y - frame.top]
+    const gap = matrix.a * (map.hexes.has(popupAt ?? '') ? 0.95 : 0.5) + 6
+    const within = (value: number, low: number, high: number) => Math.max(low, Math.min(value, high))
+    const left = within(x - w / 2, parseFloat(free.paddingLeft), frame.width - w - parseFloat(free.paddingRight))
+    const top = y - gap - h >= 8 ? y - gap - h : within(y + gap, 8, frame.height - h - 8)
+    popup.current.style.transform = `translate(${left}px, ${top}px)`
+  }
 
   const apply = () => {
     const c = camera.current
@@ -259,7 +282,13 @@ export function FlatBoard(props: Props) {
     c.x = Math.min(limit.x, Math.max(-limit.x, c.x))
     c.y = Math.min(limit.y, Math.max(-limit.y, c.y))
     world.current?.setAttribute('transform', `translate(${c.x} ${c.y}) scale(${c.zoom})`)
+    layPopup()
   }
+  useLayoutEffect(() => {
+    layPopup()
+    window.addEventListener('resize', layPopup)
+    return () => window.removeEventListener('resize', layPopup)
+  })
   const toView = (x: number, y: number) =>
     new DOMPoint(x, y).matrixTransform(svg.current?.getScreenCTM()?.inverse() ?? new DOMMatrix())
   const zoomAt = (factor: number, x: number, y: number) => {
@@ -344,147 +373,158 @@ export function FlatBoard(props: Props) {
   ]
 
   return (
-    <svg
-      ref={svg}
-      className="flat"
-      viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
-      style={{ background: SEA.deep }}
-      onPointerDown={down}
-      onPointerMove={move}
-      onPointerUp={up}
-      onPointerCancel={up}
-      onPointerLeave={up}
-      onClick={(event) => {
-        if (targets.length || ghost || moved.current > TAP_SLOP) return
-        const piece = (event.target as Element).closest('[data-seat]')
-        const seat = piece?.getAttribute('data-seat')
-        onSelect?.(seat ? Number(seat) : null, piece?.getAttribute('data-id') ?? undefined)
-      }}
-    >
-      <title>{t('board.label')}</title>
-      <g ref={world}>
-        <Ground map={map} harbors={harbors} />
-        {hexes.map((hex) => {
-          const place = map.hexes.get(hex.id)
-          if (!place || place.sea) return null
-          const blocked = figures[0]?.hex === hex.id
-          return <Tile key={hex.id} hex={hex} x={place.x} y={place.y} style={style} blocked={blocked} />
-        })}
-        {pieces.map((piece) => (
-          <PieceShape
-            key={`${piece.kind}:${piece.at}`}
-            map={map}
-            piece={piece}
-            dim={focus !== null && focus !== piece.seat}
-            onHover={onHover}
-          />
-        ))}
-        {glow.map((id) => {
-          const place = map.hexes.get(id)
-          return place && <path key={id} className="flat-glow" d={TILE} transform={at(place)} />
-        })}
-        {fresh.map((id) => {
-          const place = placeOf(map, id)
-          return (
-            place && (
-              <g key={id} transform={at(place)}>
-                <circle className="flat-fresh" r=".5" />
-              </g>
-            )
-          )
-        })}
-        {figures.map(({ kind, hex, up: raised }) => {
-          const place = hex && map.hexes.get(hex)
-          return (
-            place && (
-              <g
-                key={kind}
-                className="flat-figure"
-                data-figure={kind}
-                style={{ transform: `translate(${place.x}px, ${place.y - raised}px)` }}
-              >
-                {FIGURE[kind]}
-              </g>
-            )
-          )
-        })}
-        {merchant && (
-          <g
-            className="flat-figure"
-            data-figure="merchant"
-            transform={at(map.hexes.get(merchant.hex) ?? { x: 0, y: 0 })}
-          >
-            <path
-              d="M.4-.12V-.5M.4-.5.72-.4.4-.28ZM.28-.02h.24l.05.16H.23Z"
-              fill={`var(--seat-${merchant.owner})`}
-              stroke="#17121b"
-              strokeWidth=".035"
-              strokeLinejoin="round"
+    <>
+      <svg
+        ref={svg}
+        className="flat"
+        viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
+        style={{ background: SEA.deep }}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
+        onPointerLeave={up}
+        onClick={(event) => {
+          if (targets.length || ghost || moved.current > TAP_SLOP) return
+          const piece = (event.target as Element).closest('[data-seat]')
+          const seat = piece?.getAttribute('data-seat')
+          onSelect?.(seat ? Number(seat) : null, piece?.getAttribute('data-id') ?? undefined)
+        }}
+      >
+        <title>{t('board.label')}</title>
+        <g ref={world}>
+          <Ground map={map} harbors={harbors} />
+          {hexes.map((hex) => {
+            const place = map.hexes.get(hex.id)
+            if (!place || place.sea) return null
+            const blocked = figures[0]?.hex === hex.id
+            return <Tile key={hex.id} hex={hex} x={place.x} y={place.y} style={style} blocked={blocked} />
+          })}
+          {pieces.map((piece) => (
+            <PieceShape
+              key={`${piece.kind}:${piece.at}`}
+              map={map}
+              piece={piece}
+              dim={focus !== null && focus !== piece.seat}
+              onHover={onHover}
             />
-          </g>
-        )}
-        {chosen && !ghost && (
-          <circle className="flat-chosen" r=".34" transform={at(placeOf(map, chosen) ?? { x: 0, y: 0 })} />
-        )}
-        {!ghost &&
-          targets.map(({ id, look, seats = [], faint }) => {
-            const place = look === 'path' ? pose(map, 'road', id) : placeOf(map, id)
+          ))}
+          {glow.map((id) => {
+            const place = map.hexes.get(id)
+            return place && <path key={id} className="flat-glow" d={TILE} transform={at(place)} />
+          })}
+          {fresh.map((id) => {
+            const place = placeOf(map, id)
+            return (
+              place && (
+                <g key={id} transform={at(place)}>
+                  <circle className="flat-fresh" r=".5" />
+                </g>
+              )
+            )
+          })}
+          {figures.map(({ kind, hex, up: raised }) => {
+            const place = hex && map.hexes.get(hex)
+            return (
+              place && (
+                <g
+                  key={kind}
+                  className="flat-figure"
+                  data-figure={kind}
+                  style={{ transform: `translate(${place.x}px, ${place.y - raised}px)` }}
+                >
+                  {FIGURE[kind]}
+                </g>
+              )
+            )
+          })}
+          {merchant && (
+            <g
+              className="flat-figure"
+              data-figure="merchant"
+              transform={at(map.hexes.get(merchant.hex) ?? { x: 0, y: 0 })}
+            >
+              <path
+                d="M.4-.12V-.5M.4-.5.72-.4.4-.28ZM.28-.02h.24l.05.16H.23Z"
+                fill={`var(--seat-${merchant.owner})`}
+                stroke="#17121b"
+                strokeWidth=".035"
+                strokeLinejoin="round"
+              />
+            </g>
+          )}
+          {chosen && !ghost && (
+            <circle className="flat-chosen" r=".34" transform={at(placeOf(map, chosen) ?? { x: 0, y: 0 })} />
+          )}
+          {spots.map((id) => {
+            const path = map.edges.has(id)
+            const place = path ? pose(map, 'road', id) : placeOf(map, id)
             if (!place) return null
-            const turned = look === 'path' ? ` rotate(${pose(map, 'road', id).angle})` : ''
             return (
               <g
                 key={id}
-                className={`flat-target ${look}${faint ? ' faint' : ''}`}
-                data-target={id}
-                transform={at(place) + turned}
+                className="flat-spot"
+                data-spot={id}
+                transform={at(place) + (path ? ` rotate(${pose(map, 'road', id).angle})` : '')}
                 aria-label={label(id)}
-                {...press(() => onPick?.(id))}
+                {...press(() => onSpot?.(id))}
+                tabIndex={-1} // the drawer offers the same to the keyboard
               >
-                {look === 'hex' ? <path d={TILE} /> : <circle className="hit" r=".34" />}
-                {look === 'path' && <rect x="-.27" y="-.075" width=".54" height=".15" rx=".05" />}
-                {look === 'spot' && <circle className="ring" r=".19" />}
-                {look === 'push' && <circle className="ring" r=".36" />}
-                {seats.map((seat, i) => (
-                  <circle
-                    key={seat}
-                    className="seat"
-                    cx={(i - (seats.length - 1) / 2) * 0.33}
-                    cy="-.42"
-                    r=".14"
-                    style={{ fill: `var(--seat-${seat})` }}
-                  />
-                ))}
+                {path ? (
+                  <rect className="hit" x="-.3" y="-.17" width=".6" height=".34" rx=".1" />
+                ) : (
+                  <circle className="hit" r=".24" />
+                )}
+                {path ? (
+                  <rect className="hint" x="-.27" y="-.075" width=".54" height=".15" rx=".05" />
+                ) : (
+                  <circle className={pieces.some((piece) => piece.at === id) ? 'hint around' : 'hint'} r=".19" />
+                )}
               </g>
             )
           })}
-        {ghost && ORDER.includes(ghost.kind as PieceKind) && (
-          <PieceShape map={map} piece={{ ...ghost, kind: ghost.kind as PieceKind, active: true }} ghost />
-        )}
-        {ghost?.kind === 'mark' && ghostAt && <circle className="flat-chosen" r=".42" transform={at(ghostAt)} />}
-        {ghostAt && onConfirm && (
-          <g transform={at({ x: ghostAt.x, y: ghostAt.y - 0.85 })} className="flat-confirm">
-            <g
-              aria-label={t('board.confirm')}
-              data-action="confirm"
-              transform="translate(-.45 0)"
-              {...press(onConfirm)}
-            >
-              <circle r=".4" fill="#0b7a6e" />
-              <path d="M-.17.01-.04.14.18-.12" fill="none" stroke="#fff" strokeWidth=".07" strokeLinecap="round" />
-            </g>
-            <g aria-label={t('board.cancel')} data-action="cancel" transform="translate(.45 0)" {...press(onCancel)}>
-              <circle r=".4" fill="#efe4d0" />
-              <path
-                d="M-.13-.13.13.13M.13-.13-.13.13"
-                fill="none"
-                stroke="#2b2520"
-                strokeWidth=".07"
-                strokeLinecap="round"
-              />
-            </g>
-          </g>
-        )}
-      </g>
-    </svg>
+          {!ghost &&
+            targets.map(({ id, look, seats = [], faint }) => {
+              const place = look === 'path' ? pose(map, 'road', id) : placeOf(map, id)
+              if (!place) return null
+              const turned = look === 'path' ? ` rotate(${pose(map, 'road', id).angle})` : ''
+              return (
+                <g
+                  key={id}
+                  className={`flat-target ${look}${faint ? ' faint' : ''}`}
+                  data-target={id}
+                  transform={at(place) + turned}
+                  aria-label={label(id)}
+                  {...press(() => onPick?.(id))}
+                >
+                  {look === 'hex' ? <path d={TILE} /> : <circle className="hit" r=".34" />}
+                  {look === 'path' && <rect x="-.27" y="-.075" width=".54" height=".15" rx=".05" />}
+                  {look === 'spot' && <circle className="ring" r=".19" />}
+                  {look === 'push' && <circle className="ring" r=".36" />}
+                  {seats.map((seat, i) => (
+                    <circle
+                      key={seat}
+                      className="seat"
+                      cx={(i - (seats.length - 1) / 2) * 0.33}
+                      cy="-.42"
+                      r=".14"
+                      style={{ fill: `var(--seat-${seat})` }}
+                    />
+                  ))}
+                </g>
+              )
+            })}
+          {ghost && ORDER.includes(ghost.kind as PieceKind) && (
+            <PieceShape map={map} piece={{ ...ghost, kind: ghost.kind as PieceKind, active: true }} ghost />
+          )}
+          {ghost?.kind === 'mark' && ghostAt && <circle className="flat-chosen" r=".42" transform={at(ghostAt)} />}
+        </g>
+      </svg>
+      {props.box && (
+        <div ref={popup} className="at-place" role="presentation" onClick={(event) => event.stopPropagation()}>
+          {props.box.content}
+        </div>
+      )}
+    </>
   )
 }

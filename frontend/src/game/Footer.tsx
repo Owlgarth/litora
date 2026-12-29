@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
-import { CardIcon, NAV, type Card } from '../art/icons'
+import { CardIcon, Die, NAV, type Card } from '../art/icons'
 import { openDrawer, send, useGame, type Tab } from '../store/game'
 import { CARDS, useCardName } from './parts'
 import { waitingOffers } from './Trade'
@@ -48,6 +48,12 @@ export function Footer({ view, busy }: { view: View; busy: boolean }) {
           send({ kind: command })
         }}
       >
+        {command === 'roll_dice' && (
+          <span className="pair" aria-hidden>
+            <Die n={5} omen size={30} />
+            <Die n={3} size={30} />
+          </span>
+        )}
         {t(command === 'roll_dice' ? 'game.roll' : 'game.end_turn')}
       </button>
     </footer>

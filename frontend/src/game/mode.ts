@@ -7,6 +7,7 @@ export type Mode =
   | { kind: 'idle' }
   | { kind: 'build'; what: 'road' | 'ship' | 'settlement' | 'city' | 'city_wall' | 'knight' }
   | { kind: 'move_ship'; from?: string }
+  | { kind: 'place'; at: string } // a place where I could build was tapped
   | { kind: 'warden'; at: string } // my Warden is chosen: the bar shows what it can do
   | { kind: 'warden_move'; at: string }
   | { kind: 'warden_pick'; act: 'activate' | 'promote' }
@@ -24,6 +25,7 @@ export function actingAt(mode: Mode): string | null {
       return mode.from ?? null
     case 'card':
       return (mode.params.hex_a as string | undefined) ?? (mode.params.knights as string[] | undefined)?.[0] ?? null
+    case 'place':
     case 'warden':
     case 'warden_move':
     case 'chase':
