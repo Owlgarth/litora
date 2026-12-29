@@ -1,5 +1,6 @@
-"""The two rounds of placing the first buildings and their roads."""
+"""The two rounds of placing the first buildings and their roads or ships."""
 
+from functools import partial
 from typing import Any, cast
 
 from hexgame.engine.constants import CARD_TYPES, SETTLEMENT_GETS
@@ -7,6 +8,7 @@ from hexgame.engine.context import Answers, Context, Problem, Rules, require
 from hexgame.engine.events import PhaseStarted, SetupPiecePlaced, StartingResourcesGranted, TurnStarted
 from hexgame.engine.queries import allowed, is_free, routes_at, turn_order
 from hexgame.engine.rules.places import distance_problem, edge_of, vertex_of
+from hexgame.engine.rules.sea import discover
 from hexgame.engine.state import GameState
 from hexgame.engine.words import BuildingKind, Cards, ErrorCode, Json, PieceKind
 
@@ -23,7 +25,7 @@ def _supply_problem(state: GameState, seat: int, piece: PieceKind) -> Problem | 
 
 
 def open_vertex(state: GameState, seat: int) -> int | None:
-    """The building of this round which still needs its own road."""
+    """The building of this round which still needs its own road or ship."""
     if state.turn.phase == "SETUP_R1":
         kind: BuildingKind = "settlement"
     elif state.turn.phase == "SETUP_R2":
@@ -34,7 +36,7 @@ def open_vertex(state: GameState, seat: int) -> int | None:
         building = state.board.buildings[vertex]
         if building.owner != seat or building.kind != kind or building.laid_down:
             continue
-        if not any(piece == "road" for _, piece in routes_at(state, seat, vertex)):
+        if not any(routes_at(state, seat, vertex)):
             return vertex
     return None
 
@@ -54,29 +56,31 @@ def building_problem(state: GameState, vertex: int) -> Problem | None:
 
 
 def route_problem(state: GameState, seat: int, edge: int, piece: object) -> Problem | None:
-    """The road of the current setup step, with ships still excluded (SET-06)."""
+    """The road or ship of the current setup step (SET-06, SEA-21)."""
     if not isinstance(piece, str) or piece not in ("road", "ship"):
         return Problem(ErrorCode.INVALID_PARAMS)
     supply_problem = _supply_problem(state, seat, cast(PieceKind, piece))
     if supply_problem is not None:
         return supply_problem
-    if piece == "ship":
-        # rule: SET-06. Only roads are accepted in this setup step.
-        return _problem("SET-06")
     open_at = open_vertex(state, seat)
     if open_at is None or open_at not in state.topo.edge_vertices[edge]:
-        # rule: SET-06. The road must touch the building placed in this step.
+        # rule: SET-06. The piece must touch the building placed in this step.
         return _problem("SET-06")
     if edge in state.board.routes:
         return _problem("SET-06")
-    if not state.topo.edge_is_land[edge]:
+    # rule: SEA-03 and SEA-21. A ship needs the sea beside it, a road needs land.
+    if not (state.topo.edge_is_land if piece == "road" else state.topo.edge_is_sea)[edge]:
         return _problem("SET-06")
     return None
 
 
+def _route_check(state: GameState, seat: int, piece: str, edge: int) -> Problem | None:
+    return route_problem(state, seat, edge, piece)
+
+
 def _building_command_problem(state: GameState, seat: int, vertex: int) -> Problem | None:
     if open_vertex(state, seat) is not None:
-        # rule: SET-06. A building without its road must be completed first.
+        # rule: SET-06. A building without its road or ship must be completed first.
         return _problem("SET-06")
     return building_problem(state, vertex)
 
@@ -120,8 +124,9 @@ def place_setup_route(ctx: Context, seat: int, command: Any) -> None:
     piece = command.piece
     require(route_problem(ctx.state, seat, edge, piece))
     ctx.emit(SetupPiecePlaced(seat, cast(PieceKind, piece), ctx.state.topo.edge_ids[edge]))
-    # Discovery steps queued after this entry run first.
+    # The last step put on the stack runs first: a choice of gold comes before the next player.
     ctx.then("setup.next", seat=seat)
+    discover(ctx, seat, edge)
 
 
 def setup_next(ctx: Context, data: Json, answers: Answers) -> None:
@@ -153,12 +158,10 @@ def legal(state: GameState, seat: int) -> Json:
     if seat != state.turn.active or state.turn.phase not in ("SETUP_R1", "SETUP_R2"):
         return {}
     if open_vertex(state, seat) is not None:
-        if state.players[seat].supply["road"] <= 0:
-            return {}
-        edges = allowed(state.topo.edge_ids, lambda edge: route_problem(state, seat, edge, "road"))
-        if not edges:
-            return {}
-        return {"setup": {"edges": {"road": edges, "ship": []}}}
+        edges = {
+            piece: allowed(state.topo.edge_ids, partial(_route_check, state, seat, piece)) for piece in ("road", "ship")
+        }
+        return {"setup": {"edges": edges}} if any(edges.values()) else {}
     kind: PieceKind = "settlement" if state.turn.phase == "SETUP_R1" else "city"
     if state.players[seat].supply[kind] <= 0:
         return {}

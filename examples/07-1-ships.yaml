@@ -1,0 +1,147 @@
+# Building and moving ships. The words are explained in README.md.
+
+- id: SEA-05 a
+  says: A ship costs 1 Timber and 1 Fleece. It starts at a building on the coast.
+  also: [BLD-01b, SEA-06, SEA-03]
+  given: {settlements: {0: ["c:0:-2:N"]}, hands: {0: {lumber: 1, wool: 1}}}
+  do: [{build_ship: {edge: "s:0:-2:NW"}}]
+  then: {gets: {0: {lumber: -1, wool: -1}}, at: {"s:0:-2:NW": ship 0}, supply: {0: {ship: 14, road: 15}}}
+
+- id: SEA-05 b
+  says: All 15 ships are at sea.
+  given:
+    settlements: {0: ["c:0:-2:N"]}
+    ships:
+      0: ["e:0:-2:NW", "e:-3:0:NE", "e:-3:1:NE", "e:-3:2:NE", "e:-3:3:NE", "e:-3:3:NW", "e:-3:3:W", "e:-2:-1:NE",
+        "e:-2:0:NW", "e:-2:0:W", "e:-2:1:W", "e:-2:2:W", "e:-2:3:NE", "e:-2:3:NW", "e:-2:3:W"]
+    hands: {0: {lumber: 1, wool: 1}}
+  do: [{build_ship: {edge: "s:0:-2:W"}}]
+  then: {refused: CMP-40}
+
+- id: SEA-06 a
+  says: No ship between two land Tiles.
+  also: [SEA-03]
+  given: {settlements: {0: ["c:0:0:N"]}, hands: {0: {lumber: 1, wool: 1}}}
+  do: [{build_ship: {edge: "s:0:0:NE"}}]
+  then: {refused: SEA-06}
+
+- id: SEA-06 b
+  says: A ship goes on from a ship, not from a road.
+  also: [SEA-07, SEA-09]
+  given: {roads: {0: ["s:0:-2:NE"]}, hands: {0: {lumber: 1, wool: 1}}}
+  do: [{build_ship: {edge: "s:0:-2:NW"}}]
+  then: {refused: SEA-06}
+
+- id: SEA-06 c
+  says: An opponent's Warden on the Crossing between is in the way.
+  also: [KN-40]
+  given:
+    settlements: {0: ["c:0:-2:NW"]}
+    ships: {0: ["s:0:-2:NW"]}
+    roads: {1: ["s:0:-2:NE"]}
+    knights: {1: {"c:0:-2:N": "1"}}
+    hands: {0: {lumber: 1, wool: 1}}
+  do: [{build_ship: {edge: "s:0:-3:E"}}]
+  then: {refused: SEA-06}
+
+- id: SEA-10 a
+  says: The last ship of a line can move. It does not have to stay in the same line.
+  also: [SEA-11, SEA-13]
+  given: {settlements: {0: ["c:0:-2:N"]}, ships: {0: ["s:0:-2:NW", "s:0:-2:W"]}}
+  do: [{move_ship: {from_edge: "s:0:-2:W", to_edge: "s:0:-3:E"}}]
+  then: {at: {"s:0:-2:W": empty, "s:0:-3:E": ship 0}, longest_route: {holder: null, lengths: [2, 0, 0, 0]}}
+
+- id: SEA-10 b
+  says: A ship between two own buildings stays.
+  given: {settlements: {0: ["c:0:-2:N", "c:0:-2:SW"]}, ships: {0: ["s:0:-2:NW", "s:0:-2:W"]}}
+  do: [{move_ship: {from_edge: "s:0:-2:W", to_edge: "s:0:-3:E"}}]
+  then: {refused: SEA-10}
+
+- id: SEA-10 c
+  says: A ship built in this turn stays.
+  given: {settlements: {0: ["c:0:-2:N"]}, ships: {0: ["s:0:-2:NW"]}, hands: {0: {lumber: 1, wool: 1}}}
+  do: [{build_ship: {edge: "s:0:-2:W"}}, {move_ship: {from_edge: "s:0:-2:W", to_edge: "s:0:-3:E"}}]
+  then: {refused: SEA-10, gets: {0: {lumber: -1, wool: -1}}}
+
+- id: SEA-10 d
+  says: The player's Warden would lose its last ship, so the ship stays.
+  given: {settlements: {0: ["c:0:-2:N"]}, ships: {0: ["s:0:-2:NW"]}, knights: {0: {"c:0:-2:NW": "1"}}}
+  do: [{move_ship: {from_edge: "s:0:-2:NW", to_edge: "s:0:-3:E"}}]
+  then: {refused: SEA-10}
+
+- id: SEA-10 e
+  says: Which ships can move, and where to.
+  given: {settlements: {0: ["c:0:-2:N"]}, ships: {0: ["s:0:-2:NW", "s:0:-2:W"], 1: ["s:2:-2:NE"]}}
+  do: []
+  then: {legal: {0: {move_ship: {"e:0:-2:W": ["e:-1:-2:NE", "e:0:-2:NE", "e:1:-3:W"]}}, 1: {trade: {can_propose: false, max_open_offers_reached: false}}}}
+
+- id: SEA-10 f
+  says: Another player's ship cannot be moved.
+  given: {settlements: {1: ["c:0:-2:N"], 0: ["c:0:-2:SW"]}, ships: {1: ["s:0:-2:NW"]}}
+  do: [{move_ship: {from_edge: "s:0:-2:NW", to_edge: "s:0:-2:W"}}]
+  then: {refused: SEA-10}
+
+- id: SEA-10 g
+  says: An opponent's Warden at the end does not hold the ship. The player's own Warden does, but only if it has no other road or ship.
+  given:
+    settlements: {0: ["c:0:-2:N"]}
+    ships: {0: ["s:0:-2:NW"], 1: ["s:0:-2:W"]}
+    knights: {1: {"c:0:-2:NW": "1"}}
+  do: [{move_ship: {from_edge: "s:0:-2:NW", to_edge: "s:0:-3:E"}}]
+  then: {at: {"s:0:-2:NW": empty, "s:0:-3:E": ship 0}}
+
+- id: SEA-10 h
+  says: The own Warden stands between two ships. The one at its other side is loose and can go.
+  given:
+    settlements: {0: ["c:0:-2:N"]}
+    ships: {0: ["s:0:-2:NW", "s:0:-2:W"]}
+    knights: {0: {"c:0:-2:NW": "1"}}
+  do: [{move_ship: {from_edge: "s:0:-2:W", to_edge: "s:0:-3:E"}}]
+  then: {at: {"s:0:-2:W": empty, "c:0:-2:NW": knight 0 level 1}}
+
+- id: SEA-10 i
+  says: The own Warden stands at the end of the line. The last ship cannot leave it.
+  given:
+    settlements: {0: ["c:0:-2:N"]}
+    ships: {0: ["s:0:-2:NW", "s:0:-2:W"]}
+    knights: {0: {"c:0:-2:SW": "1"}}
+  do: [{move_ship: {from_edge: "s:0:-2:W", to_edge: "s:0:-3:E"}}]
+  then: {refused: SEA-10}
+
+- id: SEA-11 a
+  says: The new place is checked without the moving ship. It cannot hold on to itself.
+  given: {settlements: {0: ["c:0:-2:N"]}, ships: {0: ["s:0:-2:NW", "s:0:-2:W"]}}
+  do: [{move_ship: {from_edge: "s:0:-2:W", to_edge: "s:-1:-1:NW"}}]
+  then: {refused: SEA-06}
+
+- id: SEA-12 a
+  says: One ship per turn.
+  given: {settlements: {0: ["c:0:-2:N"]}, ships: {0: ["s:0:-2:NW", "s:0:-2:W"]}}
+  do: [{move_ship: {from_edge: "s:0:-2:W", to_edge: "s:0:-3:E"}}, {move_ship: {from_edge: "s:0:-3:E", to_edge: "s:0:-2:W"}}]
+  then: {refused: SEA-12, at: {"s:0:-3:E": ship 0}}
+
+- id: SEA-19 a
+  says: No ship can be built around the Corsair's Tile.
+  given: {pirate: "h:0:-3", settlements: {0: ["c:0:-2:N"]}, hands: {0: {lumber: 1, wool: 1}}}
+  do: [{build_ship: {edge: "s:0:-2:NW"}}]
+  then: {refused: SEA-19}
+
+- id: SEA-19 b
+  says: A ship next to the Corsair cannot move away.
+  also: [SEA-10]
+  given: {pirate: "h:0:-3", settlements: {0: ["c:0:-2:NW"]}, ships: {0: ["s:0:-2:NW"]}}
+  do: [{move_ship: {from_edge: "s:0:-2:NW", to_edge: "s:0:-2:W"}}]
+  then: {refused: SEA-19}
+
+- id: SEA-26 a
+  says: A Warden travels along ships and stops on an empty Crossing.
+  also: [SEA-00]
+  given: {ships: {0: ["s:0:-2:NW", "s:0:-3:E"]}, knights: {0: {"c:0:-2:NW": "1 active"}}}
+  do: [{move_knight: {from_vertex: "c:0:-2:NW", to_vertex: "c:0:-3:NE"}}]
+  then: {at: {"c:0:-3:NE": knight 0 level 1}}
+
+- id: SEA-27 a
+  says: A Warden can be recruited next to a ship.
+  given: {ships: {0: ["s:0:-2:NW"]}, hands: {0: {wool: 1, ore: 1}}}
+  do: [{recruit_knight: {vertex: "c:0:-2:NW"}}]
+  then: {gets: {0: {wool: -1, ore: -1}}, at: {"c:0:-2:NW": knight 0 level 1}}

@@ -1,0 +1,75 @@
+# Gold Fields. The words are explained in README.md.
+
+- id: SEA-15 a
+  says: A Gold Field gives a Village 1 and a City 2 resources of the player's choice, after the rest.
+  also: [PRD-09]
+  given:
+    turn: {phase: TURN_START}
+    discovered: ["h:-4:2"]
+    settlements: {0: ["c:-4:2:S", "c:-2:2:S"]}
+    cities: {1: ["c:-4:2:NE"]}
+  do:
+    - roll: [1, 3, science]
+    - {seat: 1, answer: {resources: {ore: 1, wool: 1}}}
+    - {seat: 0, answer: {resources: {brick: 1}}}
+  then:
+    gets: {0: {grain: 1, brick: 1}, 1: {ore: 1, wool: 1}}
+    phase: ACTION
+    events: [ResourcesProduced, DecisionRequested, GoldChosen, GoldChosen, PhaseStarted]
+
+- id: SEA-15 b
+  says: The bank has only 1 Iron, so the players choose one after another.
+  given:
+    turn: {phase: TURN_START, active: 1}
+    discovered: ["h:-4:2"]
+    bank: {ore: 1}
+    settlements: {0: ["c:-4:2:S"]}
+    cities: {1: ["c:-4:2:NE"]}
+  do: [{roll: [1, 3, science]}, {seat: 1, answer: {resources: {ore: 1, brick: 1}}}]
+  then: {gets: {1: {ore: 1, brick: 1}}, asks: [{seat: 0, kind: choose_gold_resources, count: 1}]}
+
+- id: SEA-15 c
+  says: Commodities cannot be chosen.
+  given: {turn: {phase: TURN_START}, discovered: ["h:-4:2"], settlements: {0: ["c:-4:2:S"]}}
+  do: [{roll: [1, 3, science]}, {answer: {resources: {coin: 1}}}]
+  then: {refused: SEA-15, asks: [{seat: 0, kind: choose_gold_resources}]}
+
+- id: SEA-15 d
+  says: With the Bandit on it, a Gold Field gives nothing.
+  also: [SEA-38]
+  given: {turn: {phase: TURN_START}, discovered: ["h:-4:2"], robber: "h:-4:2", settlements: {0: ["c:-4:2:S"]}}
+  do: [{roll: [1, 3, science]}]
+  then: {phase: ACTION}
+
+- id: SEA-15 e
+  says: Too many cards, or a resource that the bank does not have.
+  given: {turn: {phase: TURN_START}, discovered: ["h:-4:2"], bank: {ore: 0}, cities: {0: ["c:-4:2:S"]}}
+  do: [{roll: [1, 3, science]}, {answer: {resources: {ore: 1, brick: 1}}}]
+  then: {refused: SEA-15, asks: [{seat: 0, kind: choose_gold_resources, count: 2}]}
+
+- id: SEA-15 f
+  says: The bank has no resources at all, so nobody chooses.
+  given:
+    turn: {phase: TURN_START}
+    discovered: ["h:-4:2"]
+    bank: {brick: 0, lumber: 0, wool: 0, grain: 0, ore: 0}
+    settlements: {0: ["c:-4:2:S"]}
+  do: [{roll: [1, 3, science]}]
+  then: {phase: ACTION}
+
+- id: SEA-15 g
+  says: Exactly 3 of every resource are enough for a Village and a City. They choose at the same time.
+  given:
+    turn: {phase: TURN_START, active: 1}
+    discovered: ["h:-4:2"]
+    bank: {brick: 3, lumber: 3, wool: 3, grain: 3, ore: 3}
+    settlements: {0: ["c:-4:2:S"]}
+    cities: {1: ["c:-4:2:NE"]}
+  do: [{roll: [1, 3, science]}]
+  then: {asks: [{seat: 1, kind: choose_gold_resources, count: 2}, {seat: 0, kind: choose_gold_resources, count: 1}]}
+
+- id: PRD-09 a
+  says: A player who chooses from a Gold Field did get cards, so Scholarship level 3 gives nothing more.
+  given: {turn: {phase: TURN_START}, discovered: ["h:-4:2"], levels: {0: {science: 3}}, settlements: {0: ["c:-4:2:S"]}}
+  do: [{roll: [1, 3, trade]}, {answer: {resources: {ore: 1}}}]
+  then: {gets: {0: {ore: 1}}, phase: ACTION}

@@ -4,7 +4,15 @@ from collections.abc import Callable
 from typing import Any
 
 from hexgame.engine.apply.tools import move
-from hexgame.engine.events import CardsDiscarded, CardStolen, FreeResourceChosen, ResourcesProduced, ShortageApplied
+from hexgame.engine.events import (
+    CardsDiscarded,
+    CardStolen,
+    DiscoveryRewardGranted,
+    FreeResourceChosen,
+    GoldChosen,
+    ResourcesProduced,
+    ShortageApplied,
+)
 from hexgame.engine.queries import turn_order
 from hexgame.engine.state import GameState
 
@@ -27,6 +35,16 @@ def free_resource_chosen(state: GameState, event: FreeResourceChosen) -> None:
         move(state, {event.resource: 1}, None, event.seat)
 
 
+def gold_chosen(state: GameState, event: GoldChosen) -> None:
+    """Move the cards chosen for a Gold Field from the bank to their owner (SEA-15, SEA-37)."""
+    move(state, event.cards, None, event.seat)
+
+
+def discovery_reward_granted(state: GameState, event: DiscoveryRewardGranted) -> None:
+    """Pay the player who revealed a Tile (SEA-37)."""
+    move(state, event.cards, None, event.seat)
+
+
 def cards_discarded(state: GameState, event: CardsDiscarded) -> None:
     """Return the chosen cards to the bank (ROB-02)."""
     move(state, event.cards, event.seat, None)
@@ -42,6 +60,8 @@ APPLY: dict[str, Callable[[GameState, Any], None]] = {
     "ResourcesProduced": resources_produced,
     "ShortageApplied": shortage_applied,
     "FreeResourceChosen": free_resource_chosen,
+    "GoldChosen": gold_chosen,
+    "DiscoveryRewardGranted": discovery_reward_granted,
     "CardsDiscarded": cards_discarded,
     "CardStolen": card_stolen,
 }

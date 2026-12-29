@@ -11,6 +11,7 @@ from hexgame.engine.rules import (
     production,
     progress,
     robber,
+    sea,
     setup,
     trading,
 )
@@ -18,6 +19,7 @@ from hexgame.engine.rules import (
 RULES: tuple[Rules, ...] = (
     setup.RULES,
     building.RULES,
+    sea.RULES,
     improvements.RULES,
     knights.RULES,
     dice.RULES,

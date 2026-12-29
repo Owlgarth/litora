@@ -1,10 +1,10 @@
-"""Produce the cards of the number rolled, subject to the bank (PRD-01 to PRD-08)."""
+"""Produce the cards of the number rolled, subject to the bank (PRD-01 to PRD-09, SEA-15)."""
 
 from typing import cast
 
 from hexgame.engine.constants import ABILITY_LEVEL, CARD_TYPES, CITY_GETS, RESOURCES, SETTLEMENT_GETS
 from hexgame.engine.context import Answers, Context, Problem, Question, Rules
-from hexgame.engine.events import FreeResourceChosen, ResourcesProduced, ShortageApplied
+from hexgame.engine.events import FreeResourceChosen, GoldChosen, ResourcesProduced, ShortageApplied
 from hexgame.engine.queries import bank_resources, turn_order
 from hexgame.engine.state import Decision, GameState
 from hexgame.engine.words import Cards, ErrorCode, Json
@@ -30,6 +30,20 @@ def wanted_cards(state: GameState, number: int) -> dict[int, Cards]:
             cards = wanted.setdefault(building.owner, {})
             for card, count in yields.items():
                 cards[card] = cards.get(card, 0) + count
+    return wanted
+
+
+def wanted_gold(state: GameState, number: int) -> dict[int, int]:
+    """How many resources every seat may choose from Gold Fields: 1 for a Village, 2 for a City (SEA-15)."""
+    wanted: dict[int, int] = {}
+    for hex, tile_number in enumerate(state.board.hex_number):
+        if tile_number != number or hex == state.board.robber_hex or state.board.hex_terrain[hex] != "gold":
+            continue
+        for vertex in state.topo.hex_vertices[hex]:
+            building = state.board.buildings.get(vertex)
+            if building is not None:
+                count = 2 if building.kind == "city" else 1
+                wanted[building.owner] = wanted.get(building.owner, 0) + count
     return wanted
 
 
@@ -62,8 +76,39 @@ def production_produce(ctx: Context, data: Json, _answers: Answers) -> None:
     for shortage in shortages:
         ctx.emit(shortage)
     ctx.emit(ResourcesProduced(number, paid))
-    # rule: PRD-08. Only seats that received no production cards enter the free-resource queue.
-    ctx.then("production.free", got=[seat for seat in turn_order(ctx.state) if paid.get(seat)])
+    # rule: SEA-15. With an empty bank, nobody chooses.
+    gold = wanted_gold(ctx.state, number) if bank_resources(ctx.state) else {}
+    # rule: PRD-08 and PRD-09. Only seats without any production cards enter the free-resource queue.
+    ctx.then("production.free", got=[seat for seat in turn_order(ctx.state) if paid.get(seat) or seat in gold])
+    # The last step put on the stack runs first: gold comes before the free resources.
+    ctx.then("production.gold", queue=[[seat, gold[seat]] for seat in turn_order(ctx.state) if seat in gold])
+
+
+def production_gold(ctx: Context, data: Json, _answers: Answers) -> None:
+    """Ask for resources from Gold Fields, together when the bank can pay every choice (SEA-15)."""
+    queue = cast(list[list[int]], data["queue"])
+    left = bank_resources(ctx.state)
+    if not queue or left == 0:
+        return
+    # rule: SEA-15. A short bank makes the players choose one after another.
+    wanted = sum(count for _, count in queue)
+    enough = all(ctx.state.bank.get(resource, 0) >= wanted for resource in RESOURCES)
+    asked = queue if enough else [[queue[0][0], min(queue[0][1], left)]]
+    ctx.ask(
+        [Question("choose_gold_resources", seat, {"count": count}, count) for seat, count in asked],
+        "production.gold_chosen",
+        queue=queue,
+    )
+
+
+def production_gold_chosen(ctx: Context, data: Json, answers: Answers) -> None:
+    """Pay the chosen resources in turn order, then ask the players who are left (SEA-15, TRN-10)."""
+    for seat in turn_order(ctx.state):
+        if seat in answers:
+            ctx.emit(GoldChosen(seat, answers[seat]["resources"], "production"))
+    remaining = [entry for entry in cast(list[list[int]], data["queue"]) if entry[0] not in answers]
+    if remaining:
+        ctx.then("production.gold", queue=remaining)
 
 
 def production_free(ctx: Context, data: Json, _answers: Answers) -> None:
@@ -123,6 +168,8 @@ def free_resource_answer(state: GameState, _decision: Decision, answer: Json) ->
 RULES = Rules(
     steps={
         "production.produce": production_produce,
+        "production.gold": production_gold,
+        "production.gold_chosen": production_gold_chosen,
         "production.free": production_free,
         "production.ask_free": production_ask_free,
         "production.free_chosen": production_free_chosen,

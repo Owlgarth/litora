@@ -4,9 +4,10 @@ from typing import Any
 
 from hexgame.engine.constants import COST_CITY, COST_CITY_WALL, COST_ROAD, COST_SETTLEMENT, SUPPLY
 from hexgame.engine.context import Context, Problem, Rules, require
-from hexgame.engine.events import CityBuilt, CityWallBuilt, RoadBuilt, SettlementBuilt
+from hexgame.engine.events import CityBuilt, CityWallBuilt, IslandBonusAwarded, RoadBuilt, SettlementBuilt
 from hexgame.engine.queries import allowed, is_free, own_building, routes_at, taken_by_opponent
 from hexgame.engine.rules.places import cost_problem, distance_problem, edge_of, supply_problem, vertex_of
+from hexgame.engine.rules.sea import discover
 from hexgame.engine.state import GameState
 from hexgame.engine.words import Cards, ErrorCode, Json
 
@@ -104,6 +105,7 @@ def build_road(ctx: Context, seat: int, command: Any) -> None:
     require(road_problem(ctx.state, seat, edge))
     require(cost_problem(ctx.state, seat, COST_ROAD))
     ctx.emit(RoadBuilt(seat, ctx.state.topo.edge_ids[edge], COST_ROAD))
+    discover(ctx, seat, edge)
 
 
 def build_settlement(ctx: Context, seat: int, command: Any) -> None:
@@ -111,6 +113,12 @@ def build_settlement(ctx: Context, seat: int, command: Any) -> None:
     require(settlement_problem(ctx.state, seat, vertex))
     require(cost_problem(ctx.state, seat, COST_SETTLEMENT))
     ctx.emit(SettlementBuilt(seat, ctx.state.topo.vertex_ids[vertex], COST_SETTLEMENT))
+    board = ctx.state.board
+    islands = {board.hex_island[hex] for hex in ctx.state.topo.vertex_hexes[vertex]}
+    for island in sorted(island for island in islands if island is not None):
+        # rule: SEA-22. Only the first Village of a player on each foreign island brings a Mark.
+        if island not in board.home_islands and island not in ctx.state.players[seat].island_bonuses:
+            ctx.emit(IslandBonusAwarded(seat, island))
 
 
 def build_city(ctx: Context, seat: int, command: Any) -> None:

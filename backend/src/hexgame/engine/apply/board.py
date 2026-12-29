@@ -9,6 +9,8 @@ from hexgame.engine.events import (
     CityImproved,
     CityWallBuilt,
     CityWallRemoved,
+    HexDiscovered,
+    IslandBonusAwarded,
     LongestRouteChanged,
     MetropolisAssigned,
     MetropolisTransferred,
@@ -18,6 +20,8 @@ from hexgame.engine.events import (
     RobberActivated,
     RobberMoved,
     SettlementBuilt,
+    ShipBuilt,
+    ShipMoved,
 )
 from hexgame.engine.state import Building, GameState, LongestRoute, Metropolis, RoutePiece
 
@@ -27,6 +31,22 @@ def road_built(state: GameState, event: RoadBuilt) -> None:
     take_piece(state, event.seat, "road")
     edge = state.topo.edge_index[event.edge]
     state.board.routes[edge] = RoutePiece(event.seat, "road")
+
+
+def ship_built(state: GameState, event: ShipBuilt) -> None:
+    move(state, event.cost, event.seat, None)
+    take_piece(state, event.seat, "ship")
+    edge = state.topo.edge_index[event.edge]
+    state.board.routes[edge] = RoutePiece(event.seat, "ship")
+    # rule: SEA-10a. A ship cannot move in the turn it was built.
+    state.turn.built_ships.append(edge)
+
+
+def ship_moved(state: GameState, event: ShipMoved) -> None:
+    """Move a ship, which is allowed once per turn (SEA-12)."""
+    routes, index = state.board.routes, state.topo.edge_index
+    routes[index[event.to_edge]] = routes.pop(index[event.from_edge])
+    state.turn.ship_moved = True
 
 
 def settlement_built(state: GameState, event: SettlementBuilt) -> None:
@@ -79,6 +99,17 @@ def metropolis_transferred(state: GameState, event: MetropolisTransferred) -> No
     state.metropolises[event.track] = Metropolis(event.to_seat, vertex, event.permanent)
 
 
+def hex_discovered(state: GameState, event: HexDiscovered) -> None:
+    """Reveal a Tile. Its terrain and number are in the state since the start (SEA-34)."""
+    state.board.hex_discovered[state.topo.hex_index[event.hex]] = True
+
+
+def island_bonus_awarded(state: GameState, event: IslandBonusAwarded) -> None:
+    """Remember the island of an Explorer's Mark (SEA-22)."""
+    player = state.players[event.seat]
+    player.island_bonuses = sorted([*player.island_bonuses, event.island])
+
+
 def robber_activated(state: GameState, event: RobberActivated) -> None:
     """The Bandit enters the board after the first attack (BAR-16)."""
     state.board.robber_hex = state.topo.hex_index[event.hex]
@@ -109,6 +140,8 @@ def longest_route_changed(state: GameState, event: LongestRouteChanged) -> None:
 
 APPLY: dict[str, Callable[[GameState, Any], None]] = {
     "RoadBuilt": road_built,
+    "ShipBuilt": ship_built,
+    "ShipMoved": ship_moved,
     "SettlementBuilt": settlement_built,
     "CityBuilt": city_built,
     "CityWallBuilt": city_wall_built,
@@ -116,6 +149,8 @@ APPLY: dict[str, Callable[[GameState, Any], None]] = {
     "CityImproved": city_improved,
     "MetropolisAssigned": metropolis_assigned,
     "MetropolisTransferred": metropolis_transferred,
+    "HexDiscovered": hex_discovered,
+    "IslandBonusAwarded": island_bonus_awarded,
     "RobberActivated": robber_activated,
     "PirateActivated": pirate_activated,
     "RobberMoved": robber_moved,
