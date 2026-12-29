@@ -18,16 +18,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from hexgame.bots.runner import choose_command, safe_default, seats_to_ask
 from hexgame.db.database import Database
 from hexgame.engine.commands import Command, EndGame, ForceEndTurn, ResignSeat, RollDice, SetController, SystemCommand
-from hexgame.engine.engine import Rejected, handle_command, handle_system_command
+from hexgame.engine.context import Rng
+from hexgame.engine.engine import Done, Rejected, handle_command, handle_system_command
 from hexgame.engine.events import Event
 from hexgame.engine.invariants import check_invariants
 from hexgame.engine.projection import map_shape, project_event, project_view
 from hexgame.engine.rng import GameRng
 from hexgame.engine.serialize import to_plain
 from hexgame.engine.state import GameState
+from hexgame.engine.testkit.situations import PreparedRolls
 from hexgame.engine.view import MapShape, SeenEvent, View
 from hexgame.engine.words import Controller, Json
-from hexgame.services import lobby, store
+from hexgame.services import lobby, store, testing
 from hexgame.services.errors import ServiceError
 from hexgame.services.store import Actor
 
@@ -104,6 +106,7 @@ class LiveGame:
         self._clock: asyncio.Task[None] | None = None
         self._time_changed = asyncio.Event()  # a deadline is different, so the clock looks again
         self._people_changed = asyncio.Event()  # a trade table, an answer or a connection
+        self._bots_stopped = False  # only in test games
         self._late: Counter[int] = Counter()  # how often in a row a seat was too late
         self._wait_turn, self._wait_left = 0, 0.0  # how long the bots still wait for people in this turn
 
@@ -115,7 +118,10 @@ class LiveGame:
         self.state: GameState = await store.load_state(db, game)
         self.shape = map_shape(self.state.topo)
         self._step = game.head_step
-        self._rng = GameRng(game.rng_seed)
+        self._seed = game.rng_seed
+        self._is_test = game.is_test
+        rolls = await testing.prepared_rolls(db, game)
+        self._rng: Rng = PreparedRolls(tuple(rolls), self._seed) if rolls else GameRng(self._seed)
         self._bot_seed = game.bot_seed
         self._host = game.host_user_id
         self._timers = game.timers
@@ -230,8 +236,19 @@ class LiveGame:
             code, rule = str(result.code), result.rule
             await self._with_database(lambda db: store.save_rejected(db, self.id, self._step, actor, plain, code, rule))
             return Outcome(False, code, result.details | ({"rule": rule} if rule else {}))
+        return await self._save(actor, plain, result, game_fields, seat_fields)
+
+    async def _save(
+        self,
+        actor: Actor,
+        plain: Json,
+        result: Done,
+        game_fields: Fields | None = None,
+        seat_fields: dict[int, Fields] | None = None,
+    ) -> Outcome:
+        """Save first, and then tell everybody. Call it with the lock."""
         if broken := check_invariants(result.state):
-            log.error("invariant broken in game %s after step %s, %s: %s", self.id, self._step, command.kind, broken)
+            log.error("invariant broken in game %s after step %s, %s: %s", self.id, self._step, plain["kind"], broken)
             return Outcome(False, "INTERNAL")
         deadlines = self._new_deadlines(self.state, result.state)
         move = store.NewMove(
@@ -349,6 +366,28 @@ class LiveGame:
         if not outcome.ok:
             raise ServiceError(outcome.code, outcome.details)
 
+    # --- Testing ---
+
+    async def test_change(self, user_id: UUID, change: str, data: Json) -> None:
+        """What the testing menu can do. Real games refuse it."""
+        async with self._lock:
+            self.seat_of(user_id)
+            if not self._is_test:
+                raise ServiceError("FORBIDDEN")
+            if change == "next_roll":
+                self._rng = PreparedRolls((testing.roll(data),), self._seed)
+            elif change == "pause_bots":
+                self._bots_stopped = testing.switch(data)
+            else:
+                if self._stale and not await self._with_database(self._read_again):
+                    raise ServiceError("INTERNAL")
+                done = testing.change(self.state, change, data)
+                plain = {"kind": "test_change", "change": change, "data": data}
+                outcome = await self._save(Actor("system", user_id=user_id), plain, done)
+                if not outcome.ok:
+                    raise ServiceError(outcome.code, outcome.details)
+        self._wake_bots()
+
     # --- Telling the pages ---
 
     def _tell(self, old_seq: int, events: list[tuple[int, Event]]) -> None:
@@ -397,6 +436,10 @@ class LiveGame:
         """TRN-12: while nobody is connected, the game waits."""
         return self.state.turn.phase != "GAME_OVER" and not self.connections
 
+    @property
+    def _bots_rest(self) -> bool:
+        return self.paused or self._bots_stopped
+
     def _wake_bots(self) -> None:
         self.last_used = time.monotonic()
         if self._bots is None or self._bots.done():
@@ -416,14 +459,14 @@ class LiveGame:
 
     async def _play_bots(self) -> None:
         """Runs as long as a bot has something to do. After every move of a person, it starts again."""
-        while not self.paused and (seat := self._bot_to_ask()) is not None:
+        while not self._bots_rest and (seat := self._bot_to_ask()) is not None:
             if self._waits_for_people(seat):
                 await self._wait_for_people()
                 continue
             seq = self.state.seq
             await asyncio.sleep(random.uniform(*self._think_ms) / 1000)
             async with self._lock:
-                if self.paused or self.state.seq != seq or self._waits_for_people(seat):
+                if self._bots_rest or self.state.seq != seq or self._waits_for_people(seat):
                     continue  # something else has happened in the meantime
                 outcome = await self._move_bot(seat)
             if not outcome.ok:

@@ -1,0 +1,249 @@
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMemo, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
+import { api, type GameChanges } from '../api/client'
+import type { ColorKey, Game, Scenario, Seat } from '../api/types'
+import { boardMap } from '../board/geometry'
+import { FlatBoard } from '../board/FlatBoard'
+import { useSettings } from '../settings'
+import { Page, Panel, Problem } from './Page'
+
+const COLORS: ColorKey[] = [
+  ...(['yellow', 'violet', 'magenta', 'black', 'lime', 'mint', 'turquoise', 'cyan'] as const),
+  ...(['periwinkle', 'navy', 'plum', 'orchid', 'rose', 'coral', 'burgundy', 'olive'] as const),
+]
+const POINTS = Array.from({ length: 16 }, (_, i) => 10 + i)
+const WAITS = [15, 30, 45, 60] as const // seconds
+const MINUTES = [2, 3, 5, 10]
+
+/** Does one change at a time. The new room arrives over the live connection, not as the answer. */
+type Work = { busy: boolean; run: (request: () => Promise<unknown>) => void }
+
+export function LobbyRoom({ game }: { game: Game }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const scenarios = useQuery({ queryKey: ['scenarios'], queryFn: api.scenarios, staleTime: Infinity })
+  const change = useMutation({ mutationFn: (request: () => Promise<unknown>) => request() })
+  const leave = useMutation({ mutationFn: () => api.leaveGame(game.id), onSuccess: () => navigate('/') })
+  const busy = change.isPending || leave.isPending
+  const work = { busy, run: change.mutate }
+  const wait = game.you_are_host ? 'ready' : 'wait'
+
+  return (
+    <Page ready={!scenarios.isPending} title={t('lobby.title')}>
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-5">
+          <Panel title={t('lobby.invite')}>
+            <output data-invite={game.invite_code} className="text-4xl font-bold tracking-[0.2em] select-text">
+              {game.invite_code}
+            </output>
+            <p className="wrap-anywhere text-muted">
+              {t('lobby.invite_help', { address: `${window.location.origin}/?join=${game.invite_code}` })}
+            </p>
+          </Panel>
+          <Players game={game} work={work} />
+          <div className="flex flex-col gap-3 rounded-2xl bg-paper p-5 shadow-lg">
+            <p className="font-semibold">{t(game.can_start ? `lobby.${wait}` : 'lobby.fill_seats')}</p>
+            <div className="flex gap-3">
+              {game.you_are_host && (
+                <button
+                  className="main flex-1"
+                  data-action="start_game"
+                  disabled={busy || !game.can_start}
+                  onClick={() => work.run(() => api.startGame(game.id))}
+                >
+                  {t('lobby.start')}
+                </button>
+              )}
+              <button data-action="leave_game" disabled={busy} onClick={() => leave.mutate()}>
+                {t('lobby.leave')}
+              </button>
+            </div>
+            <Problem error={change.error ?? leave.error ?? scenarios.error} />
+          </div>
+        </div>
+        <Options game={game} work={work} scenarios={scenarios.data ?? []} />
+      </div>
+    </Page>
+  )
+}
+
+const colorOf = (key: ColorKey) => ({ background: `var(--player-${key})` })
+
+function Players({ game, work }: { game: Game; work: Work }) {
+  const { t } = useTranslation()
+  const mine = game.seats.find((seat) => seat.you)
+  // Bots give way, so only the colours of other people are taken.
+  const taken = game.seats.flatMap((seat) => (seat.controller === 'human' && !seat.you ? [seat.color_key] : []))
+  return (
+    <Panel title={t('lobby.players')}>
+      <ul className="flex flex-col gap-2">
+        {game.seats.map((seat) => (
+          <SeatLine key={seat.seat} game={game} seat={seat} work={work} />
+        ))}
+      </ul>
+      <h3 className="font-semibold">{t('lobby.color')}</h3>
+      <div className="flex flex-wrap gap-2">
+        {COLORS.map((color) => (
+          <button
+            key={color}
+            aria-label={t(`color.${color}`)}
+            title={t(`color.${color}`)}
+            aria-pressed={mine?.color_key === color}
+            data-color={color}
+            disabled={work.busy || taken.includes(color)}
+            style={colorOf(color)}
+            className="border-4 border-paper aria-pressed:border-ink disabled:opacity-25"
+            onClick={() => work.run(() => api.changeMine(game.id, { color_key: color }))}
+          />
+        ))}
+      </div>
+    </Panel>
+  )
+}
+
+function SeatLine({ game, seat, work }: { game: Game; seat: Seat; work: Work }) {
+  const { t } = useTranslation()
+  const button = (action: string, text: string, request: () => Promise<unknown>) => (
+    <button data-action={action} disabled={work.busy} onClick={() => work.run(request)}>
+      {text}
+    </button>
+  )
+  return (
+    <li
+      data-seat={seat.seat}
+      data-controller={seat.controller}
+      className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1"
+    >
+      <span
+        className="size-6 rounded-full border border-line"
+        style={seat.color_key ? colorOf(seat.color_key) : undefined}
+      />
+      <b className={seat.controller === 'open' ? 'text-muted' : ''}>{seat.name ?? t('lobby.open')}</b>
+      {seat.you && <span className="text-good">{t('game.you')}</span>}
+      {seat.controller === 'bot' && <small>{t('game.bot')}</small>}
+      {seat.controller === 'human' && !seat.online && !seat.you && <small>{t('game.offline')}</small>}
+      <span className="ml-auto flex gap-2">
+        {seat.controller === 'open' &&
+          button('take_seat', t('lobby.sit_here'), () => api.changeMine(game.id, { seat: seat.seat }))}
+        {seat.controller === 'open' &&
+          game.you_are_host &&
+          button('add_bot', t('lobby.add_bot'), () => api.setSeat(game.id, seat.seat, 'bot'))}
+        {seat.controller === 'bot' &&
+          game.you_are_host &&
+          button('remove_bot', t('lobby.remove_bot'), () => api.setSeat(game.id, seat.seat, 'open'))}
+      </span>
+    </li>
+  )
+}
+
+/** A label with a list to choose from. The values are numbers or names, and null means "none". */
+function Choice<T extends string | number | null>({
+  label,
+  value,
+  options,
+  disabled,
+  onChoose,
+}: {
+  label: string
+  value: T
+  options: { value: T; text: string }[]
+  disabled: boolean
+  onChoose: (value: T) => void
+}) {
+  return (
+    <label className="flex flex-col gap-1">
+      <small>{label}</small>
+      <select
+        value={options.findIndex((option) => option.value === value)}
+        disabled={disabled}
+        onChange={(event) => {
+          const chosen = options[Number(event.target.value)]
+          if (chosen) onChoose(chosen.value)
+        }}
+      >
+        {options.map((option, i) => (
+          <option key={option.text} value={i}>
+            {option.text}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+function Options({ game, work, scenarios }: { game: Game; work: Work; scenarios: Scenario[] }) {
+  const { t } = useTranslation()
+  const disabled = work.busy || !game.you_are_host
+  const change = (changes: GameChanges) => work.run(() => api.changeGame(game.id, changes))
+  const scenario = scenarios.find((entry) => entry.id === game.scenario_id)
+  const limits = [
+    { value: null, text: t('lobby.no_limit') },
+    ...MINUTES.map((count) => ({ value: count * 60, text: t('lobby.minutes', { count }) })),
+  ]
+  const limit = (name: 'turn_timeout_s' | 'decision_timeout_s'): ReactNode => (
+    <Choice
+      label={t(`lobby.${name}`)}
+      value={game.timers[name]}
+      options={limits}
+      disabled={disabled}
+      onChoose={(value) => change({ timers: { [name]: value } })}
+    />
+  )
+  return (
+    <Panel title={t('lobby.settings')}>
+      {!game.you_are_host && <p className="text-muted">{t('lobby.host_only')}</p>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Choice
+          label={t('lobby.map')}
+          value={game.scenario_id}
+          options={scenarios.map(({ id }) => ({ value: id as string, text: t(`names:map.${id}.name`) }))}
+          disabled={disabled}
+          onChoose={(scenario_id) => change({ scenario_id })}
+        />
+        <Choice
+          label={t('lobby.count')}
+          value={game.player_count}
+          options={[3, 4].map((value) => ({ value, text: String(value) }))}
+          disabled={disabled}
+          onChoose={(player_count) => change({ player_count })}
+        />
+        <Choice
+          label={t('lobby.target')}
+          value={game.vp_target}
+          options={POINTS.map((value) => ({ value, text: String(value) }))}
+          disabled={disabled}
+          onChoose={(vp_target) => change({ vp_target })}
+        />
+        <Choice
+          label={t('lobby.trade_wait')}
+          value={game.timers.trade_wait_s}
+          options={WAITS.map((count) => ({ value: count as number, text: t('game.seconds', { count }) }))}
+          disabled={disabled}
+          onChoose={(trade_wait_s) => change({ timers: { trade_wait_s } })}
+        />
+        {limit('turn_timeout_s')}
+        {limit('decision_timeout_s')}
+      </div>
+      {scenario && <MapPreview scenario={scenario} />}
+    </Panel>
+  )
+}
+
+/** Land, sea and harbor places. Everything else is unknown before the start. */
+function MapPreview({ scenario }: { scenario: Scenario }) {
+  const style = useSettings((settings) => settings.style)
+  const map = useMemo(() => boardMap(scenario.shape), [scenario])
+  const hexes = useMemo(
+    () => scenario.shape.hexes.map(({ id }) => ({ id, terrain: null, number: null, island: null })),
+    [scenario],
+  )
+  const harbors = useMemo(() => scenario.harbors.map((edge) => ({ edge, type: null })), [scenario])
+  return (
+    // Only a picture: without pointer events, the page can be scrolled over it.
+    <div className="pointer-events-none overflow-hidden rounded-xl [&_text]:[text-anchor:middle]">
+      <FlatBoard map={map} hexes={hexes} harbors={harbors} style={style} />
+    </div>
+  )
+}

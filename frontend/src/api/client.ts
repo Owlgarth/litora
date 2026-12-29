@@ -1,13 +1,72 @@
-import type { components } from './generated/openapi'
+import type { ColorKey, Features, Game, Scenario, Situation, User } from './types'
 
-export type Features = components['schemas']['Features']
-
-export async function getFeatures(): Promise<Features> {
-  const response = await fetch('/api/v1/features')
-
-  if (!response.ok) {
-    throw new Error(`The features request failed with status ${response.status}.`)
+/** The server refused a request, or did not answer at all. `t('errors:' + code)` has a sentence for the code. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    readonly details: Record<string, unknown> = {},
+  ) {
+    super(`${status} ${code}`)
   }
+}
 
-  return (await response.json()) as Features
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+type ErrorAnswer = { error?: { code: string; details?: Record<string, unknown> } } | null
+
+async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(`/api/v1${path}`, {
+      method,
+      ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+    })
+  } catch {
+    throw new ApiError(0, 'INTERNAL') // no connection
+  }
+  if (!response.ok) {
+    const answer = (await response.json().catch(() => null)) as ErrorAnswer
+    if (answer?.error) throw new ApiError(response.status, answer.error.code, answer.error.details)
+    throw new ApiError(response.status, response.status === 422 ? 'INVALID_PARAMS' : 'INTERNAL')
+  }
+  return (response.status === 204 ? undefined : await response.json()) as T
+}
+
+export type GameChanges = Partial<Pick<Game, 'scenario_id' | 'player_count' | 'vp_target'>> & {
+  timers?: Partial<Game['timers']>
+}
+
+/** One function for each path of the server. */
+export const api = {
+  features: () => request<Features>('GET', '/features'),
+
+  me: () => request<User>('GET', '/me'),
+  signIn: (nickname: string) => request<User>('POST', '/session', { nickname }),
+  signOut: () => request<undefined>('DELETE', '/session'),
+  createDeviceCode: () => request<{ code: string; expires_at: string }>('POST', '/session/device-code'),
+  useDeviceCode: (code: string) => request<User>('POST', '/session/device', { code }),
+
+  scenarios: () => request<Scenario[]>('GET', '/scenarios'),
+  games: () => request<Game[]>('GET', '/games'),
+  game: (id: string) => request<Game>('GET', `/games/${id}`),
+  createGame: () => request<Game>('POST', '/games'),
+  joinGame: (code: string, seat?: number) =>
+    request<Game>('POST', `/games/code/${encodeURIComponent(code)}/join`, { seat: seat ?? null }),
+  changeGame: (id: string, changes: GameChanges) => request<Game>('PATCH', `/games/${id}`, changes),
+  setSeat: (id: string, seat: number, type: 'open' | 'bot') =>
+    request<Game>('PUT', `/games/${id}/seats/${seat}`, { type }),
+  changeMine: (id: string, changes: { seat?: number; color_key?: ColorKey }) =>
+    request<Game>('PATCH', `/games/${id}/seats/me`, changes),
+  startGame: (id: string) => request<Game>('POST', `/games/${id}/start`),
+  leaveGame: (id: string) => request<undefined>('POST', `/games/${id}/leave`),
+
+  giveToBot: (id: string, seat: number) => request<undefined>('POST', `/games/${id}/seats/${seat}/bot`, {}),
+  takeBack: (id: string) => request<undefined>('POST', `/games/${id}/seats/me/return`),
+  endGame: (id: string) => request<undefined>('POST', `/games/${id}/end`),
+  report: (id: string, text: string) => request<undefined>('POST', `/games/${id}/reports`, { text }),
+
+  situations: () => request<Situation[]>('GET', '/test/situations'),
+  createTestGame: (situation: string) => request<Game>('POST', '/test/games', { situation }),
+  changeTestGame: (id: string, change: string, data: Record<string, unknown>) =>
+    request<undefined>('POST', `/test/games/${id}/changes`, { change, data }),
 }

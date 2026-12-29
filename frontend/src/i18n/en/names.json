@@ -38,20 +38,20 @@
     "city": "City",
     "city_wall": "Rampart",
     "knight": "Warden",
-    "knight_1": "Militia",
-    "knight_2": "Veteran",
-    "knight_3": "Champion",
     "metropolis": "Capital",
-    "metropolis_science": "Scholar's Capital",
-    "metropolis_trade": "Merchant's Capital",
-    "metropolis_politics": "Sovereign's Capital",
     "robber": "Bandit",
     "pirate": "Corsair",
     "merchant": "Trader",
     "barbarians": "Raider fleet",
     "defender_token": "Hero's Laurel",
     "island_bonus": "Explorer's Mark",
-    "longest_route": "Great Road"
+    "longest_route": "Great Road",
+    "knight_1": "Militia",
+    "knight_2": "Veteran",
+    "knight_3": "Champion",
+    "metropolis_science": "Scholar's Capital",
+    "metropolis_trade": "Merchant's Capital",
+    "metropolis_politics": "Sovereign's Capital"
   },
   "dice": {
     "marked_die": "Omen die",
@@ -121,8 +121,14 @@
     "leaders_discard": "Unrest"
   },
   "map": {
-    "four_corners": { "name": "Four Corners" },
-    "the_bay": { "name": "The Bay" },
-    "three_large_islands": { "name": "Three Large Islands" }
+    "four_corners": {
+      "name": "Four Corners"
+    },
+    "the_bay": {
+      "name": "The Bay"
+    },
+    "three_large_islands": {
+      "name": "Three Large Islands"
+    }
   }
 }

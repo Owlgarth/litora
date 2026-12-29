@@ -1,0 +1,31 @@
+import type { components } from './generated/openapi'
+
+type Schemas = components['schemas']
+export type Features = Schemas['Features']
+export type User = Schemas['UserOut']
+export type Game = Schemas['GameOut']
+export type Seat = Schemas['SeatOut']
+export type Scenario = Schemas['ScenarioOut']
+export type Situation = Schemas['SituationOut']
+export type ColorKey = NonNullable<Seat['color_key']>
+export type LivePlayer = Schemas['LivePlayer']
+
+export type View = Schemas['View']
+export type MapShape = Schemas['MapShape']
+export type SeenEvent = Schemas['SeenEvent']
+export type Offer = Schemas['OfferView']
+export type PlayerPublic = Schemas['PlayerPublic']
+export type OpenDecision = Schemas['OpenDecision']
+export type PlayableCard = Schemas['PlayableCard']
+export type Cards = Schemas['View']['me']['hand']
+export type Command = { kind: string } & Record<string, unknown>
+
+export type ServerMessage =
+  | Schemas['LobbyMessage']
+  | Schemas['WelcomeMessage']
+  | Schemas['UpdateMessage']
+  | Schemas['CommandResultMessage']
+  | Schemas['PresenceMessage']
+  | Schemas['TimerMessage']
+  | Schemas['ClosedMessage']
+  | Schemas['PingMessage']

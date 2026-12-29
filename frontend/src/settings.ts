@@ -1,0 +1,49 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import type { Style } from './art/pictures'
+
+export type Motion = 'normal' | 'fast' | 'off'
+type Settings = { style: Style; motion: Motion; confirm: boolean }
+type Store = Settings & { change: (values: Partial<Settings>) => void }
+
+const matches = (query: string) => window.matchMedia(query).matches
+
+/** What each device remembers for itself. */
+export const useSettings = create<Store>()(
+  persist(
+    (set) => ({
+      style: 'Drawn',
+      motion: matches('(prefers-reduced-motion: reduce)') ? 'off' : 'normal',
+      confirm: matches('(pointer: coarse)'),
+      change: (values) => set(values),
+    }),
+    { name: 'litora.settings' },
+  ),
+)
+
+// ?style=Blocks&motion=off&confirm=true: for pictures and tests. Later visits keep it.
+const wanted = new URLSearchParams(window.location.search)
+const style = wanted.get('style')
+const motion = wanted.get('motion')
+const confirm = wanted.get('confirm')
+useSettings.setState({
+  ...(style === 'Drawn' || style === 'Blocks' ? { style } : {}),
+  ...(motion === 'normal' || motion === 'fast' || motion === 'off' ? { motion } : {}),
+  ...(confirm ? { confirm: confirm === 'true' } : {}),
+})
+
+const RATE: Record<Motion, number> = { normal: 1, fast: 2, off: 0 }
+export const rate = () => RATE[useSettings.getState().motion]
+/** The length of a movement in milliseconds. Times for reading are not movements and stay the same. */
+export const pace = (ms: number) => (rate() ? ms / rate() : 0)
+
+const show = (value: Motion) => {
+  document.documentElement.dataset.motion = value
+}
+show(useSettings.getState().motion)
+useSettings.subscribe((state) => show(state.motion))
+document.addEventListener('animationstart', (event) => {
+  // The styles have the normal speed. `show` is a text to read.
+  if (rate() <= 1 || event.animationName === 'show' || !(event.target instanceof Element)) return
+  for (const animation of event.target.getAnimations()) animation.playbackRate = rate()
+})
