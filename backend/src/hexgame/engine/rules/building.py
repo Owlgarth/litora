@@ -91,7 +91,7 @@ def wall_problem(state: GameState, seat: int, vertex: int) -> Problem | None:
     return None
 
 
-def upgrade(ctx: Context, seat: int, name: str, cost: Cards) -> None:
+def upgrade(ctx: Context, seat: int, name: Any, cost: Cards) -> None:
     """Upgrade one settlement, also used by cards with a lower price."""
     vertex = vertex_of(ctx.state, name)
     require(city_problem(ctx.state, seat, vertex))

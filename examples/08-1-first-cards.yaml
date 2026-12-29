@@ -1,0 +1,234 @@
+# Playing a card, and the simple cards of Scholarship. The words are explained in README.md.
+
+- id: PC-05 a
+  says: A played card goes under its own deck.
+  also: [PC-01, PC-04, PC-08, trade_rate_boost]
+  given: {progress: {0: [trade_rate_boost]}, hands: {0: {brick: 4}}}
+  do: [{play: {card: trade_rate_boost, card_type: brick}}, {bank_trade: {give: {brick: 4}, receive: {ore: 1, coin: 1}}}]
+  then:
+    gets: {0: {brick: -4, ore: 1, coin: 1}}
+    progress: {0: []}
+    deck_ends: {trade: trade_rate_boost}
+    sees: {1: {ProgressCardPlayed: {seat: 0, card_id: pc_trade_11, card_type: trade_rate_boost, params: {card_type: brick}}}}
+
+- id: PC-05 b
+  says: With this setting, a card can also be played for nothing.
+  given: {config: {allow_futile_card_plays: true}, progress: {0: [ore_harvest]}}
+  do: [{play: {card: ore_harvest}}]
+  then: {progress: {0: []}, deck_ends: {science: ore_harvest}}
+
+- id: PC-03 a
+  says: Before the roll, only Loaded Fortune can be played.
+  given: {turn: {phase: TURN_START}, progress: {0: [trade_rate_boost]}}
+  do: [{play: {card: trade_rate_boost, card_type: brick}}]
+  then: {refused: PC-03}
+
+- id: PC-03 b
+  says: Several cards in one turn.
+  given: {progress: {0: [trade_rate_boost, trade_rate_boost]}}
+  do: [{play: {card: trade_rate_boost, card_type: brick}}, {play: {card: trade_rate_boost, card_type: coin}}]
+  then: {rates: {0: {brick: 2, coin: 2, ore: 4}}}
+
+- id: TRN-07 a
+  says: The better rate ends with the turn.
+  given: {turn: {rate_boosts: [brick]}}
+  do: [{end_turn: {}}]
+  then: {rates: {0: {brick: 4}}}
+
+- id: set_dice a
+  says: The player chooses 6 and 4. Only the Event die is rolled, and a 6 on the Omen die decides who draws.
+  also: [DIC-02]
+  given:
+    turn: {phase: TURN_START}
+    progress: {0: [set_dice]}
+    cities: {0: ["c:0:2:SE"]}
+    levels: {1: {trade: 5}, 2: {trade: 4}}
+    decks: {trade: [place_merchant]}
+  do: [{play: {card: set_dice, marked_die: 6, plain_die: 4, roll: trade}}]
+  then: {gets: {0: {grain: 2}}, progress: {0: [], 1: [place_merchant], 2: []}, phase: ACTION, events: [DiceSet, DiceRolled]}
+
+- id: set_dice b
+  says: A 7 is allowed.
+  given: {turn: {phase: TURN_START}, progress: {0: [set_dice]}, hands: {1: {brick: 8}}}
+  do: [{play: {card: set_dice, marked_die: 1, plain_die: 6, roll: science}}]
+  then: {asks: [{seat: 1, kind: discard_cards, count: 4}]}
+
+- id: set_dice c
+  says: Not after the roll.
+  given: {progress: {0: [set_dice]}}
+  do: [{play: {card: set_dice, marked_die: 3, plain_die: 4}}]
+  then: {refused: PC-03}
+
+- id: set_dice d
+  says: Only numbers from 1 to 6.
+  given: {turn: {phase: TURN_START}, progress: {0: [set_dice]}}
+  do: [{play: {card: set_dice, marked_die: 7, plain_die: 1}}]
+  then: {refused: PC-08}
+
+- id: set_dice e
+  says: Not 0 either.
+  given: {turn: {phase: TURN_START}, progress: {0: [set_dice]}}
+  do: [{play: {card: set_dice, marked_die: 0, plain_die: 6}}]
+  then: {refused: PC-08}
+
+- id: set_dice f
+  says: Before the roll, only this card can be played, with every number on both dice.
+  given: {turn: {phase: TURN_START}, progress: {0: [set_dice, trade_rate_boost]}}
+  do: []
+  then:
+    legal:
+      0:
+        playable_cards:
+          - card_id: pc_science_01
+            card_type: set_dice
+            param_options: {marked_die: [1, 2, 3, 4, 5, 6], plain_die: [1, 2, 3, 4, 5, 6]}
+
+- id: discount_improvement a
+  says: Level 1 is free, level 3 costs 2.
+  given: {cities: {0: ["c:0:0:N"]}, levels: {0: {trade: 2}}, hands: {0: {cloth: 2}}, progress: {0: [discount_improvement, discount_improvement]}}
+  do: [{play: {card: discount_improvement, track: science}}, {play: {card: discount_improvement, track: trade}}]
+  then: {gets: {0: {cloth: -2}}, levels: {0: {science: 1, trade: 3}}}
+
+- id: discount_improvement b
+  says: Level 4 for 3 Coin, with a Capital.
+  given: {cities: {0: ["c:0:0:N"]}, levels: {0: {politics: 3}}, hands: {0: {coin: 3}}, progress: {0: [discount_improvement]}}
+  do: [{play: {card: discount_improvement, track: politics, metropolis_vertex: "c:0:0:N"}}]
+  then: {gets: {0: {coin: -3}}, at: {"c:0:0:N": city 0 politics}, vp: {0: 4}}
+
+- id: discount_improvement c
+  says: Without a City, the card cannot be played.
+  also: [PC-05]
+  given: {progress: {0: [discount_improvement]}}
+  do: [{play: {card: discount_improvement, track: science}}]
+  then: {refused: PC-05}
+
+- id: discount_improvement d
+  says: The player cannot pay any next level, even with the discount.
+  given: {cities: {0: ["c:0:0:N"]}, levels: {0: {science: 1, trade: 1, politics: 1}}, progress: {0: [discount_improvement]}}
+  do: [{play: {card: discount_improvement, track: science}}]
+  then: {refused: PC-05}
+
+- id: free_wall a
+  says: A free Rampart.
+  given: {cities: {0: ["c:0:0:N"]}, progress: {0: [free_wall]}}
+  do: [{play: {card: free_wall, vertex: "c:0:0:N"}}]
+  then: {at: {"c:0:0:N": city 0 wall}, supply: {0: {city_wall: 2}}}
+
+- id: free_wall b
+  says: Without a City, not playable.
+  given: {settlements: {0: ["c:0:0:N"]}, progress: {0: [free_wall]}}
+  do: [{play: {card: free_wall, vertex: "c:0:0:N"}}]
+  then: {refused: PC-05}
+
+- id: free_wall c
+  says: The Rampart needs an own City without one.
+  given: {cities: {0: ["c:0:0:N", "c:0:2:N"]}, walls: {0: ["c:0:0:N"]}, progress: {0: [free_wall]}}
+  do: [{play: {card: free_wall, vertex: "c:0:0:N"}}]
+  then: {refused: WAL-02}
+
+- id: swap_numbers a
+  says: The two numbers change places. The Bandit stays.
+  given: {robber: "h:0:0", progress: {0: [swap_numbers]}}
+  do: [{play: {card: swap_numbers, hex_a: "h:0:0", hex_b: "h:-1:0"}}]
+  then: {at: {"h:0:0": pasture 3, "h:-1:0": pasture 11}, robber: "h:0:0"}
+
+- id: swap_numbers b
+  says: 2, 6, 8 and 12 cannot be swapped.
+  given: {progress: {0: [swap_numbers]}}
+  do: [{play: {card: swap_numbers, hex_a: "h:0:0", hex_b: "h:1:-1"}}]
+  then: {refused: SEA-38}
+
+- id: swap_numbers c
+  says: No Uncharted Tiles.
+  also: [SEA-38]
+  given: {progress: {0: [swap_numbers]}}
+  do: [{play: {card: swap_numbers, hex_a: "h:0:0", hex_b: "h:4:-1"}}]
+  then: {refused: SEA-38}
+
+- id: swap_numbers d
+  says: Not playable with fewer than two numbers. On this board there are enough, and a Tile cannot be swapped with itself.
+  given: {progress: {0: [swap_numbers]}}
+  do: [{play: {card: swap_numbers, hex_a: "h:0:0", hex_b: "h:0:0"}}]
+  then: {refused: SEA-38}
+
+- id: swap_numbers e
+  says: Which numbers can be swapped. The Wasteland, the red numbers, 2, 12 and Uncharted Tiles cannot.
+  given: {progress: {0: [swap_numbers]}}
+  do: [{play: {card: swap_numbers, hex_a: "h:-1:1", hex_b: "h:0:0"}}]
+  then: {refused: SEA-38}
+
+- id: grain_harvest a
+  says: 2 Grain for each Farmland next to a building. Two buildings at one Tile count once. The Bandit does not matter.
+  given:
+    robber: "h:1:-1"
+    settlements: {0: ["c:1:-1:N", "c:1:-1:S", "c:-1:-1:NW"]}
+    progress: {0: [grain_harvest]}
+  do: [{play: {card: grain_harvest}}]
+  then: {gets: {0: {grain: 4}}}
+
+- id: grain_harvest b
+  says: As far as the bank has them.
+  given: {bank: {grain: 1}, settlements: {0: ["c:1:-1:N"]}, progress: {0: [grain_harvest]}}
+  do: [{play: {card: grain_harvest}}]
+  then: {gets: {0: {grain: 1}}, bank: {grain: 0}}
+
+- id: grain_harvest c
+  says: Not playable without a building at a Farmland.
+  given: {settlements: {0: ["c:2:0:SE"]}, progress: {0: [grain_harvest]}}
+  do: [{play: {card: grain_harvest}}]
+  then: {refused: PC-05}
+
+- id: grain_harvest d
+  says: Uncharted Farmland is not known, so it does not count. An opponent's Farmland does not either.
+  given: {settlements: {0: ["c:1:-1:N"], 1: ["c:0:2:SE"]}, progress: {0: [grain_harvest]}}
+  do: [{play: {card: grain_harvest}}]
+  then: {gets: {0: {grain: 2}}}
+
+- id: grain_harvest e
+  says: The bank has no Grain, so the card cannot be played.
+  given: {bank: {grain: 0}, settlements: {0: ["c:1:-1:N"]}, progress: {0: [grain_harvest]}}
+  do: [{play: {card: grain_harvest}}]
+  then: {refused: PC-05}
+
+- id: ore_harvest a
+  says: 2 Iron for each Highlands Tile. The City touches two of them, the Village one.
+  given: {cities: {0: ["c:1:0:NE"]}, settlements: {0: ["c:0:-1:N"]}, progress: {0: [ore_harvest]}}
+  do: [{play: {card: ore_harvest}}]
+  then: {gets: {0: {ore: 6}}}
+
+- id: cheap_city a
+  says: A City for 1 Grain and 2 Iron.
+  given: {settlements: {0: ["c:0:0:N"]}, hands: {0: {grain: 1, ore: 2}}, progress: {0: [cheap_city]}}
+  do: [{play: {card: cheap_city, vertex: "c:0:0:N"}}]
+  then: {gets: {0: {grain: -1, ore: -2}}, at: {"c:0:0:N": city 0}}
+
+- id: cheap_city b
+  says: Not playable if the player cannot pay.
+  given: {settlements: {0: ["c:0:0:N"]}, hands: {0: {grain: 1, ore: 1}}, progress: {0: [cheap_city]}}
+  do: [{play: {card: cheap_city, vertex: "c:0:0:N"}}]
+  then: {refused: PC-05}
+
+- id: cheap_city c
+  says: Not playable without a Village.
+  given: {cities: {0: ["c:0:0:N"]}, hands: {0: {grain: 1, ore: 2}}, progress: {0: [cheap_city]}}
+  do: [{play: {card: cheap_city, vertex: "c:0:0:N"}}]
+  then: {refused: PC-05}
+
+- id: vp_politics a
+  says: The Charter of Rights is shown at once and gives 1 point.
+  also: [DIC-06]
+  given: {turn: {phase: TURN_START}, levels: {0: {politics: 1}}, decks: {politics: [vp_politics]}}
+  do: [{roll: [1, 1, politics]}]
+  then: {vp_cards: {0: [vp_politics]}, vp: {0: 1}, progress: {0: []}}
+
+- id: PC-08 a
+  says: A card that the player does not hold cannot be played.
+  given: {progress: {1: [trade_rate_boost]}}
+  do: [{play_progress_card: {card_id: pc_trade_11, params: {card_type: ore}}}]
+  then: {refused: PC-08}
+
+- id: trade_rate_boost a
+  says: Only a real type of card.
+  given: {progress: {0: [trade_rate_boost]}}
+  do: [{play: {card: trade_rate_boost, card_type: gold}}]
+  then: {refused: trade_rate_boost}

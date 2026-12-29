@@ -7,6 +7,8 @@ from hexgame.engine.apply.tools import move
 from hexgame.engine.events import (
     CardsDiscarded,
     CardStolen,
+    CardsTransferred,
+    CommodityExchanged,
     DiscoveryRewardGranted,
     FreeResourceChosen,
     GoldChosen,
@@ -45,6 +47,19 @@ def discovery_reward_granted(state: GameState, event: DiscoveryRewardGranted) ->
     move(state, event.cards, None, event.seat)
 
 
+def cards_transferred(state: GameState, event: CardsTransferred) -> None:
+    """Move the cards that a progress card gives to a player. Without a giver, they come from the bank."""
+    move(state, event.cards, event.from_seat, event.to_seat)
+
+
+def commodity_exchanged(state: GameState, event: CommodityExchanged) -> None:
+    """Swap a resource for a commodity. Without a commodity no card moves, but the offer is used up."""
+    state.turn.exchange_targets.remove(event.target)
+    if event.commodity is not None:
+        move(state, {event.resource: 1}, event.seat, event.target)
+        move(state, {event.commodity: 1}, event.target, event.seat)
+
+
 def cards_discarded(state: GameState, event: CardsDiscarded) -> None:
     """Return the chosen cards to the bank (ROB-02)."""
     move(state, event.cards, event.seat, None)
@@ -62,6 +77,8 @@ APPLY: dict[str, Callable[[GameState, Any], None]] = {
     "FreeResourceChosen": free_resource_chosen,
     "GoldChosen": gold_chosen,
     "DiscoveryRewardGranted": discovery_reward_granted,
+    "CardsTransferred": cards_transferred,
+    "CommodityExchanged": commodity_exchanged,
     "CardsDiscarded": cards_discarded,
     "CardStolen": card_stolen,
 }

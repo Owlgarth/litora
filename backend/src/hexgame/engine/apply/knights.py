@@ -16,6 +16,7 @@ from hexgame.engine.events import (
     KnightPromoted,
     KnightRecruited,
     KnightRemoved,
+    KnightsActivatedAll,
     KnightsDeactivatedAll,
 )
 from hexgame.engine.state import GameState, Knight
@@ -48,6 +49,12 @@ def knight_activated(state: GameState, event: KnightActivated) -> None:
     move(state, event.cost, event.seat, None)
     # rule: KN-20. It does not join `eligible_knights`: it may act from the next turn on.
     state.board.knights[state.topo.vertex_index[event.vertex]].active = True
+
+
+def knights_activated_all(state: GameState, event: KnightsActivatedAll) -> None:
+    for knight in state.board.knights.values():
+        if knight.id in event.knight_ids:
+            knight.active = True
 
 
 def knight_deactivated(state: GameState, event: KnightDeactivated) -> None:
@@ -117,6 +124,7 @@ APPLY: dict[str, Callable[[GameState, Any], None]] = {
     "KnightRecruited": knight_recruited,
     "KnightPromoted": knight_promoted,
     "KnightActivated": knight_activated,
+    "KnightsActivatedAll": knights_activated_all,
     "KnightDeactivated": knight_deactivated,
     "KnightMoved": knight_moved,
     "KnightDisplaced": knight_displaced,

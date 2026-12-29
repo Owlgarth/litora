@@ -1,0 +1,218 @@
+# The cards of Statecraft. The words are explained in README.md.
+
+- id: remove_route a
+  says: An open road of an opponent goes back to its owner.
+  given: {settlements: {1: ["c:0:0:N"]}, roads: {1: ["s:0:0:NE", "s:0:0:E"]}, progress: {0: [remove_route]}}
+  do: [{play: {card: remove_route, edge: "s:0:0:E"}}]
+  then: {at: {"s:0:0:E": empty}, supply: {1: {road: 14}}, sees: {2: {RouteRemoved: {seat: 1, edge: "s:0:0:E", piece: road, by_seat: 0}}}}
+
+- id: remove_route b
+  says: A road between a building and another road is not open.
+  given: {settlements: {1: ["c:0:0:N"]}, roads: {1: ["s:0:0:NE", "s:0:0:E"]}, progress: {0: [remove_route]}}
+  do: [{play: {card: remove_route, edge: "s:0:0:NE"}}]
+  then: {refused: remove_route}
+
+- id: remove_route c
+  says: A Warden at the end closes the road.
+  given: {settlements: {1: ["c:0:0:N"]}, roads: {1: ["s:0:0:NE"], 2: ["s:1:1:E"]}, knights: {1: {"c:0:0:NE": "1"}}, progress: {0: [remove_route]}}
+  do: [{play: {card: remove_route, edge: "s:0:0:NE"}}]
+  then: {refused: remove_route}
+
+- id: remove_route d
+  says: An own ship can be placed again somewhere else, but only as a ship.
+  also: [SEA-28]
+  given: {settlements: {0: ["c:0:-2:N"]}, ships: {0: ["s:0:-2:NW"]}, progress: {0: [remove_route]}}
+  do: [{play: {card: remove_route, edge: "s:0:-2:NW"}}, {answer: {piece: road, edge: "s:0:-2:NE"}}]
+  then: {refused: PC-08, asks: [{seat: 0, kind: place_free_route, remaining: 1}]}
+
+- id: remove_route e
+  says: Another player's Warden at the end does not close the road.
+  given: {settlements: {1: ["c:0:0:N"]}, roads: {1: ["s:0:0:NE"], 2: ["s:0:0:E"]}, knights: {2: {"c:0:0:NE": "1"}}, progress: {0: [remove_route]}}
+  do: [{play: {card: remove_route, edge: "s:0:0:NE"}}]
+  then: {at: {"s:0:0:NE": empty}}
+
+- id: remove_route f
+  says: There has to be a road.
+  given: {settlements: {1: ["c:0:0:N"]}, roads: {1: ["s:0:0:NE"]}, progress: {0: [remove_route]}}
+  do: [{play: {card: remove_route, edge: "s:0:0:SW"}}]
+  then: {refused: remove_route}
+
+- id: steal_progress_card a
+  says: The player sees the cards and takes one. Everyone sees that one was taken, but not which.
+  given: {progress: {0: [steal_progress_card], 1: [free_wall, set_dice]}}
+  do: [{play: {card: steal_progress_card, target: 1}}, {answer: {card_id: pc_science_05}}]
+  then:
+    progress: {0: [free_wall], 1: [set_dice]}
+    sees: {2: {ProgressCardStolen: {from_seat: 1, to_seat: 0, taken: true}}}
+
+- id: steal_progress_card b
+  says: The player may take none.
+  given: {progress: {0: [steal_progress_card], 1: [free_wall]}}
+  do: [{play: {card: steal_progress_card, target: 1}}, {answer: {card_id: null}}]
+  then: {progress: {0: [], 1: [free_wall]}, sees: {2: {ProgressCardStolen: {from_seat: 1, to_seat: 0, taken: false}}}}
+
+- id: steal_progress_card c
+  says: Only one of the cards that were shown.
+  given: {progress: {0: [steal_progress_card], 1: [free_wall, set_dice]}}
+  do: [{play: {card: steal_progress_card, target: 1}}, {answer: {card_id: pc_science_02}}]
+  then: {refused: steal_progress_card, asks: [{seat: 0, kind: pick_progress_card}]}
+
+- id: steal_progress_card d
+  says: Only an opponent who has a card.
+  given: {progress: {0: [steal_progress_card], 1: [free_wall]}}
+  do: [{play: {card: steal_progress_card, target: 2}}]
+  then: {refused: steal_progress_card}
+
+- id: activate_all_knights a
+  says: All own Wardens become active. They cannot act in this turn.
+  also: [KN-20]
+  given: {roads: {0: ["s:0:0:NE", "s:0:0:E"]}, knights: {0: {"c:0:0:N": "1", "c:0:0:SE": "2"}}, progress: {0: [activate_all_knights]}}
+  do: [{play: {card: activate_all_knights}}, {move_knight: {from_vertex: "c:0:0:N", to_vertex: "c:0:0:NE"}}]
+  then: {refused: KN-20, at: {"c:0:0:N": knight 0 level 1 active, "c:0:0:SE": knight 0 level 2 active}}
+
+- id: force_displace a
+  says: Even a Champion has to leave a Crossing next to an own road. The Crossing stays empty.
+  given:
+    roads: {0: ["s:0:0:NE"], 1: ["s:1:-1:SE", "s:1:0:NE"]}
+    knights: {1: {"c:0:0:NE": "3 active"}}
+    progress: {0: [force_displace]}
+  do: [{play: {card: force_displace, vertex: "c:0:0:NE"}}, {seat: 1, answer: {vertex: "c:1:0:NE"}}]
+  then: {at: {"c:0:0:NE": empty, "c:1:0:NE": knight 1 level 3 active}}
+
+- id: force_displace b
+  says: Not playable without such a Warden.
+  given: {roads: {0: ["s:0:0:NE"], 1: ["s:1:1:SE"]}, knights: {1: {"c:1:1:SE": "3"}}, progress: {0: [force_displace]}}
+  do: [{play: {card: force_displace, vertex: "c:1:1:SE"}}]
+  then: {refused: PC-05}
+
+- id: force_displace c
+  says: The player has to choose a Warden next to an own road, and not an own Warden.
+  given:
+    roads: {0: ["s:0:0:NE"], 1: ["s:1:-1:SE"]}
+    knights: {0: {"c:0:0:N": "1"}, 1: {"c:0:0:NE": "1"}}
+    progress: {0: [force_displace]}
+  do: [{play: {card: force_displace, vertex: "c:0:0:N"}}]
+  then: {refused: force_displace}
+
+- id: robber_tax a
+  says: The Bandit moves, and every opponent with a building there loses 1 random card. The Corsair does not move.
+  also: [SEA-29, ROB-07]
+  given:
+    robber: "h:0:2"
+    pirate: "h:3:0"
+    settlements: {1: ["c:0:0:N"], 2: ["c:0:0:SE"], 3: ["c:0:0:SW"]}
+    hands: {1: {coin: 1}, 2: {ore: 2}}
+    progress: {0: [robber_tax]}
+  steals: [0, 1]
+  do: [{play: {card: robber_tax, hex: "h:0:0"}}]
+  then:
+    gets: {0: {coin: 1, ore: 1}, 1: {coin: -1}, 2: {ore: -1}}
+    robber: "h:0:0"
+    pirate: "h:3:0"
+
+- id: robber_tax b
+  says: Not playable before the first attack.
+  given: {progress: {0: [robber_tax]}}
+  do: [{play: {card: robber_tax, hex: "h:0:0"}}]
+  then: {refused: PC-05}
+
+- id: robber_tax c
+  says: The Bandit has to move to another Tile.
+  given: {robber: "h:0:2", progress: {0: [robber_tax]}}
+  do: [{play: {card: robber_tax, hex: "h:0:2"}}]
+  then: {refused: robber_tax}
+
+- id: defect_knight a
+  says: The opponent chooses a Warden to lose. The player places an own one of the same level, active like the removed one.
+  given:
+    roads: {0: ["s:0:0:NE"], 1: ["s:0:2:NE"]}
+    knights: {1: {"c:0:2:N": "1", "c:0:2:NE": "2 active"}}
+    progress: {0: [defect_knight]}
+  do:
+    - play: {card: defect_knight, target: 1}
+    - {seat: 1, answer: {vertex: "c:0:2:NE"}}
+    - answer: {vertex: "c:0:0:N", level: 2}
+  then:
+    at: {"c:0:2:NE": empty, "c:0:0:N": knight 0 level 2 active}
+    supply: {0: {knight_2: 1}, 1: {knight_2: 2}}
+    legal: {0: {knights.move: {}}}
+
+- id: defect_knight b
+  says: The player has no road, so nothing can be placed. The Warden is gone all the same.
+  given: {roads: {1: ["s:0:2:NE"]}, knights: {1: {"c:0:2:N": "1"}}, progress: {0: [defect_knight]}}
+  do: [{play: {card: defect_knight, target: 1}}]
+  then: {at: {"c:0:2:N": empty}, supply: {1: {knight_1: 2}}, phase: ACTION}
+
+- id: defect_knight c
+  says: The own Warden may also have a lower level, or be left out.
+  given:
+    roads: {0: ["s:0:0:NE"], 1: ["s:0:2:NE"]}
+    knights: {1: {"c:0:2:N": "2"}}
+    progress: {0: [defect_knight]}
+  do: [{play: {card: defect_knight, target: 1}}, {answer: {vertex: "c:0:0:N", level: 1}}]
+  then: {at: {"c:0:2:N": empty, "c:0:0:N": knight 0 level 1}, supply: {0: {knight_1: 1, knight_2: 2}}}
+
+- id: defect_knight d
+  says: The player places no Warden.
+  given:
+    roads: {0: ["s:0:0:NE"], 1: ["s:0:2:NE"]}
+    knights: {1: {"c:0:2:N": "2"}}
+    progress: {0: [defect_knight]}
+  do: [{play: {card: defect_knight, target: 1}}, {answer: {skip: true}}]
+  then: {at: {"c:0:2:N": empty}, supply: {0: {knight_2: 2}, 1: {knight_2: 2}}}
+
+- id: defect_knight e
+  says: A higher level, or a Crossing without an own road, is not possible.
+  given:
+    roads: {0: ["s:0:0:NE"], 1: ["s:0:2:NE"]}
+    knights: {1: {"c:0:2:N": "2"}}
+    progress: {0: [defect_knight]}
+  do: [{play: {card: defect_knight, target: 1}}, {answer: {vertex: "c:0:0:N", level: 3}}]
+  then: {refused: defect_knight, asks: [{seat: 0, kind: place_defected_knight, levels: [1, 2], active: false}]}
+
+- id: defect_knight f
+  says: Only an opponent who has a Warden.
+  given: {roads: {1: ["s:0:2:NE"]}, knights: {1: {"c:0:2:N": "1"}}, progress: {0: [defect_knight]}}
+  do: [{play: {card: defect_knight, target: 2}}]
+  then: {refused: defect_knight}
+
+- id: defect_knight g
+  says: Without a road there is no place, so nothing is asked, although a Warden is in the supply.
+  given: {settlements: {0: ["c:0:0:N"]}, roads: {1: ["s:0:2:NE"]}, knights: {1: {"c:0:2:N": "3"}}, progress: {0: [defect_knight]}}
+  do: [{play: {card: defect_knight, target: 1}}]
+  then: {phase: ACTION, supply: {1: {knight_3: 2}}, never: [KnightPlaced]}
+
+- id: leader_gifts a
+  says: Every opponent with more points gives 2 cards of their choice, or what they have. Only giver and player see them.
+  given: {laurels: {1: 1, 2: 1}, hands: {1: {brick: 3}, 2: {coin: 1}, 3: {ore: 2}}, progress: {0: [leader_gifts]}}
+  do:
+    - play: {card: leader_gifts}
+    - {seat: 1, answer: {cards: {brick: 2}}}
+    - {seat: 2, answer: {cards: {coin: 1}}}
+  then:
+    gets: {0: {brick: 2, coin: 1}, 1: {brick: -2}, 2: {coin: -1}}
+    sees: {3: {CardsTransferred: {from_seat: 1, to_seat: 0, count: 2, reason: leader_gifts}}}
+
+- id: leaders_discard a
+  says: Opponents with as many points or more return half, rounded down. Everyone sees the cards.
+  given: {laurels: {0: 1, 1: 1}, hands: {1: {brick: 5}, 2: {ore: 4}}, progress: {0: [leaders_discard]}}
+  do: [{play: {card: leaders_discard}}, {seat: 1, answer: {cards: {brick: 2}}}]
+  then: {gets: {1: {brick: -2}}, sees: {3: {CardsDiscarded: {seat: 1, cards: {brick: 2}, reason: leaders_discard}}}}
+
+- id: leaders_discard b
+  says: Opponents with only 1 card do not count, so the card cannot be played.
+  given: {hands: {1: {brick: 1}}, progress: {0: [leaders_discard]}}
+  do: [{play: {card: leaders_discard}}]
+  then: {refused: PC-05}
+
+- id: leaders_discard c
+  says: 2 cards are enough to lose 1.
+  given: {hands: {1: {brick: 2}}, progress: {0: [leaders_discard]}}
+  do: [{play: {card: leaders_discard}}, {seat: 1, answer: {cards: {brick: 1}}}]
+  then: {gets: {1: {brick: -1}}}
+
+- id: vp_science a
+  says: The Great Treatise cannot be stolen. It is not in the hand.
+  given: {vp_cards: {1: [vp_science]}, progress: {0: [steal_progress_card]}}
+  do: [{play: {card: steal_progress_card, target: 1}}]
+  then: {refused: PC-05}

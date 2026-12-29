@@ -43,6 +43,11 @@ def recruit_problem(state: GameState, seat: int, vertex: int) -> Problem | None:
     """A free Crossing at an own road or ship. The distance rule does not count (KN-10)."""
     if supply_problem(state, seat, "knight_1"):
         return _problem("KN-11", ErrorCode.NO_PIECES_LEFT)
+    return recruit_place_problem(state, seat, vertex)
+
+
+def recruit_place_problem(state: GameState, seat: int, vertex: int) -> Problem | None:
+    """Only the place, also used by a card that brings a knight of any level (KN-10)."""
     if not is_free(state, vertex) or not any(routes_at(state, seat, vertex)):
         return _problem("KN-10")
     return None

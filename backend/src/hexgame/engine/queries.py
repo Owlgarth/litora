@@ -3,7 +3,7 @@
 from collections.abc import Callable, Iterator
 from typing import cast
 
-from hexgame.engine.constants import CARD_TYPES, RESOURCES, SETTLEMENT_GETS
+from hexgame.engine.constants import CARD_TYPES, PROGRESS_HAND_LIMIT, RESOURCES, SETTLEMENT_GETS
 from hexgame.engine.state import GameState, Knight
 from hexgame.engine.words import Cards, CardType, RouteKind
 
@@ -108,6 +108,11 @@ def opponents(state: GameState, seat: int) -> list[int]:
 def hand_size(state: GameState, seat: int) -> int:
     """How many cards a seat holds."""
     return total(state.players[seat].hand)
+
+
+def over_limit(state: GameState, seat: int) -> int:
+    """How many progress cards the seat holds above the limit. VP cards lie open and do not count (DIC-07)."""
+    return max(0, len(state.players[seat].progress_hand) - PROGRESS_HAND_LIMIT)
 
 
 def total(cards: Cards) -> int:

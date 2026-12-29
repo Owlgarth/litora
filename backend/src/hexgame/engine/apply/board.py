@@ -19,6 +19,7 @@ from hexgame.engine.events import (
     RoadBuilt,
     RobberActivated,
     RobberMoved,
+    RouteRemoved,
     SettlementBuilt,
     ShipBuilt,
     ShipMoved,
@@ -47,6 +48,12 @@ def ship_moved(state: GameState, event: ShipMoved) -> None:
     routes, index = state.board.routes, state.topo.edge_index
     routes[index[event.to_edge]] = routes.pop(index[event.from_edge])
     state.turn.ship_moved = True
+
+
+def route_removed(state: GameState, event: RouteRemoved) -> None:
+    """Return a road or ship to its owner's supply."""
+    del state.board.routes[state.topo.edge_index[event.edge]]
+    return_piece(state, event.seat, event.piece)
 
 
 def settlement_built(state: GameState, event: SettlementBuilt) -> None:
@@ -142,6 +149,7 @@ APPLY: dict[str, Callable[[GameState, Any], None]] = {
     "RoadBuilt": road_built,
     "ShipBuilt": ship_built,
     "ShipMoved": ship_moved,
+    "RouteRemoved": route_removed,
     "SettlementBuilt": settlement_built,
     "CityBuilt": city_built,
     "CityWallBuilt": city_wall_built,

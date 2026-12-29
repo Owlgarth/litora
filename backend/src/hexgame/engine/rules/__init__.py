@@ -5,6 +5,9 @@ from hexgame.engine.context import Rules
 from hexgame.engine.rules import (
     barbarians,
     building,
+    cards_politics,
+    cards_science,
+    cards_trade,
     dice,
     improvements,
     knights,
@@ -27,6 +30,9 @@ RULES: tuple[Rules, ...] = (
     robber.RULES,
     barbarians.RULES,
     progress.RULES,
+    cards_science.RULES,
+    cards_trade.RULES,
+    cards_politics.RULES,
     trading.RULES,
     scoring.RULES,
 )

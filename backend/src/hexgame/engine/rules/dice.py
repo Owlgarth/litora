@@ -5,8 +5,7 @@ from typing import Any, cast
 from hexgame.engine.constants import EVENT_DIE
 from hexgame.engine.context import Answers, Context, Rules, refuse
 from hexgame.engine.events import BarbarianAdvanced, DiceRolled, PhaseStarted, TradeCancelled, TurnEnded, TurnStarted
-from hexgame.engine.queries import knights_of, turn_order
-from hexgame.engine.rules.progress import over_limit
+from hexgame.engine.queries import knights_of, over_limit, turn_order
 from hexgame.engine.state import GameState
 from hexgame.engine.words import ErrorCode, Json, Track
 

@@ -85,6 +85,11 @@ def turn_started(state: GameState, event: Any) -> None:
     state.turn = TurnState(number=event.turn, active=event.seat, phase="TURN_START")
 
 
+def dice_set(state: GameState, event: Any) -> None:
+    """DiceSet: the player chose two dice. The Event die is still open (DIC-02)."""
+    state.turn.dice = Dice(event.marked, event.plain)
+
+
 def dice_rolled(state: GameState, event: Any) -> None:
     """DiceRolled: save the dice and begin resolving them (DIC-01)."""
     state.turn.dice = Dice(event.marked, event.plain, event.event)
@@ -117,6 +122,7 @@ APPLY = {
     "SetupPiecePlaced": setup_piece_placed,
     "StartingResourcesGranted": starting_resources_granted,
     "TurnStarted": turn_started,
+    "DiceSet": dice_set,
     "DiceRolled": dice_rolled,
     "BarbarianAdvanced": barbarian_advanced,
     "TurnEnded": turn_ended,

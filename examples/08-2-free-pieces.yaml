@@ -1,0 +1,70 @@
+# Cards with free roads, ships and promotions. The words are explained in README.md.
+
+- id: free_roads a
+  says: One road and one ship for free, one after the other.
+  also: [SEA-31]
+  given: {settlements: {0: ["c:0:-2:N"]}, progress: {0: [free_roads]}}
+  do:
+    - play: {card: free_roads}
+    - answer: {piece: road, edge: "s:0:-2:NE"}
+    - answer: {piece: ship, edge: "s:0:-2:NW"}
+  then: {at: {"s:0:-2:NE": road 0, "s:0:-2:NW": ship 0}, supply: {0: {road: 14, ship: 14}}, deck_ends: {science: free_roads}, phase: ACTION}
+
+- id: free_roads b
+  says: The player can stop after the first one. The card goes back only then.
+  also: [TRN-06, PC-08]
+  given: {settlements: {0: ["c:0:0:N"]}, progress: {0: [free_roads]}}
+  do: [{play: {card: free_roads}}, {answer: {piece: road, edge: "s:0:0:NE"}}, {answer: {forfeit: true}}]
+  then: {supply: {0: {road: 14}}, deck_ends: {science: free_roads}}
+
+- id: free_roads c
+  says: At most 2, and then the card goes back by itself.
+  given: {settlements: {0: ["c:0:0:N"]}, progress: {0: [free_roads]}}
+  do: [{play: {card: free_roads}}, {answer: {piece: road, edge: "s:0:0:NE"}}, {answer: {piece: road, edge: "s:0:0:E"}}]
+  then: {supply: {0: {road: 13}}, deck_ends: {science: free_roads}, phase: ACTION}
+
+- id: free_roads d
+  says: Only one road is left in the supply. After it, nothing more is asked.
+  given:
+    settlements: {0: ["c:0:0:N"]}
+    roads:
+      0: ["s:0:0:NE", "s:0:0:E", "s:0:0:SE", "s:0:0:SW", "s:0:0:W", "s:0:0:NW", "s:2:0:NE", "s:2:0:E", "s:2:0:SE", "s:2:0:SW",
+        "s:2:0:W", "s:2:0:NW", "s:-2:0:NW", "s:-2:0:NE"]
+    progress: {0: [free_roads]}
+  do: [{play: {card: free_roads}}, {answer: {piece: road, edge: "s:0:-1:E"}}]
+  then: {supply: {0: {road: 0}}, phase: ACTION, longest_route: {holder: 0, lengths: [7, 0, 0, 0]}}
+
+- id: free_roads e
+  says: The Path has to fit the piece. A road cannot go where only a ship can.
+  given: {settlements: {0: ["c:0:-2:N"]}, progress: {0: [free_roads]}}
+  do: [{play: {card: free_roads}}, {answer: {piece: road, edge: "s:0:-3:E"}}]
+  then: {refused: PC-08, asks: [{seat: 0, kind: place_free_route, remaining: 2}]}
+
+- id: free_promotions a
+  says: Two Wardens go up one level for free.
+  given: {roads: {0: ["s:0:0:NE"]}, knights: {0: {"c:0:0:N": "1 active", "c:0:0:NE": "1"}}, progress: {0: [free_promotions]}}
+  do: [{play: {card: free_promotions, knights: ["c:0:0:N", "c:0:0:NE"]}}]
+  then: {at: {"c:0:0:N": knight 0 level 2 active, "c:0:0:NE": knight 0 level 2}}
+
+- id: free_promotions b
+  says: A promoted Warden cannot be promoted again in the same turn.
+  also: [KN-12]
+  given: {roads: {0: ["s:0:0:NE"]}, levels: {0: {politics: 3}}, knights: {0: {"c:0:0:N": "1"}}, hands: {0: {wool: 1, ore: 1}}, progress: {0: [free_promotions]}}
+  do: [{play: {card: free_promotions, knights: ["c:0:0:N"]}}, {promote_knight: {vertex: "c:0:0:N"}}]
+  then: {refused: KN-12, at: {"c:0:0:N": knight 0 level 2}}
+
+- id: free_promotions c
+  says: Not three Wardens, and not the same one twice.
+  given: {roads: {0: ["s:0:0:NE"]}, knights: {0: {"c:0:0:N": "1", "c:0:0:NE": "1"}}, progress: {0: [free_promotions]}}
+  do: [{play: {card: free_promotions, knights: ["c:0:0:N", "c:0:0:N"]}}]
+  then: {refused: PC-08}
+
+- id: free_promotions d
+  says: Three are too many.
+  given:
+    roads: {0: ["s:0:0:NE", "s:0:0:E"]}
+    levels: {0: {politics: 3}}
+    knights: {0: {"c:0:0:N": "1", "c:0:0:NE": "1", "c:0:0:SE": "2"}}
+    progress: {0: [free_promotions]}
+  do: [{play: {card: free_promotions, knights: ["c:0:0:SE", "c:0:0:N", "c:0:0:NE"]}}]
+  then: {refused: PC-08}

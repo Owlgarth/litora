@@ -1,0 +1,158 @@
+# The cards of Commerce. The words are explained in README.md.
+
+- id: commodity_exchange a
+  says: One offer to each opponent. Who has several commodities chooses, and only the two see the cards.
+  given: {hands: {0: {brick: 2}, 1: {coin: 1, paper: 1}, 2: {ore: 1}}, progress: {0: [commodity_exchange]}}
+  do:
+    - play: {card: commodity_exchange}
+    - commodity_exchange_offer: {target: 1, resource: brick}
+    - {seat: 1, answer: {commodity: paper}}
+  then:
+    gets: {0: {brick: -1, paper: 1}, 1: {brick: 1, paper: -1}}
+    sees:
+      0: {CommodityExchanged: {seat: 0, target: 1, resource: brick, commodity: paper}}
+      3: {CommodityExchanged: {seat: 0, target: 1, had_commodity: true}}
+
+- id: commodity_exchange b
+  says: An opponent without commodities returns the resource. The offer to them is used up.
+  given: {hands: {0: {brick: 2}, 2: {ore: 1}}, progress: {0: [commodity_exchange]}}
+  do:
+    - play: {card: commodity_exchange}
+    - commodity_exchange_offer: {target: 2, resource: brick}
+    - commodity_exchange_offer: {target: 2, resource: brick}
+  then: {refused: commodity_exchange}
+
+- id: commodity_exchange c
+  says: The player has to own the resource.
+  given: {hands: {0: {brick: 1}, 1: {coin: 1}}, progress: {0: [commodity_exchange]}}
+  do: [{play: {card: commodity_exchange}}, {commodity_exchange_offer: {target: 1, resource: ore}}]
+  then: {refused: commodity_exchange}
+
+- id: commodity_exchange d
+  says: Commodities cannot be offered.
+  given: {hands: {0: {brick: 1, coin: 1}, 1: {coin: 1}}, progress: {0: [commodity_exchange]}}
+  do: [{play: {card: commodity_exchange}}, {commodity_exchange_offer: {target: 1, resource: coin}}]
+  then: {refused: commodity_exchange}
+
+- id: commodity_exchange e
+  says: The opponent has to give a commodity that they own.
+  given: {hands: {0: {brick: 1}, 1: {coin: 1, paper: 1}}, progress: {0: [commodity_exchange]}}
+  do: [{play: {card: commodity_exchange}}, {commodity_exchange_offer: {target: 1, resource: brick}}, {seat: 1, answer: {commodity: cloth}}]
+  then: {refused: commodity_exchange, asks: [{seat: 1, kind: give_commodity, offered_resource: brick}]}
+
+- id: commodity_exchange f
+  says: Only one commodity. The engine gives it without asking.
+  given: {hands: {0: {brick: 1}, 1: {coin: 2}}, progress: {0: [commodity_exchange]}}
+  do: [{play: {card: commodity_exchange}}, {commodity_exchange_offer: {target: 1, resource: brick}}]
+  then: {gets: {0: {brick: -1, coin: 1}, 1: {brick: 1, coin: -1}}}
+
+- id: commodity_exchange g
+  says: Not playable without a resource.
+  given: {hands: {0: {coin: 1}, 1: {coin: 1}}, progress: {0: [commodity_exchange]}}
+  do: [{play: {card: commodity_exchange}}]
+  then: {refused: PC-05}
+
+- id: commodity_exchange h
+  says: Not playable when no opponent has a card.
+  given: {hands: {0: {brick: 1}}, progress: {0: [commodity_exchange]}}
+  do: [{play: {card: commodity_exchange}}]
+  then: {refused: PC-05}
+
+- id: commodity_exchange i
+  says: The answer has to be a commodity, not a resource.
+  given: {hands: {0: {brick: 1}, 1: {coin: 1, paper: 1, ore: 1}}, progress: {0: [commodity_exchange]}}
+  do: [{play: {card: commodity_exchange}}, {commodity_exchange_offer: {target: 1, resource: brick}}, {seat: 1, answer: {commodity: ore}}]
+  then: {refused: commodity_exchange, asks: [{seat: 1, kind: give_commodity}]}
+
+- id: take_from_leader a
+  says: The player sees the hand of an opponent with more points and takes 2 cards. Only the two see which.
+  given: {laurels: {1: 1}, hands: {1: {brick: 2, coin: 1}}, progress: {0: [take_from_leader]}}
+  do: [{play: {card: take_from_leader, target: 1}}, {answer: {cards: {coin: 1, brick: 1}}}]
+  then:
+    gets: {0: {coin: 1, brick: 1}, 1: {coin: -1, brick: -1}}
+    sees:
+      1: {CardsTransferred: {from_seat: 1, to_seat: 0, cards: {coin: 1, brick: 1}, reason: take_from_leader}}
+      2: {CardsTransferred: {from_seat: 1, to_seat: 0, count: 2, reason: take_from_leader}}
+
+- id: take_from_leader b
+  says: Equal points are not more points.
+  given: {hands: {1: {brick: 2}}, progress: {0: [take_from_leader]}}
+  do: [{play: {card: take_from_leader, target: 1}}]
+  then: {refused: PC-05}
+
+- id: take_from_leader c
+  says: Exactly 2 cards from the hand that was shown.
+  given: {laurels: {1: 1}, hands: {1: {brick: 2, coin: 1}}, progress: {0: [take_from_leader]}}
+  do: [{play: {card: take_from_leader, target: 1}}, {answer: {cards: {coin: 2}}}]
+  then: {refused: take_from_leader, asks: [{seat: 0, kind: pick_cards_from_hand, count: 2}]}
+
+- id: take_from_leader d
+  says: Not 1 card if 2 are there.
+  given: {laurels: {1: 1}, hands: {1: {brick: 2, coin: 1}}, progress: {0: [take_from_leader]}}
+  do: [{play: {card: take_from_leader, target: 1}}, {answer: {cards: {coin: 1}}}]
+  then: {refused: take_from_leader, asks: [{seat: 0, kind: pick_cards_from_hand, count: 2}]}
+
+- id: take_from_leader e
+  says: Only opponents with more points can be chosen.
+  given: {laurels: {1: 1}, hands: {1: {brick: 2}, 2: {ore: 2}}, progress: {0: [take_from_leader]}}
+  do: [{play: {card: take_from_leader, target: 2}}]
+  then: {refused: take_from_leader}
+
+- id: place_merchant a
+  says: The Trader comes to a Tile next to an own building. It gives 1 point and a 2:1 rate.
+  also: [TRD-30, TRD-31, TRD-32, CMP-17]
+  given: {settlements: {0: ["c:0:0:N"]}, progress: {0: [place_merchant]}}
+  do: [{play: {card: place_merchant, hex: "h:0:-1"}}]
+  then: {merchant: [0, "h:0:-1"], vp: {0: 2}, rates: {0: {ore: 2, wool: 4}}}
+
+- id: place_merchant b
+  says: Another player takes the Trader over, with its point.
+  also: [TRD-33, VP-02]
+  given: {settlements: {0: ["c:0:0:N"], 1: ["c:0:2:SE"]}, merchant: [1, "h:0:2"], progress: {0: [place_merchant]}}
+  do: [{play: {card: place_merchant, hex: "h:0:0"}}]
+  then: {merchant: [0, "h:0:0"], vp: {0: 2, 1: 1}, sees: {2: {MerchantPlaced: {seat: 0, hex: "h:0:0", from_seat: 1}}}}
+
+- id: place_merchant c
+  says: Not on the Wasteland.
+  given: {settlements: {0: ["c:0:0:S"]}, progress: {0: [place_merchant]}}
+  do: [{play: {card: place_merchant, hex: "h:-1:1"}}]
+  then: {refused: TRD-31}
+
+- id: place_merchant d
+  says: Where the Trader can go. Only charted Tiles that produce, next to an own building.
+  given: {settlements: {0: ["c:0:0:S"], 1: ["c:2:-2:N"]}, progress: {0: [place_merchant]}}
+  do: []
+  then: {legal: {0: {playable_cards: [{card_id: pc_trade_05, card_type: place_merchant, param_options: {hex: ["h:0:0", "h:0:1"]}}]}}}
+
+- id: take_resource_type a
+  says: Every opponent gives 2, or 1 if they have only 1. Everyone sees it.
+  given: {hands: {1: {ore: 3}, 2: {ore: 1}, 3: {wool: 2}}, progress: {0: [take_resource_type]}}
+  do: [{play: {card: take_resource_type, resource: ore}}]
+  then:
+    gets: {0: {ore: 3}, 1: {ore: -2}, 2: {ore: -1}}
+    sees: {3: {CardsTransferred: {from_seat: 1, to_seat: 0, cards: {ore: 2}, reason: take_resource_type}}}
+
+- id: take_resource_type b
+  says: The player may choose a resource that nobody has. The card is gone.
+  also: [PC-05]
+  given: {hands: {1: {ore: 3}}, progress: {0: [take_resource_type]}}
+  do: [{play: {card: take_resource_type, resource: wool}}]
+  then: {progress: {0: []}, deck_ends: {trade: take_resource_type}}
+
+- id: take_resource_type c
+  says: Not a commodity.
+  given: {hands: {1: {coin: 3}}, progress: {0: [take_resource_type]}}
+  do: [{play: {card: take_resource_type, resource: coin}}]
+  then: {refused: take_resource_type}
+
+- id: take_commodity_type a
+  says: Every opponent with that commodity gives 1.
+  given: {hands: {1: {coin: 3}, 2: {coin: 1}}, progress: {0: [take_commodity_type]}}
+  do: [{play: {card: take_commodity_type, commodity: coin}}]
+  then: {gets: {0: {coin: 2}, 1: {coin: -1}, 2: {coin: -1}}}
+
+- id: VP-03 a
+  says: The points count at the moment the card takes effect. With the Trader, the player is no longer behind.
+  given: {settlements: {0: ["c:0:0:N"], 1: ["c:0:2:N"]}, laurels: {1: 1}, hands: {1: {brick: 2}}, progress: {0: [place_merchant, take_from_leader]}}
+  do: [{play: {card: place_merchant, hex: "h:0:0"}}, {play: {card: take_from_leader, target: 1}}]
+  then: {refused: PC-05, vp: {0: 2, 1: 2}}
