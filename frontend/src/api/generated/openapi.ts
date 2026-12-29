@@ -74,6 +74,23 @@ export interface paths {
         patch: operations["change_options_api_v1_games__game_id__patch"];
         trace?: never;
     };
+    "/api/v1/games/{game_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End Game */
+        post: operations["end_game_api_v1_games__game_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/games/{game_id}/leave": {
         parameters: {
             query?: never;
@@ -83,8 +100,28 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Leave */
+        /**
+         * Leave
+         * @description In the waiting room, the seat is open again. In a running game, this is for good.
+         */
         post: operations["leave_api_v1_games__game_id__leave_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/games/{game_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report */
+        post: operations["report_api_v1_games__game_id__reports_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -108,6 +145,23 @@ export interface paths {
         patch: operations["change_mine_api_v1_games__game_id__seats_me_patch"];
         trace?: never;
     };
+    "/api/v1/games/{game_id}/seats/me/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take Back */
+        post: operations["take_back_api_v1_games__game_id__seats_me_return_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/games/{game_id}/seats/{number}": {
         parameters: {
             query?: never;
@@ -119,6 +173,40 @@ export interface paths {
         /** Set Seat */
         put: operations["set_seat_api_v1_games__game_id__seats__number__put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/games/{game_id}/seats/{number}/bot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give To Bot */
+        post: operations["give_to_bot_api_v1_games__game_id__seats__number__bot_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/games/{game_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Game */
+        post: operations["start_game_api_v1_games__game_id__start_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -451,6 +539,11 @@ export interface components {
             winner_seat: number | null;
             /** You Are Host */
             you_are_host: boolean;
+        };
+        /** GiveToBot */
+        GiveToBot: {
+            /** @default easy */
+            difficulty: components["schemas"]["BotLevel"];
         };
         /** @enum {string} */
         HarborType: "generic" | "brick" | "lumber" | "wool" | "grain" | "ore";
@@ -800,6 +893,11 @@ export interface components {
             card_id: string;
             /** Card Type */
             card_type: string;
+        };
+        /** ReportIn */
+        ReportIn: {
+            /** Text */
+            text: string;
         };
         /** ResyncMessage */
         ResyncMessage: {
@@ -1229,6 +1327,35 @@ export interface operations {
             };
         };
     };
+    end_game_api_v1_games__game_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     leave_api_v1_games__game_id__leave_post: {
         parameters: {
             query?: never;
@@ -1239,6 +1366,39 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    report_api_v1_games__game_id__reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {
@@ -1293,6 +1453,35 @@ export interface operations {
             };
         };
     };
+    take_back_api_v1_games__game_id__seats_me_return_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     set_seat_api_v1_games__game_id__seats__number__put: {
         parameters: {
             query?: never;
@@ -1308,6 +1497,71 @@ export interface operations {
                 "application/json": components["schemas"]["SeatChange"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    give_to_bot_api_v1_games__game_id__seats__number__bot_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiveToBot"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    start_game_api_v1_games__game_id__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

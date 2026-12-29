@@ -16,6 +16,7 @@ from hexgame.engine.rules import (
     robber,
     sea,
     setup,
+    system,
     trading,
 )
 
@@ -34,5 +35,6 @@ RULES: tuple[Rules, ...] = (
     cards_trade.RULES,
     cards_politics.RULES,
     trading.RULES,
+    system.RULES,
     scoring.RULES,
 )

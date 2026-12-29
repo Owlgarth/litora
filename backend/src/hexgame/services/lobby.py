@@ -159,7 +159,7 @@ async def set_seat(
     db: AsyncSession, user: User, game_id: uuid.UUID, number: int, difficulty: str | None
 ) -> tuple[Game, Seats]:
     """The host puts a bot on a seat, or opens it with None. Nobody can be sent away."""
-    game, seats = await _load_as_host(db, user, game_id)
+    game, seats = await load_as_host(db, user, game_id)
     if number >= len(seats):
         raise ServiceError("NOT_FOUND")
     seat = seats[number]
@@ -184,7 +184,7 @@ async def change_options(
     timers: dict[str, Any] | None,
 ) -> tuple[Game, Seats]:
     """The host changes the options that are not None."""
-    game, seats = await _load_as_host(db, user, game_id)
+    game, seats = await load_as_host(db, user, game_id)
     if scenario_id is not None and scenario_id != game.scenario_id:
         _use_map(game, scenario_id)
     if vp_target is not None:
@@ -227,7 +227,7 @@ def _only_lobby(game: Game) -> None:
         raise ServiceError("GAME_ALREADY_STARTED")
 
 
-async def _load_as_host(db: AsyncSession, user: User, game_id: uuid.UUID) -> tuple[Game, Seats]:
+async def load_as_host(db: AsyncSession, user: User, game_id: uuid.UUID) -> tuple[Game, Seats]:
     game, seats = await load(db, game_id)
     seat_of(seats, user)
     if game.host_user_id != user.id:

@@ -1,8 +1,10 @@
 """The shape of a map (BRD-01 to BRD-06)."""
 
 from collections.abc import Iterable
+from dataclasses import replace
 
-from hexgame.engine.state import Topology
+from hexgame.engine.state import Harbor, Topology
+from hexgame.engine.words import HarborType
 
 DIRECTIONS = ((1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1))
 
@@ -87,3 +89,14 @@ def build_topology(land: Iterable[tuple[int, int]], sea: Iterable[tuple[int, int
         edge_is_sea=tuple(len(x) == 2 and not all(is_land[h] for h in x) for x in edge_hexes),
         vertex_harbor=(None,) * len(vertices),
     )
+
+
+def with_harbors(topo: Topology, harbors: list[Harbor]) -> Topology:
+    """The same map, with the harbor type at every Crossing (BRD-06)."""
+    # Both ends of a harbor's Path give access to it, so both carry its type.
+    vertex_harbor: list[HarborType | None] = [None] * len(topo.vertex_ids)
+    for harbor in harbors:
+        for vertex in topo.edge_vertices[harbor.edge]:
+            if vertex_harbor[vertex] is None:  # a Crossing of two harbors keeps the first
+                vertex_harbor[vertex] = harbor.type
+    return replace(topo, vertex_harbor=tuple(vertex_harbor))

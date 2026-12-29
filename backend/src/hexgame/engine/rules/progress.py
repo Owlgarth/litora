@@ -49,10 +49,10 @@ def discarded(ctx: Context, data: Json, answers: Answers) -> None:
     for seat in turn_order(ctx.state):
         if seat in answers:
             for card in answers[seat]["card_ids"]:
-                _discard(ctx, seat, card)
+                discard(ctx, seat, card)
 
 
-def _discard(ctx: Context, seat: int, card: str) -> None:
+def discard(ctx: Context, seat: int, card: str) -> None:
     ctx.emit(ProgressCardDiscarded(seat, track_of(card), card, ctx.state.cards[card]))
 
 
@@ -80,7 +80,7 @@ def discard_problem(state: GameState, seat: int, card: Any) -> Problem | None:
 
 def discard_progress_card(ctx: Context, seat: int, command: Any) -> None:
     require(discard_problem(ctx.state, seat, command.card_id))
-    _discard(ctx, seat, command.card_id)
+    discard(ctx, seat, command.card_id)
 
 
 def _right_phase(state: GameState, kind: str) -> bool:

@@ -1,55 +1,97 @@
-"""The live connection. In the waiting room, the server sends every change at once."""
+"""The live connection: the waiting room before the start, and the game after it."""
 
 import asyncio
 from contextlib import suppress
+from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from starlette.websockets import WebSocketDisconnected
 
 from hexgame.api.deps import COOKIE, Services, same_site, services_of
 from hexgame.api.games import game_out
-from hexgame.api.messages import ClosedMessage, LobbyMessage, PingMessage
+from hexgame.api.messages import (
+    CLIENT_MESSAGE,
+    ClosedMessage,
+    CommandMessage,
+    CommandResultMessage,
+    GameOut,
+    LivePlayer,
+    LobbyMessage,
+    PingMessage,
+    PresenceMessage,
+    ResyncMessage,
+    TimerMessage,
+    TradeTableMessage,
+    UpdateMessage,
+    WelcomeMessage,
+    error_body,
+    parse_command,
+)
 from hexgame.db.tables import User
+from hexgame.engine.view import MapShape, SeenEvent, View
 from hexgame.services import lobby
 from hexgame.services.accounts import user_of
 from hexgame.services.errors import ServiceError
+from hexgame.services.live import Connection, LiveGame, Outcome, PlayerInfo, TimerKind
 from hexgame.services.rooms import Guest
 
 REFUSED = 4403  # do not try again. The reason is an error code
 CONNECT_AGAIN = 4000
 PING_EVERY = 20  # seconds
+LONGEST_MESSAGE = 16 * 1024  # bytes
+NOT_UNDERSTOOD = '{"type":"command_result","id":null,"ok":false,"error":null}'
 
 router = APIRouter()
 
 
+@dataclass(frozen=True, slots=True)
+class Close:
+    code: int
+    reason: str = ""
+
+
 class Page:
-    """One open page. A page that has just closed is normal: sending to it does nothing."""
+    """One open page. Messages wait in a line, so that a slow connection never holds up anybody else."""
 
     def __init__(self, socket: WebSocket) -> None:
         self._socket = socket
+        self._line: asyncio.Queue[str | Close] = asyncio.Queue()
 
-    async def send(self, message: BaseModel) -> None:
-        with suppress(WebSocketDisconnect, WebSocketDisconnected):
-            await self._socket.send_text(message.model_dump_json())
+    def send(self, message: BaseModel) -> None:
+        self._line.put_nowait(message.model_dump_json())
 
-    async def close(self, code: int, reason: str = "") -> None:
+    def close(self, code: int, reason: str = "") -> None:
+        """After everything that was sent before."""
+        self._line.put_nowait(Close(code, reason))
+
+    async def write(self) -> None:
+        """A page that has just closed is normal: then there is nobody to write to."""
         with suppress(WebSocketDisconnect, WebSocketDisconnected):
-            await self._socket.close(code, reason)
+            while True:
+                item = await self._line.get()
+                if isinstance(item, Close):
+                    await self._socket.close(item.code, item.reason)
+                    return
+                await self._socket.send_text(item)
 
     async def ping(self) -> None:
         while True:
             await asyncio.sleep(PING_EVERY)
-            await self.send(PingMessage())
+            self.send(PingMessage())
 
-    async def wait_until_closed(self) -> None:
-        """Whatever a page sends in the waiting room is ignored."""
-        while (await self._socket.receive())["type"] != "websocket.disconnect":
-            pass
+    async def read(self) -> str | None:
+        """The next message. None when the page is closed, and an empty text if it was not text."""
+        message = await self._socket.receive()
+        return None if message["type"] == "websocket.disconnect" else message.get("text") or ""
+
+    def not_understood(self) -> None:
+        self._line.put_nowait(NOT_UNDERSTOOD)
 
 
-async def _admit(socket: WebSocket, services: Services, game: str) -> tuple[User, UUID]:
+async def _admit(socket: WebSocket, services: Services, name: str) -> tuple[User, GameOut]:
     if not same_site(socket):
         raise ServiceError("FORBIDDEN")
     token = socket.cookies.get(COOKIE)
@@ -58,11 +100,11 @@ async def _admit(socket: WebSocket, services: Services, game: str) -> tuple[User
         if user is None:
             raise ServiceError("NOT_AUTHENTICATED")
         try:
-            game_id = UUID(game)
+            game_id = UUID(name)
         except ValueError:
             raise ServiceError("NOT_FOUND") from None
-        await lobby.load_mine(db, user, game_id)
-    return user, game_id
+        game, seats = await lobby.load_mine(db, user, game_id)
+        return user, game_out(game, seats, user, services.online(game_id) | {user.id})
 
 
 @router.websocket("/ws/games/{game}")
@@ -71,15 +113,24 @@ async def live(socket: WebSocket, game: str) -> None:
     await socket.accept()
     page, services = Page(socket), services_of(socket)
     try:
-        user, game_id = await _admit(socket, services, game)
+        user, found = await _admit(socket, services, game)
+        running = None if found.status == "lobby" else await services.games.get(found.id)
     except ServiceError as problem:
-        await page.close(REFUSED, problem.code)
+        with suppress(WebSocketDisconnect, WebSocketDisconnected):
+            await socket.close(REFUSED, problem.code)
         return
-    ping = asyncio.create_task(page.ping())
+    tasks = [asyncio.create_task(page.write()), asyncio.create_task(page.ping())]
     try:
-        await _waiting_room(page, services, user, game_id)
+        if running is None:
+            await _waiting_room(page, services, user, found.id)
+        else:
+            await _play(page, running, user, found)
     finally:
-        ping.cancel()
+        for task in tasks:
+            task.cancel()
+
+
+# --- The waiting room ---
 
 
 async def _waiting_room(page: Page, services: Services, user: User, game_id: UUID) -> None:
@@ -92,18 +143,92 @@ async def _waiting_room(page: Page, services: Services, user: User, game_id: UUI
                 async with services.db.transaction() as db:
                     game, seats = await lobby.load_mine(db, user, game_id)
             except ServiceError as problem:  # the lobby is gone, or this person has left
-                await page.send(ClosedMessage())
-                await page.close(REFUSED, problem.code)
+                page.send(ClosedMessage())
+                page.close(REFUSED, problem.code)
                 return
-            await page.send(LobbyMessage(lobby=game_out(game, seats, user, services.rooms.online(game_id))))
+            page.send(LobbyMessage(lobby=game_out(game, seats, user, services.online(game_id))))
             if game.status != "lobby":
-                await page.close(CONNECT_AGAIN)
+                page.close(CONNECT_AGAIN)
 
     guest = Guest(user.id, changed)
     services.rooms.add(game_id, guest)
     try:
         await services.rooms.tell(game_id)
-        await page.wait_until_closed()
+        while await page.read() is not None:
+            pass  # whatever a page sends in the waiting room is ignored
     finally:
         services.rooms.remove(game_id, guest)
         await services.rooms.tell(game_id)
+
+
+# --- The game ---
+
+
+def _players(players: list[PlayerInfo]) -> list[LivePlayer]:
+    return [
+        LivePlayer.model_validate(
+            {
+                "seat": player.seat,
+                "name": player.name,
+                "color_key": player.color,
+                "controller": player.controller,
+                "online": player.online,
+                "can_return": player.can_return,
+            }
+        )
+        for player in players
+    ]
+
+
+class GamePage:
+    """Turns what happens in the game into messages for one page."""
+
+    def __init__(self, page: Page, game: GameOut) -> None:
+        self._page, self._game = page, game
+
+    def welcome(self, seat: int, seq: int, view: View, shape: MapShape, players: list[PlayerInfo]) -> None:
+        self._page.send(
+            WelcomeMessage(seat=seat, seq=seq, view=view, shape=shape, players=_players(players), game=self._game)
+        )
+
+    def update(self, from_seq: int, to_seq: int, events: list[SeenEvent], view: View) -> None:
+        self._page.send(UpdateMessage(from_seq=from_seq, to_seq=to_seq, events=events, view=view))
+
+    def presence(self, players: list[PlayerInfo]) -> None:
+        self._page.send(PresenceMessage(players=_players(players)))
+
+    def timer(self, kind: TimerKind, deadline: datetime | None) -> None:
+        self._page.send(TimerMessage(kind=kind, deadline=deadline))
+
+
+async def _play(page: Page, game: LiveGame, user: User, found: GameOut) -> None:
+    connection = await game.connect(user.id, GamePage(page, found))
+    try:
+        while (text := await page.read()) is not None:
+            await _handle(page, game, connection, text)
+    finally:
+        game.disconnect(connection)
+
+
+async def _handle(page: Page, game: LiveGame, connection: Connection, text: str) -> None:
+    # The database cannot save the letter \u0000, and no real page sends it.
+    if len(text.encode(errors="replace")) > LONGEST_MESSAGE or "\\u0000" in text:
+        page.not_understood()
+        return
+    try:
+        message = CLIENT_MESSAGE.validate_json(text)
+    except ValidationError:
+        page.not_understood()
+        return
+    if isinstance(message, CommandMessage):
+        command = parse_command(message.command)
+        if command is None:
+            outcome = Outcome(False, "INVALID_PARAMS")
+        else:
+            outcome = await game.command(connection, message.id, command)
+        error = None if outcome.ok else error_body(outcome.code, outcome.details)
+        page.send(CommandResultMessage(id=message.id, ok=outcome.ok, error=error))  # after the update
+    elif isinstance(message, ResyncMessage):
+        await game.resync(connection, message.after_seq)
+    elif isinstance(message, TradeTableMessage):
+        game.set_table(connection, message.open)

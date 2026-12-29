@@ -7,6 +7,8 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     log_level: str = "INFO"
     test_tools: bool = False
+    bot_min_think_ms: int = 700
+    bot_max_think_ms: int = 1800
     postgres_host: str = "localhost"
     postgres_port: int = 5433
     postgres_db: str = "hexgame"

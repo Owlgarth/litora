@@ -9,6 +9,7 @@ from typing import TypeAliasType, cast
 
 from hexgame.engine.events import EVENTS, Event
 from hexgame.engine.state import GameState, Topology
+from hexgame.engine.topology import with_harbors
 from hexgame.engine.words import Json
 
 
@@ -103,10 +104,12 @@ def to_canonical_json(state: GameState) -> bytes:
 
 
 def state_from_json(data: bytes, topo: Topology) -> GameState:
-    """Restore a state and attach the topology supplied by its map."""
+    """Restore a state and attach the topology supplied by its map, with the harbors of this game."""
     plain = cast(Json, json.loads(data))
     plain["topo"] = topo
-    return cast(GameState, from_plain(GameState, plain))
+    state = cast(GameState, from_plain(GameState, plain))
+    state.topo = with_harbors(topo, state.board.harbors)
+    return state
 
 
 def state_hash(state: GameState) -> str:

@@ -1,11 +1,10 @@
 """Handlers for the events that start a game and its turns."""
 
-from dataclasses import replace
 from typing import Any
 
 from hexgame.engine.apply.tools import move, take_piece
 from hexgame.engine.state import Building, Dice, GameState, Harbor, RoutePiece, TurnState
-from hexgame.engine.words import HarborType
+from hexgame.engine.topology import with_harbors
 
 
 def game_created(state: GameState, event: Any) -> None:
@@ -21,14 +20,7 @@ def board_generated(state: GameState, event: Any) -> None:
     state.board.harbors = [
         Harbor(edge=state.topo.edge_index[entry["edge"]], type=entry["type"]) for entry in event.harbors
     ]
-    # BRD-06: the game's topology knows the harbor type at every Crossing.
-    # Both ends of a harbor's Path give access to it, so both carry its type.
-    vertex_harbor: list[HarborType | None] = [None] * len(state.topo.vertex_ids)
-    for harbor in state.board.harbors:
-        for vertex in state.topo.edge_vertices[harbor.edge]:
-            if vertex_harbor[vertex] is None:  # a Crossing of two harbors keeps the first
-                vertex_harbor[vertex] = harbor.type
-    state.topo = replace(state.topo, vertex_harbor=tuple(vertex_harbor))
+    state.topo = with_harbors(state.topo, state.board.harbors)
     deserts = [hex for hex, terrain in enumerate(state.board.hex_terrain) if terrain == "desert"]
 
     def position(hex: int) -> tuple[int, int]:
@@ -113,6 +105,16 @@ def game_won(state: GameState, event: Any) -> None:
     state.turn.phase = "GAME_OVER"
 
 
+def seat_resigned(state: GameState, event: Any) -> None:
+    """SeatResigned: this player never comes back (TRN-12)."""
+    state.players[event.seat].resigned = True
+
+
+def seat_controller_changed(state: GameState, event: Any) -> None:
+    """SeatControllerChanged: a bot or a human plays this seat from now on (TRN-12)."""
+    state.players[event.seat].controller = event.controller
+
+
 APPLY = {
     "GameCreated": game_created,
     "BoardGenerated": board_generated,
@@ -127,4 +129,6 @@ APPLY = {
     "BarbarianAdvanced": barbarian_advanced,
     "TurnEnded": turn_ended,
     "GameWon": game_won,
+    "SeatResigned": seat_resigned,
+    "SeatControllerChanged": seat_controller_changed,
 }

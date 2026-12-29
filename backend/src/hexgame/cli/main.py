@@ -1,5 +1,7 @@
 import argparse
+import asyncio
 import json
+from uuid import UUID
 
 from hexgame.engine.version import ENGINE_VERSION
 
@@ -11,6 +13,11 @@ def main() -> int:
     commands.add_parser("openapi")
     migrate = commands.add_parser("migrate", help="create or change the tables of the database")
     migrate.add_argument("--check", action="store_true", help="only compare the tables with the code")
+    check_game = commands.add_parser("check-game", help="play a saved game again and compare every position")
+    check_game.add_argument("game", type=UUID)
+    show_game = commands.add_parser("show-game", help="list the moves of a saved game")
+    show_game.add_argument("game", type=UUID)
+    show_game.add_argument("--step", type=int, help="show the whole position after this move")
     args = parser.parse_args()
     if args.command == "version":
         print(f"engine {ENGINE_VERSION}")
@@ -29,4 +36,12 @@ def main() -> int:
             check(url)
         else:
             run_migrations(url)
+    if args.command == "check-game":
+        from hexgame.cli.games import check_game as check_saved
+
+        return asyncio.run(check_saved(args.game))
+    if args.command == "show-game":
+        from hexgame.cli.games import show_game as show_saved
+
+        return asyncio.run(show_saved(args.game, args.step))
     return 0

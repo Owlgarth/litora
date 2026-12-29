@@ -1,4 +1,6 @@
+import asyncio
 import json
+import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
@@ -13,14 +15,22 @@ from hexgame.api.messages import ErrorOut, LiveTypes, error_body
 from hexgame.api.schemas import Features
 from hexgame.db.database import Database
 from hexgame.services.errors import ServiceError
+from hexgame.services.live import LiveGames
 from hexgame.settings import get_settings
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    services = app.state.services = Services(Database(get_settings().database_url))
+    settings = get_settings()
+    logging.basicConfig(level=settings.log_level, format="%(levelname)s:  %(name)s: %(message)s")
+    db = Database(settings.database_url)
+    games = LiveGames(db, (settings.bot_min_think_ms, settings.bot_max_think_ms))
+    app.state.services = Services(db, games)
+    cleaner = asyncio.create_task(games.forget_unused())
     yield
-    await services.db.close()
+    cleaner.cancel()
+    await games.close()
+    await db.close()
 
 
 def error_answer(problem: ServiceError) -> JSONResponse:

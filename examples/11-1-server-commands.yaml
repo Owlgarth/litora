@@ -1,0 +1,79 @@
+# What only the server may ask for: time limits, leaving and ending a game. The words are explained in README.md.
+
+- id: TRN-11 a
+  says: The time of the active player is over. The turn ends as if they had ended it.
+  given: {hands: {0: {brick: 1}}}
+  do: [{propose_trade: {give: {brick: 1}, receive: {ore: 1}}}, {force_end_turn: {}}]
+  then: {active: 1, phase: TURN_START, offers: [], events: [TradeCancelled, TurnEnded, TurnStarted]}
+
+- id: TRN-11 b
+  says: With 5 progress cards, the least valuable one is discarded first.
+  also: [DIC-07]
+  given: {progress: {0: [free_roads, swap_numbers, place_merchant, set_dice, robber_tax]}}
+  do: [{force_end_turn: {}}]
+  then: {progress: {0: [free_roads, place_merchant, set_dice, robber_tax]}, active: 1, events: [ProgressCardDiscarded, TurnEnded]}
+
+- id: TRN-11 c
+  says: Not while a decision is open. The server answers that one first.
+  given: {turn: {phase: TURN_START}, robber: "h:0:0"}
+  do: [{roll: [3, 4, science]}, {force_end_turn: {}}]
+  then: {refused: TRN-11, asks: [{seat: 0, kind: choose_robber_or_pirate}]}
+
+- id: TRN-11 d
+  says: Not before the roll either. The server rolls first.
+  given: {turn: {phase: TURN_START}}
+  do: [{force_end_turn: {}}]
+  then: {refused: TRN-11}
+
+- id: TRN-11 e
+  says: Not while a player has to answer in the Action phase either.
+  given: {hands: {0: {brick: 1}, 1: {coin: 1, paper: 1}}, progress: {0: [commodity_exchange]}}
+  do: [{play: {card: commodity_exchange}}, {commodity_exchange_offer: {target: 1, resource: brick}}, {force_end_turn: {}}]
+  then: {refused: TRN-11, asks: [{seat: 1, kind: give_commodity}]}
+
+- id: TRN-11 f
+  says: With 4 cards, nothing is discarded.
+  given: {progress: {0: [free_roads, swap_numbers, place_merchant, set_dice]}}
+  do: [{force_end_turn: {}}]
+  then: {progress: {0: [free_roads, swap_numbers, place_merchant, set_dice]}, active: 1}
+
+- id: TRN-12 a
+  says: A player leaves for good. A bot plays the seat. All pieces and cards stay.
+  given: {settlements: {1: ["c:0:0:N"]}, hands: {1: {ore: 2}}}
+  do: [{resign_seat: {seat: 1}}]
+  then: {controllers: {0: human, 1: bot}, at: {"c:0:0:N": settlement 1}, events: [SeatResigned, SeatControllerChanged]}
+
+- id: TRN-12 b
+  says: Nobody comes back after leaving for good.
+  given: {}
+  do: [{resign_seat: {seat: 1}}, {set_controller: {seat: 1, controller: human, reason: returned}}]
+  then: {refused: TRN-12, controllers: {1: bot}}
+
+- id: TRN-12 c
+  says: A player who was only offline gets the seat back.
+  given: {}
+  do:
+    - set_controller: {seat: 2, controller: bot, reason: offline}
+    - set_controller: {seat: 2, controller: human, reason: returned}
+  then: {controllers: {2: human}, events: [SeatControllerChanged, SeatControllerChanged]}
+
+- id: TRN-12 d
+  says: Leaving twice is not possible, and changing to the same player neither.
+  given: {}
+  do: [{resign_seat: {seat: 1}}, {resign_seat: {seat: 1}}]
+  then: {refused: TRN-12, controllers: {1: bot}}
+
+- id: TRN-12 e
+  says: The seat already belongs to a human.
+  given: {}
+  do: [{set_controller: {seat: 1, controller: human, reason: returned}}]
+  then: {refused: TRN-12}
+
+- id: VP-13 a
+  says: The host ends the game. Nobody wins, but the points are kept.
+  given: {settlements: {0: ["c:0:0:N"]}, cities: {1: ["c:0:2:N"]}}
+  do: [{end_game: {reason: ended_by_host}}]
+  then:
+    phase: GAME_OVER
+    winner: null
+    sees: {2: {GameWon: {winner: null, reason: ended_by_host, points: {0: 1, 1: 2, 2: 0, 3: 0}}}}

@@ -1,4 +1,4 @@
-"""Games before their start: maps, waiting rooms and seats."""
+"""Maps, waiting rooms and seats, and what people can do with a running game apart from playing."""
 
 from functools import lru_cache
 from typing import Annotated
@@ -7,11 +7,21 @@ from uuid import UUID
 from fastapi import APIRouter, Path
 
 from hexgame.api.deps import Db, Me, Services, Shared
-from hexgame.api.messages import GameChange, GameOut, JoinGame, MySeatChange, ScenarioOut, SeatChange
+from hexgame.api.messages import (
+    GameChange,
+    GameOut,
+    GiveToBot,
+    JoinGame,
+    MySeatChange,
+    ReportIn,
+    ScenarioOut,
+    SeatChange,
+)
 from hexgame.db.tables import Game, GameSeat, User
 from hexgame.engine.projection import map_shape
 from hexgame.engine.scenario import hex_id
-from hexgame.services import lobby
+from hexgame.services import lobby, start
+from hexgame.services.live import LiveGame
 
 router = APIRouter(tags=["games"])
 
@@ -81,13 +91,13 @@ async def _changed(db: Db, services: Services, user: User, found: tuple[Game, li
     game, seats = found
     await db.commit()
     await services.rooms.tell(game.id)
-    return game_out(game, seats, user, services.rooms.online(game.id))
+    return game_out(game, seats, user, services.online(game.id))
 
 
 @router.get("/games")
 async def my_games(user: Me, db: Db, services: Shared) -> list[GameOut]:
     found = await lobby.my_games(db, user)
-    return [game_out(game, seats, user, services.rooms.online(game.id)) for game, seats in found]
+    return [game_out(game, seats, user, services.online(game.id)) for game, seats in found]
 
 
 @router.post("/games", status_code=201)
@@ -97,7 +107,7 @@ async def create(user: Me, db: Db) -> GameOut:
 
 @router.get("/games/{game_id}")
 async def one_game(game_id: UUID, user: Me, db: Db, services: Shared) -> GameOut:
-    return game_out(*await lobby.load_mine(db, user, game_id), user, services.rooms.online(game_id))
+    return game_out(*await lobby.load_mine(db, user, game_id), user, services.online(game_id))
 
 
 @router.post("/games/code/{code}/join")
@@ -131,8 +141,44 @@ async def set_seat(game_id: UUID, number: SeatNumber, body: SeatChange, user: Me
     return await _changed(db, services, user, await lobby.set_seat(db, user, game_id, number, difficulty))
 
 
+@router.post("/games/{game_id}/start")
+async def start_game(game_id: UUID, user: Me, db: Db, services: Shared) -> GameOut:
+    return await _changed(db, services, user, await start.start(db, user, game_id))
+
+
 @router.post("/games/{game_id}/leave", status_code=204)
 async def leave(game_id: UUID, user: Me, db: Db, services: Shared) -> None:
-    await lobby.leave(db, user, game_id)
+    """In the waiting room, the seat is open again. In a running game, this is for good."""
+    game, _ = await lobby.load_mine(db, user, game_id)
+    if game.status == "lobby":
+        await lobby.leave(db, user, game_id)
+        await db.commit()
+        await services.rooms.tell(game_id)
+    else:
+        await (await _running(db, services, game_id)).leave(user.id)
+
+
+async def _running(db: Db, services: Services, game_id: UUID) -> LiveGame:
+    """The game saves its own changes, so this request has to finish its transaction first."""
     await db.commit()
-    await services.rooms.tell(game_id)
+    return await services.games.get(game_id)
+
+
+@router.post("/games/{game_id}/seats/{number}/bot", status_code=204)
+async def give_to_bot(game_id: UUID, number: SeatNumber, body: GiveToBot, user: Me, db: Db, services: Shared) -> None:
+    await (await _running(db, services, game_id)).give_to_bot(user.id, number)
+
+
+@router.post("/games/{game_id}/seats/me/return", status_code=204)
+async def take_back(game_id: UUID, user: Me, db: Db, services: Shared) -> None:
+    await (await _running(db, services, game_id)).take_back(user.id)
+
+
+@router.post("/games/{game_id}/end", status_code=204)
+async def end_game(game_id: UUID, user: Me, db: Db, services: Shared) -> None:
+    await (await _running(db, services, game_id)).end(user.id)
+
+
+@router.post("/games/{game_id}/reports", status_code=204)
+async def report(game_id: UUID, body: ReportIn, user: Me, db: Db, services: Shared) -> None:
+    (await _running(db, services, game_id)).report(user.id, body.text)

@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Annotated, cast
 from urllib.parse import urlsplit
+from uuid import UUID
 
 from fastapi import Depends
 from fastapi.requests import HTTPConnection
@@ -13,6 +14,7 @@ from hexgame.db.database import Database
 from hexgame.db.tables import User
 from hexgame.services.accounts import WrongCodes, user_of
 from hexgame.services.errors import ServiceError
+from hexgame.services.live import LiveGames
 from hexgame.services.rooms import Rooms
 
 COOKIE = "litora_session"
@@ -23,8 +25,13 @@ class Services:
     """Lives as long as the server."""
 
     db: Database
+    games: LiveGames
     wrong_codes: WrongCodes = field(default_factory=WrongCodes)
     rooms: Rooms = field(default_factory=Rooms)
+
+    def online(self, game_id: UUID) -> set[UUID]:
+        """Everybody who has the waiting room or the game open."""
+        return self.rooms.online(game_id) | self.games.online(game_id)
 
 
 def services_of(connection: HTTPConnection) -> Services:
