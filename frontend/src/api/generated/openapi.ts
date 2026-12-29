@@ -74,6 +74,23 @@ export interface paths {
         patch: operations["change_options_api_v1_games__game_id__patch"];
         trace?: never;
     };
+    "/api/v1/games/{game_id}/dice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dice */
+        get: operations["dice_api_v1_games__game_id__dice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/games/{game_id}/end": {
         parameters: {
             query?: never;
@@ -506,6 +523,13 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+        };
+        /** DiceOut */
+        DiceOut: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
         };
         /** DiceView */
         DiceView: {
@@ -1391,6 +1415,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    dice_api_v1_games__game_id__dice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiceOut"];
                 };
             };
             /** @description Client Error */

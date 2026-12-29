@@ -8,6 +8,7 @@ from fastapi import APIRouter, Path
 
 from hexgame.api.deps import Db, Me, Services, Shared
 from hexgame.api.messages import (
+    DiceOut,
     GameChange,
     GameOut,
     GiveToBot,
@@ -20,7 +21,7 @@ from hexgame.api.messages import (
 from hexgame.db.tables import Game, GameSeat, User
 from hexgame.engine.projection import map_shape
 from hexgame.engine.scenario import hex_id
-from hexgame.services import lobby, start
+from hexgame.services import lobby, start, store
 from hexgame.services.live import LiveGame
 
 router = APIRouter(tags=["games"])
@@ -177,6 +178,12 @@ async def take_back(game_id: UUID, user: Me, db: Db, services: Shared) -> None:
 @router.post("/games/{game_id}/end", status_code=204)
 async def end_game(game_id: UUID, user: Me, db: Db, services: Shared) -> None:
     await (await _running(db, services, game_id)).end(user.id)
+
+
+@router.get("/games/{game_id}/dice")
+async def dice(game_id: UUID, user: Me, db: Db) -> DiceOut:
+    await lobby.load_mine(db, user, game_id)
+    return DiceOut(counts=await store.dice_counts(db, game_id))
 
 
 @router.post("/games/{game_id}/reports", status_code=204)

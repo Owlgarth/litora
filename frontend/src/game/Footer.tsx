@@ -15,7 +15,10 @@ export function Footer({ view, busy }: { view: View; busy: boolean }) {
   const { hand } = view.me
   const { can_roll: canRoll, can_end_turn: canEnd } = view.legal
   const blocker = view.legal.end_turn_blockers[0]
-  const command = view.meta.phase === 'TURN_START' && view.meta.active === view.me.seat ? 'roll_dice' : 'end_turn'
+  const { phase, active } = view.meta
+  // Before the first turn and in the turns of others there is nothing to end. The space stays, so that nothing moves.
+  const mine = active === view.me.seat && !['SETUP_R1', 'SETUP_R2', 'GAME_OVER'].includes(phase)
+  const command = phase === 'TURN_START' ? 'roll_dice' : 'end_turn'
   return (
     <footer>
       <ul className="hand" aria-label={t('game.your_cards')}>
@@ -38,24 +41,28 @@ export function Footer({ view, busy }: { view: View; busy: boolean }) {
           </button>
         ))}
       </nav>
-      <button
-        className={`main end${canRoll && !busy ? ' call' : ''}`}
-        data-action={command}
-        title={blocker && t(`blocker.${blocker}`)}
-        disabled={busy || sending !== null || !(canRoll || canEnd)}
-        onClick={() => {
-          openDrawer(null) // first, because bots wait as long as a trade table is open
-          send({ kind: command })
-        }}
-      >
-        {command === 'roll_dice' && (
-          <span className="pair" aria-hidden>
-            <Die n={5} omen size={30} />
-            <Die n={3} size={30} />
-          </span>
-        )}
-        {t(command === 'roll_dice' ? 'game.roll' : 'game.end_turn')}
-      </button>
+      {mine ? (
+        <button
+          className={`main end${canRoll && !busy ? ' call' : ''}`}
+          data-action={command}
+          title={blocker && t(`blocker.${blocker}`)}
+          disabled={busy || sending !== null || !(canRoll || canEnd)}
+          onClick={() => {
+            openDrawer(null) // first, because bots wait as long as a trade table is open
+            send({ kind: command })
+          }}
+        >
+          {command === 'roll_dice' && (
+            <span className="pair" aria-hidden>
+              <Die n={5} omen size={30} />
+              <Die n={3} size={30} />
+            </span>
+          )}
+          {t(command === 'roll_dice' ? 'game.roll' : 'game.end_turn')}
+        </button>
+      ) : (
+        <span className="end" />
+      )}
     </footer>
   )
 }

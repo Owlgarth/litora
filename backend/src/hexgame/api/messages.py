@@ -83,6 +83,10 @@ class GiveToBot(Strict):
     difficulty: BotLevel = "easy"
 
 
+class DiceOut(BaseModel):
+    counts: dict[int, int]  # how often each sum came up; sums that never came are left out
+
+
 class ReportIn(Strict):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 

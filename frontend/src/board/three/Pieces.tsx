@@ -95,6 +95,9 @@ const PieceMesh = memo(function PieceMesh({ map, piece, colors, look }: PiecePro
         />
       )}
       {laidDown && <mesh geometry={dashGeometry('dash')} material={painted} />}
+      {canAct && look !== 'dim' && (
+        <mesh geometry={readyGeometry('dot')} material={readyMaterial} position={[0.2, 0.5, 0.08]} />
+      )}
     </Mover>
   )
 })

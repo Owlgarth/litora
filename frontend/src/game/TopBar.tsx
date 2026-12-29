@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
-import { Die, EventIcon } from '../art/icons'
+import { Bars, Die, EventIcon } from '../art/icons'
 import { useGame } from '../store/game'
 import { Clock, watchedSeat } from './Clock'
 import { nameOf } from './parts'
@@ -12,13 +12,15 @@ const NEAR = 1 // step before the coast
 type Props = {
   view: View
   onMenu: () => void
-  logOpen: boolean
+  /** What is open at the right side of the map. */
+  side: Side | null
   /** How many lines are new since the log was closed. */
   news: number
-  onLog: () => void
+  onSide: (side: Side) => void
 }
+export type Side = 'log' | 'dice'
 
-export function TopBar({ view, onMenu, logOpen, news, onLog }: Props) {
+export function TopBar({ view, onMenu, side, news, onSide }: Props) {
   const { t } = useTranslation()
   const { online, problem, game } = useGame()
   const { meta, legal, barbarians } = view
@@ -68,7 +70,17 @@ export function TopBar({ view, onMenu, logOpen, news, onLog }: Props) {
           <b className={defence >= strength ? 'good' : 'bad'}>{defence}</b>
         </small>
       </div>
-      <button data-log aria-pressed={logOpen} onClick={onLog}>
+      <button
+        className="round"
+        data-stats
+        aria-pressed={side === 'dice'}
+        aria-label={t('stats.open')}
+        title={t('stats.open')}
+        onClick={() => onSide('dice')}
+      >
+        <Bars />
+      </button>
+      <button data-log aria-pressed={side === 'log'} onClick={() => onSide('log')}>
         {t('log.title')}
         {news > 0 && <sup>{news}</sup>}
       </button>

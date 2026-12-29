@@ -32,6 +32,7 @@ const begin = (mode: Mode) => {
 export function BuildView({ view }: { view: View }) {
   const { t } = useTranslation()
   const ships = Object.keys(view.legal.move_ship ?? {})
+  const owned = view.board.routes.some((route) => route.kind === 'ship' && route.owner === view.me.seat)
   return (
     <div className="tiles">
       {TILES.map(({ what, art }) => {
@@ -52,15 +53,16 @@ export function BuildView({ view }: { view: View }) {
           </button>
         )
       })}
-      {ships.length > 0 && (
+      {owned && (
         <button
           className="tile"
           data-action="move_ship"
-          aria-disabled="false"
-          onClick={() => begin({ kind: 'move_ship' })}
+          aria-disabled={!ships.length}
+          onClick={() => ships.length && begin({ kind: 'move_ship' })}
         >
           <Art name="ship" />
           <b>{t('build.move_ship')}</b>
+          <small className={ships.length ? '' : 'why'}>{t(ships.length ? 'build.free' : 'build.why_no_ship')}</small>
         </button>
       )}
     </div>

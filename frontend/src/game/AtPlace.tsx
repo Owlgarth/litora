@@ -44,6 +44,7 @@ type Props = { view: View; offers: Offer[]; onHint: (ghost: Ghost['kind'] | null
 export function BuildHere({ view, offers, onHint }: Props) {
   const { t } = useTranslation()
   const sending = useGame((state) => state.sending)
+  const supply: Record<string, number> = view.players[view.me.seat]?.supply ?? {}
   return (
     <section className="ask here" aria-label={t('tab.build')} data-build-here>
       {offers.map(({ what, text, ghost, affordable, command }) => (
@@ -59,7 +60,11 @@ export function BuildHere({ view, offers, onHint }: Props) {
         >
           <b>{t(text)}</b>
           <Price cost={PRICES[what]} hand={view.me.hand} />
-          {!affordable && <small className="why">{t('build.why_cards')}</small>}
+          {affordable ? (
+            <small>{t('build.left', { count: supply[what === 'recruit' ? 'knight_1' : what] ?? 0 })}</small>
+          ) : (
+            <small className="why">{t('build.why_cards')}</small>
+          )}
         </button>
       ))}
       <button className="round" aria-label={t('ask.cancel')} onClick={() => setMode(IDLE)}>

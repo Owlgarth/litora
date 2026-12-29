@@ -97,8 +97,8 @@ export function Marks({ map, hexes, pieces, targets = [], ghost, chosen, fresh =
     },
   })
   /** Where a mark lies. The numbers stay in the page, so that a board can lay it again when its camera moves. */
-  const ground = (id: string, asPath = map.edges.has(id)) => {
-    const { x, y, angle } = asPath ? pose(map, 'road', id) : { ...(placeOf(map, id) ?? { x: 0, y: 0 }), angle: 0 }
+  const ground = (id: string, asPath = map.edges.has(id), kind: PieceKind = 'road') => {
+    const { x, y, angle } = asPath ? pose(map, kind, id) : { ...(placeOf(map, id) ?? { x: 0, y: 0 }), angle: 0 }
     return { transform: lay({ x, y }, angle, id), 'data-lay': `${id} ${x} ${y} ${angle}` }
   }
   const markAt = ghost?.kind === 'mark' ? ghost.at : null
@@ -112,14 +112,14 @@ export function Marks({ map, hexes, pieces, targets = [], ghost, chosen, fresh =
       ))}
       {chosen && !ghost && <circle className="flat-chosen" r=".34" {...ground(chosen, false)} />}
       {spots.map((id) => {
-        const path = map.edges.has(id)
         const used = pieces.some((piece) => piece.at === id)
+        const path = map.edges.has(id) && !used // on a used Path there is a ship
         return (
           <g
             key={id}
             className="flat-spot"
             data-spot={id}
-            {...ground(id)}
+            {...ground(id, map.edges.has(id), used ? 'ship' : 'road')}
             aria-label={label(id)}
             {...press(id, onSpot)}
             tabIndex={-1} // the drawer offers the same to the keyboard

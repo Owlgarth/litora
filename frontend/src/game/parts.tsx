@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LivePlayer } from '../api/types'
 import { CardIcon, type Card } from '../art/icons'
+import { SHAPE } from '../board/pieces'
 
 export const RESOURCES: Card[] = ['brick', 'lumber', 'wool', 'grain', 'ore']
 export const COMMODITIES: Card[] = ['paper', 'cloth', 'coin']
@@ -125,3 +126,12 @@ export function CardPicker({ cards, value, limit = Infinity, onChange }: PickerP
     </div>
   )
 }
+
+/** A road or a ship as it looks on the flat map, in the colour of the player. */
+export const PieceIcon = ({ piece, seat }: { piece: 'road' | 'ship'; seat: number }) => (
+  <svg width="22" height="18" viewBox="-.4 -.4 .8 .66" aria-hidden fill={seatColor(seat)} stroke="#38271a">
+    <g strokeWidth=".04" strokeLinejoin="round" transform={piece === 'road' ? 'translate(0 -.07) rotate(-28)' : ''}>
+      {SHAPE[piece]}
+    </g>
+  </svg>
+)

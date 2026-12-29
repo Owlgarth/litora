@@ -63,6 +63,7 @@ export const api = {
   giveToBot: (id: string, seat: number) => request<undefined>('POST', `/games/${id}/seats/${seat}/bot`, {}),
   takeBack: (id: string) => request<undefined>('POST', `/games/${id}/seats/me/return`),
   endGame: (id: string) => request<undefined>('POST', `/games/${id}/end`),
+  dice: (id: string) => request<{ counts: Record<number, number> }>('GET', `/games/${id}/dice`),
   report: (id: string, text: string) => request<undefined>('POST', `/games/${id}/reports`, { text }),
 
   situations: () => request<Situation[]>('GET', '/test/situations'),

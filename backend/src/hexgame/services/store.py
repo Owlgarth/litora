@@ -220,6 +220,13 @@ async def events_after(db: AsyncSession, game_id: UUID, seq: int, limit: int) ->
     return [(row.seq, event_of(row)) for row in rows]
 
 
+async def dice_counts(db: AsyncSession, game_id: UUID) -> dict[int, int]:
+    """How often each sum of the two number dice has come up so far."""
+    both = StoredEvent.payload["marked"].as_integer() + StoredEvent.payload["plain"].as_integer()
+    rolls = select(both, func.count()).where(StoredEvent.game_id == game_id, StoredEvent.type == "DiceRolled")
+    return {number: count for number, count in await db.execute(rolls.group_by(both))}
+
+
 def event_of(row: StoredEvent) -> Event:
     return event_from_plain({"type": row.type, "payload": row.payload})
 

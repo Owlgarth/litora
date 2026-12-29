@@ -3,8 +3,9 @@ import type { PlayerPublic, View } from '../api/types'
 import { EventIcon, Hands, Scroll, Shield } from '../art/icons'
 import { useGame } from '../store/game'
 import { Clock } from './Clock'
-import { nameOf, seatColor, TRACKS } from './parts'
+import { nameOf, PieceIcon, seatColor, TRACKS } from './parts'
 
+const FEW = 2 // so many pieces left are worth a warning
 type Props = { view: View; focus: number | null; onFocus: (seat: number | null) => void }
 
 export function Players({ view, focus, onFocus }: Props) {
@@ -53,6 +54,22 @@ export function Players({ view, focus, onFocus }: Props) {
                     {player.levels[track] ?? 0}
                   </i>
                 ))}
+              </span>
+              <span className="left">
+                {(['road', 'ship'] as const).map((piece) => {
+                  const left = player.supply[piece] ?? 0
+                  return (
+                    <i
+                      key={piece}
+                      className={left > FEW ? 'not-italic' : 'bad not-italic'}
+                      title={t(`player.${piece}s_left`)}
+                      data-left={piece}
+                    >
+                      <PieceIcon piece={piece} seat={seat} />
+                      {left}
+                    </i>
+                  )
+                })}
               </span>
               <Clock seat={seat} view={view} />
             </button>

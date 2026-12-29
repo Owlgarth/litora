@@ -348,6 +348,11 @@
   .levels {
     justify-content: space-between;
   }
+  .left {
+    gap: 12px;
+    padding-top: 3px;
+    border-top: 1px solid #e4d5ba;
+  }
   .players i {
     display: flex;
     align-items: center;
@@ -422,6 +427,48 @@
   .log li {
     padding: 3px 0;
     line-height: 1.35;
+  }
+  [data-stats] {
+    display: grid;
+    place-items: center;
+  }
+  .dice-stats {
+    display: grid;
+    gap: 6px;
+    padding: 10px 12px 12px;
+  }
+  .dice-stats li {
+    display: grid;
+    grid-template-columns: 22px 1fr 24px;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 4px;
+    border-radius: 6px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .dice-stats .last {
+    background: #f5ead3;
+  }
+  .dice-stats .bar {
+    position: relative;
+    height: 16px;
+    border-radius: 4px;
+    background: #efe4d0;
+  }
+  .dice-stats .bar s {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 4px;
+    background: #0b7a6e;
+  }
+  .dice-stats .bar u {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    margin-left: -1px;
+    background: #2b2520;
   }
   .log .turn {
     position: sticky;
@@ -1736,7 +1783,7 @@
   @media (max-aspect-ratio: 1/1) {
     .beside,
     .trade-done.high {
-      top: 122px;
+      top: 148px;
     }
     .clock.large {
       width: 104px;
@@ -1745,7 +1792,7 @@
     .solid,
     .with-log .flat,
     .with-log .solid {
-      padding: 160px 10px 10px;
+      padding: 196px 10px 10px;
     }
     .players {
       right: 10px;
@@ -1799,7 +1846,7 @@
       bottom: 64px;
     }
     .ask {
-      top: 96px;
+      top: 148px;
       max-width: calc(100% - 20px);
     }
     .detail {
@@ -1815,6 +1862,9 @@
       bottom: 64px;
       max-height: 260px;
       width: 280px;
+    }
+    .dice-stats {
+      max-height: none;
     }
   }
   @media (max-width: 1170px) and (min-aspect-ratio: 1/1) {

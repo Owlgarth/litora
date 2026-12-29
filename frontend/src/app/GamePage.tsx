@@ -15,6 +15,7 @@ import { CardsView } from '../game/CardsView'
 import { seatColors } from '../game/colors'
 import { BackToSheet, DecisionSheet, sheetOf, StealWindow } from '../game/Decisions'
 import { Footer } from '../game/Footer'
+import { DiceStats } from '../game/DiceStats'
 import { Log, logged } from '../game/Log'
 import { AwayBar, Menu } from '../game/Menu'
 import { actingAt, IDLE } from '../game/mode'
@@ -23,7 +24,7 @@ import { Players } from '../game/Players'
 import { questionOf } from '../game/question'
 import { offersByPlace } from '../game/quick'
 import { Summary } from '../game/Summary'
-import { TopBar } from '../game/TopBar'
+import { TopBar, type Side } from '../game/TopBar'
 import { OfferTray, TradeTable } from '../game/Trade'
 import { useSettings } from '../settings'
 import { choose, openDrawer, openGame, run, setMode, useGame } from '../store/game'
@@ -32,7 +33,6 @@ import { LobbyRoom } from './LobbyRoom'
 import { Page, Panel } from './Page'
 
 const TAP_SLOP = 8 // px; a longer drag moves the map
-const WIDE = 1280 // px; then the log is open from the start
 
 /** `/game/:id`: the waiting room before the start, and the game after it. The live connection says which. */
 export function GamePage() {
@@ -77,7 +77,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
   const loading = useSolid((solid) => solid.state === 'loading')
   const [focus, setFocus] = useState<number | null>(null)
   const [menu, setMenu] = useState(false)
-  const [logOpen, setLogOpen] = useState(() => window.innerWidth >= WIDE)
+  const [side, setSide] = useState<Side | null>(null)
   const [read, setRead] = useState(view.meta.seq) // the last event before the log was closed
   const [place, setPlace] = useState<string | null>(null) // where something in the log happened
   const [hint, setHint] = useState<Ghost['kind'] | null>(null) // what the mouse points at in the box at a place
@@ -143,15 +143,19 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
       setFocus(seat)
     }
   }
-  // Without a question, a tap on a place asks what to build there.
+  // Without a question, a tap on a place asks what to build there, and a tap on a ship moves it.
   const offers = useMemo(() => offersByPlace(view), [view])
   const calm = !silent && !question && !forced
-  const spots = useMemo(() => (calm ? [...offers.keys()] : []), [calm, offers])
+  const spots = useMemo(
+    () => (calm ? [...offers.keys(), ...Object.keys(legal.move_ship ?? {})] : []),
+    [calm, offers, legal.move_ship],
+  )
   const here = calm && mode.kind === 'place' ? offers.get(mode.at) : undefined
   const openSpot = (at: string) => {
     openDrawer(null)
     setHint(null)
-    setMode({ kind: 'place', at })
+    // One of my ships that can move: the map shows at once where it can go.
+    setMode(legal.move_ship?.[at] ? { kind: 'move_ship', from: at } : { kind: 'place', at })
   }
 
   let ghost: Ghost | null = null
@@ -180,14 +184,14 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
       <TopBar
         view={view}
         onMenu={() => setMenu(!menu)}
-        logOpen={logOpen}
-        news={logOpen ? 0 : logged(log).filter((event) => event.seq > read).length}
-        onLog={() => {
-          setLogOpen(!logOpen)
-          setRead(meta.seq)
+        side={side}
+        news={side === 'log' ? 0 : logged(log).filter((event) => event.seq > read).length}
+        onSide={(wanted) => {
+          setSide(side === wanted ? null : wanted)
+          if (side === 'log' || wanted === 'log') setRead(meta.seq)
         }}
       />
-      <main className={`map${logOpen ? ' with-log' : ''}`}>
+      <main className={`map${side ? ' with-log' : ''}`}>
         <div
           className="board"
           role="presentation"
@@ -218,7 +222,8 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
           />
         </div>
         <Players view={view} focus={focus} onFocus={setFocus} />
-        {logOpen && <Log onShow={setPlace} />}
+        {side === 'log' && <Log onShow={setPlace} />}
+        {side === 'dice' && game && <DiceStats game={game} view={view} />}
         <div className="view">
           {over && closed && <button onClick={() => setClosed(false)}>{t('summary.title')}</button>}
           {canShow3D() && (

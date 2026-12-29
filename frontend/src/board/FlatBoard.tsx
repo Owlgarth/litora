@@ -172,7 +172,12 @@ const ORDER: PieceKind[] = ['road', 'ship', 'settlement', 'city', 'knight']
 export function piecesOf(view: View): Piece[] {
   const { routes, buildings, knights } = view.board
   const all: Piece[] = [
-    ...routes.map((route) => ({ kind: route.kind, at: route.edge, seat: route.owner })),
+    ...routes.map((route) => ({
+      kind: route.kind,
+      at: route.edge,
+      seat: route.owner,
+      canAct: route.owner === view.me.seat && Boolean(view.legal.move_ship?.[route.edge]),
+    })),
     ...buildings.map((b) => ({
       kind: b.kind,
       at: b.vertex,

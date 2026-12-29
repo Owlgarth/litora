@@ -157,7 +157,9 @@
     "wardens": "Strength of active Wardens",
     "of": "{{count}} of {{all}}",
     "of_limit": "{{count}}, safe up to {{limit}}",
-    "pieces_left": "Pieces left:"
+    "pieces_left": "Pieces left:",
+    "roads_left": "Roads left",
+    "ships_left": "Ships left"
   },
   "points": {
     "settlements": "Villages",
@@ -189,7 +191,7 @@
     "build_city_wall": "Choose a City for the Rampart",
     "build_knight": "Choose a place for your Warden",
     "move_ship_from": "Choose the Ship that moves",
-    "move_ship_to": "Choose where it goes",
+    "move_ship_to": "Choose where the Ship goes. It costs nothing",
     "activate": "Choose a Warden to activate",
     "promote": "Choose a Warden to promote",
     "warden_move": "Choose where your Warden goes",
@@ -249,7 +251,9 @@
     "why_roll": "Roll the dice first",
     "why_no_pieces": "No pieces left",
     "why_cards": "Not enough cards",
-    "why_no_place": "No place for it now"
+    "why_no_place": "No place for it now",
+    "why_no_ship": "No Ship can move now",
+    "free": "Free, once in each turn"
   },
   "improve": {
     "done": "Highest level",
@@ -376,6 +380,13 @@
   },
   "log": {
     "title": "Log"
+  },
+  "stats": {
+    "title": "Dice",
+    "open": "How often each number was rolled",
+    "rolls_one": "{{count}} roll so far",
+    "rolls_other": "{{count}} rolls so far",
+    "usual": "The dark line shows how often a number comes on average."
   },
   "menu": {
     "title": "Menu",
