@@ -6,7 +6,7 @@ import { openDrawer, send, useGame, type Tab } from '../store/game'
 import { CARDS, useCardName } from './parts'
 import { waitingOffers } from './Trade'
 
-const TABS: Tab[] = ['build', 'trade', 'info']
+const TABS: Tab[] = ['cards', 'build', 'wardens', 'improve', 'trade', 'info']
 
 export function Footer({ view, busy }: { view: View; busy: boolean }) {
   const { t } = useTranslation()
@@ -14,6 +14,7 @@ export function Footer({ view, busy }: { view: View; busy: boolean }) {
   const sending = useGame((state) => state.sending)
   const { hand } = view.me
   const { can_roll: canRoll, can_end_turn: canEnd } = view.legal
+  const blocker = view.legal.end_turn_blockers[0]
   const command = view.meta.phase === 'TURN_START' && view.meta.active === view.me.seat ? 'roll_dice' : 'end_turn'
   return (
     <footer>
@@ -40,6 +41,7 @@ export function Footer({ view, busy }: { view: View; busy: boolean }) {
       <button
         className={`main end${canRoll && !busy ? ' call' : ''}`}
         data-action={command}
+        title={blocker && t(`blocker.${blocker}`)}
         disabled={busy || sending !== null || !(canRoll || canEnd)}
         onClick={() => {
           openDrawer(null) // first, because bots wait as long as a trade table is open
@@ -55,12 +57,34 @@ export function Footer({ view, busy }: { view: View; busy: boolean }) {
 /** A dot: something can be done in this tab. */
 function Mark({ tab, view }: { tab: Tab; view: View }) {
   const { t } = useTranslation()
-  const { build } = view.legal
   const waiting = tab === 'trade' ? waitingOffers(view) : 0
   if (waiting) return <sup>{waiting}</sup>
-  const places = build ? Object.values(build).filter((entry) => entry.affordable) : []
-  const possible = places.some((entry) => ('edges' in entry ? entry.edges : entry.vertices).length)
-  return tab === 'build' && possible && <sup className="dot" title={t('game.possible')} />
+  return possible(tab, view) && <sup className="dot" title={t('game.possible')} />
+}
+
+type Places = { affordable: boolean } & ({ edges: string[] } | { vertices: string[] })
+const anyPlace = (entries: Places[]) =>
+  entries.some((entry) => entry.affordable && ('edges' in entry ? entry.edges : entry.vertices).length)
+
+/** Whether the server offers something in this tab. */
+function possible(tab: Tab, { legal }: View): boolean {
+  const { build, knights, improve } = legal
+  switch (tab) {
+    case 'cards':
+      return legal.playable_cards.length > 0
+    case 'build':
+      return Boolean(build) && anyPlace(Object.values(build ?? {}))
+    case 'wardens': {
+      if (!knights) return false
+      const { recruit, activate, promote, move, displace, chase_robber, chase_pirate } = knights
+      const acting = [...Object.keys(move), ...Object.keys(displace), ...chase_robber, ...chase_pirate]
+      return acting.length > 0 || anyPlace([recruit, activate, promote])
+    }
+    case 'improve':
+      return Object.values(improve ?? {}).some((entry) => entry.allowed && entry.affordable)
+    default:
+      return false
+  }
 }
 
 /** One card type of my hand. A change stays visible for a moment. */

@@ -4,7 +4,7 @@ A web-based multiplayer game of island building and trading, with a Python backe
 
 ## Status
 
-The project skeleton exists. The game cannot be played yet.
+The first playable version. Whole games work in the browser, against Easy bots or other people.
 
 ## Layout
 

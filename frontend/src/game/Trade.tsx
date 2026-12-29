@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Offer, View } from '../api/types'
-import type { Card } from '../art/icons'
+import { CardIcon, type Card } from '../art/icons'
 import { openDrawer, send, useGame } from '../store/game'
-import { CardList, CardPicker, CARDS, nameOf, seatColor, total, useCardName, type Pile } from './parts'
+import { CardList, CardPicker, CARDS, nameOf, RESOURCES, seatColor, total, useCardName, type Pile } from './parts'
 
 const GOOD_RATE = 3 // everybody has 4:1
 
@@ -161,13 +161,59 @@ function ToBank({ view, give, get, onSent }: Sides) {
 /** My open offers above the bottom bar. */
 export function OfferTray({ view }: { view: View }) {
   const offers = offersOf(view)
-  if (!offers.length) return null
+  const targets = view.legal.exchange_targets ?? []
+  if (!offers.length && !targets.length) return null
   return (
     <div className="offer-tray">
+      {targets.length > 0 && <Exchange view={view} targets={targets} />}
       {offers.map((offer) => (
         <OfferCard key={offer.id} offer={offer} view={view} />
       ))}
     </div>
+  )
+}
+
+/** After a Barter Fleet: 1 resource for 1 commodity, once with each opponent. */
+function Exchange({ view, targets }: { view: View; targets: number[] }) {
+  const { t } = useTranslation()
+  const cardName = useCardName()
+  const { players, sending } = useGame()
+  const { hand, seat } = view.me
+  const mine = RESOURCES.filter((card) => hand[card])
+  const [wanted, setWanted] = useState<Card | null>(null)
+  const resource = wanted && hand[wanted] ? wanted : mine[0]
+  if (!resource) return null
+  return (
+    <article className="offer" data-exchange style={{ borderColor: seatColor(seat) }}>
+      <h3>{t('names:card.commodity_exchange')}</h3>
+      <div className="row" role="group" aria-label={t('trade.give')}>
+        {mine.map((card) => (
+          <button
+            key={card}
+            aria-label={cardName(card)}
+            title={cardName(card)}
+            aria-pressed={resource === card}
+            onClick={() => setWanted(card)}
+          >
+            <CardIcon card={card} />
+          </button>
+        ))}
+      </div>
+      <ul>
+        {targets.map((target) => (
+          <li key={target}>
+            <button
+              className="main"
+              data-action="commodity_exchange_offer"
+              disabled={sending !== null}
+              onClick={() => send({ kind: 'commodity_exchange_offer', target, resource })}
+            >
+              {t('trade.offer_to', { name: nameOf(players, target) })}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </article>
   )
 }
 

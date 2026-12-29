@@ -26,7 +26,7 @@ export function useCardName() {
 export function CardList({ cards, size = 18 }: { cards: Pile; size?: number }) {
   const cardName = useCardName()
   return CARDS.filter((card) => cards[card]).map((card) => (
-    <b key={card} title={cardName(card)}>
+    <b key={card} className="inline-flex items-center" title={cardName(card)}>
       {cards[card]}
       <CardIcon card={card} size={size} />
     </b>

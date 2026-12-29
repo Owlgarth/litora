@@ -5,24 +5,29 @@ import type { View } from '../api/types'
 import { InkFilter } from '../art/Art'
 import { FlatBoard, piecesOf } from '../board/FlatBoard'
 import type { BoardMap } from '../board/geometry'
-import { AskBar, cancel } from '../game/AskBar'
-import { BuildView, InfoView } from '../game/Build'
+import { AskBar, cancel, WardenBar } from '../game/AskBar'
+import { BuildView, ImproveView, InfoView, WardensView } from '../game/Build'
+import { CardsView } from '../game/CardsView'
 import { seatColors } from '../game/colors'
 import { BackToSheet, DecisionSheet, sheetOf } from '../game/Decisions'
 import { Footer } from '../game/Footer'
+import { Log, logged } from '../game/Log'
 import { AwayBar, Menu } from '../game/Menu'
+import { actingAt, IDLE } from '../game/mode'
 import { Moments } from '../game/Moments'
 import { Players } from '../game/Players'
 import { questionOf } from '../game/question'
+import { Summary } from '../game/Summary'
 import { TopBar } from '../game/TopBar'
 import { OfferTray, TradeTable } from '../game/Trade'
 import { useSettings } from '../settings'
-import { choose, openDrawer, openGame, run, useGame } from '../store/game'
+import { choose, openDrawer, openGame, run, setMode, useGame } from '../store/game'
 import '../theme/game.css'
 import { LobbyRoom } from './LobbyRoom'
 import { Page, Panel } from './Page'
 
 const TAP_SLOP = 8 // px; a longer drag moves the map
+const WIDE = 1280 // px; then the log is open from the start
 
 /** `/game/:id`: the waiting room before the start, and the game after it. The live connection says which. */
 export function GamePage() {
@@ -61,10 +66,14 @@ export function GamePage() {
 /** The game screen. */
 function Table({ view, map }: { view: View; map: BoardMap }) {
   const { t } = useTranslation()
-  const { game, online, players, mode, chosen, drawer, sending, moments } = useGame()
+  const { game, online, players, mode, chosen, drawer, sending, moments, log } = useGame()
   const { style, confirm } = useSettings()
   const [focus, setFocus] = useState<number | null>(null)
   const [menu, setMenu] = useState(false)
+  const [logOpen, setLogOpen] = useState(() => window.innerWidth >= WIDE)
+  const [read, setRead] = useState(view.meta.seq) // the last event before the log was closed
+  const [place, setPlace] = useState<string | null>(null) // where something in the log happened
+  const [closed, setClosed] = useState(false) // the result
   const [recenter, setRecenter] = useState(0)
   const [lookedAway, setLookedAway] = useState<string | null>(null) // from the sheet with this decision
   const [pressed, setPressed] = useState({ x: 0, y: 0 })
@@ -72,11 +81,29 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
   const { me, meta, board, legal } = view
   // While a command is on its way, the old question must not be answered again.
   const away = players.some((player) => player.seat === me.seat && player.can_return)
-  const silent = sending !== null || away
+  // First the person sees how the attack ended.
+  const attacked = moments.some((moment) => moment.kind === 'attack')
+  const silent = sending !== null || away || attacked
   const question = useMemo(() => (silent ? null : questionOf(view, map, mode)), [silent, view, map, mode])
-  const sheet = away ? undefined : sheetOf(view)
+  const sheet = away || attacked ? undefined : sheetOf(view)
   const hidden = sheet !== undefined && sheet.id === lookedAway
   const forced = away || legal.decisions.length > 0 || Boolean(question?.forced)
+
+  useEffect(() => {
+    if (!place) return
+    const end = window.setTimeout(() => setPlace(null), 2000)
+    return () => window.clearTimeout(end)
+  }, [place])
+
+  const over = meta.phase === 'GAME_OVER'
+  const myTurn = !over && meta.active === me.seat
+  const waits = !over && !myTurn && legal.decisions.length > 0
+  useEffect(() => {
+    document.title = myTurn ? t('title.your_turn') : waits ? t('title.waits_for_you') : t('app.name')
+    return () => {
+      document.title = t('app.name')
+    }
+  }, [t, myTurn, waits])
 
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
@@ -96,9 +123,21 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
     if (question.choices?.(id).length || (confirm && !('mode' in step))) choose(id)
     else run(step)
   }
+  const select = (seat: number | null, at?: string) => {
+    const warden = board.knights.find((knight) => knight.vertex === at && knight.owner === me.seat)
+    if (warden && !forced) {
+      openDrawer(null)
+      setMode({ kind: 'warden', at: warden.vertex })
+    } else {
+      if (mode.kind === 'warden') setMode(IDLE)
+      setFocus(seat)
+    }
+  }
   const choices = (chosen && question?.choices?.(chosen)) || []
   const ghost =
-    question && chosen ? { kind: question.ghostAt?.(chosen) ?? question.ghost, at: chosen, seat: me.seat } : null
+    question && chosen
+      ? { kind: question.ghostAt?.(chosen) ?? question.ghost, at: chosen, seat: me.seat, level: question.level }
+      : null
   const seaClick = (event: MouseEvent) => {
     const dragged = Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > TAP_SLOP
     if (!dragged && !(event.target as Element).closest('[data-id]')) cancel(question)
@@ -112,8 +151,17 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
       data-phase={meta.phase}
       data-seq={meta.seq}
     >
-      <TopBar view={view} onMenu={() => setMenu(!menu)} />
-      <main className="map">
+      <TopBar
+        view={view}
+        onMenu={() => setMenu(!menu)}
+        logOpen={logOpen}
+        news={logOpen ? 0 : logged(log).filter((event) => event.seq > read).length}
+        onLog={() => {
+          setLogOpen(!logOpen)
+          setRead(meta.seq)
+        }}
+      />
+      <main className={`map${logOpen ? ' with-log' : ''}`}>
         <div
           className="board"
           role="presentation"
@@ -131,17 +179,20 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
             style={style}
             targets={question?.targets}
             ghost={ghost}
-            chosen={mode.kind === 'move_ship' ? mode.from : null}
+            chosen={actingAt(mode)}
             focus={focus}
+            fresh={place ? [place] : undefined}
             recenter={recenter}
             onPick={pick}
             onConfirm={question && chosen && !choices.length ? () => run(question.pick(chosen)) : undefined}
             onCancel={() => cancel(question)}
-            onSelect={setFocus}
+            onSelect={select}
           />
         </div>
         <Players view={view} focus={focus} onFocus={setFocus} />
+        {logOpen && <Log onShow={setPlace} />}
         <div className="view">
+          {over && closed && <button onClick={() => setClosed(false)}>{t('summary.title')}</button>}
           <button
             aria-label={t('board.recenter')}
             title={t('board.recenter')}
@@ -151,6 +202,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
           </button>
         </div>
         {question && <AskBar question={question} view={view} />}
+        {mode.kind === 'warden' && !forced && <WardenBar view={view} map={map} at={mode.at} />}
         {sheet && hidden && <BackToSheet decision={sheet} onBack={() => setLookedAway(null)} />}
         {sheet && (
           <DecisionSheet
@@ -170,18 +222,22 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
                 ✕
               </button>
             </h2>
+            {drawer.tab === 'cards' && <CardsView view={view} />}
             {drawer.tab === 'build' && <BuildView view={view} />}
+            {drawer.tab === 'wardens' && <WardensView view={view} />}
+            {drawer.tab === 'improve' && <ImproveView view={view} />}
             {drawer.tab === 'trade' && (
               <TradeTable key={drawer.repliesTo ?? ''} view={view} repliesTo={drawer.repliesTo} />
             )}
             {drawer.tab === 'info' && <InfoView view={view} />}
           </section>
         )}
-        {!drawer && !question && !sheet && <OfferTray view={view} />}
+        {!over && !drawer && !question && !sheet && mode.kind !== 'warden' && <OfferTray view={view} />}
         {menu && game && <Menu game={game} view={view} onClose={() => setMenu(false)} />}
         <Moments view={view} />
+        {over && !closed && !moments.length && <Summary view={view} onClose={() => setClosed(true)} />}
       </main>
-      <Footer view={view} busy={forced || moments[0]?.kind === 'dice'} />
+      <Footer view={view} busy={forced || attacked || moments[0]?.kind === 'dice'} />
       <InkFilter />
     </div>
   )

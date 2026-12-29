@@ -19,9 +19,22 @@ type Content =
   | { kind: 'stolen'; from: number; to: number; card: Card }
   | { kind: 'card'; seat: number; card: string; how: 'drawn' | 'shown' | 'played' }
   | { kind: 'shortage'; card: Card }
+  | {
+      kind: 'attack'
+      strength: number
+      /** The strength of the active Wardens of each seat. */
+      contributions: number[]
+      won: boolean
+      /** Who lost a City, who got the Laurel, and who drew a card. */
+      pillaged: number[]
+      rewarded: number | null
+      drawing: number[]
+    }
 /** `id`: the number of the event, so that two equal moments in a row are still two. */
 export type Moment = Content & { id: number }
 export type DiceMoment = Extract<Moment, { kind: 'dice' }>
+export type AttackMoment = Extract<Moment, { kind: 'attack' }>
+export type NoteMoment = Exclude<Moment, DiceMoment | AttackMoment>
 
 type Payload = {
   seat: number
@@ -34,6 +47,12 @@ type Payload = {
   track: Track
   position: number
   gains: Record<string, Pile>
+  strength: number
+  contributions: Record<string, number>
+  winner: string | number | null
+  pillaged: { seat: number }[]
+  rewarded: number | null
+  drawing: number[]
 }
 const payloadOf = (event: SeenEvent) => event.payload as unknown as Payload
 
@@ -81,6 +100,18 @@ function noteOf(event: SeenEvent, me: number, rolled: boolean): Content | null {
       return card && seat !== me ? { kind: 'card', seat, card, how: 'played' } : null
     case 'ShortageApplied':
       return { kind: 'shortage', card: card as Card }
+    case 'BarbarianAttackResolved': {
+      const { strength, contributions, winner, pillaged, rewarded, drawing } = payloadOf(event)
+      return {
+        kind: 'attack',
+        strength,
+        contributions: Object.keys(contributions).map((_, i) => contributions[i] ?? 0),
+        won: winner === 'players',
+        pillaged: pillaged.map((loss) => loss.seat),
+        rewarded,
+        drawing,
+      }
+    }
     default:
       return null
   }

@@ -6,9 +6,18 @@ import { useGame } from '../store/game'
 import { nameOf } from './parts'
 
 const LONG = 5 // seconds, then the time is shown too
-const NEAR = 2 // steps of the Raiders before their attack
+const NEAR = 1 // step before the coast
 
-export function TopBar({ view, onMenu }: { view: View; onMenu: () => void }) {
+type Props = {
+  view: View
+  onMenu: () => void
+  logOpen: boolean
+  /** How many lines are new since the log was closed. */
+  news: number
+  onLog: () => void
+}
+
+export function TopBar({ view, onMenu, logOpen, news, onLog }: Props) {
   const { t } = useTranslation()
   const { online, problem, game } = useGame()
   const { meta, legal, barbarians } = view
@@ -57,6 +66,10 @@ export function TopBar({ view, onMenu }: { view: View; onMenu: () => void }) {
           <b className={defence >= strength ? 'good' : 'bad'}>{defence}</b>
         </small>
       </div>
+      <button data-log aria-pressed={logOpen} onClick={onLog}>
+        {t('log.title')}
+        {news > 0 && <sup>{news}</sup>}
+      </button>
     </header>
   )
 }

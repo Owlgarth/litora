@@ -5,7 +5,8 @@ import { Art, type ArtName } from '../art/Art'
 import { CardIcon, Die, EventIcon, type EventFace } from '../art/icons'
 import { pace } from '../settings'
 import { closeMoment, diceLanded, useGame } from '../store/game'
-import type { DiceMoment, Moment } from './moment'
+import { AttackBox } from './AttackBox'
+import type { DiceMoment, NoteMoment } from './moment'
 import { CardList, nameOf, seatColor, total, useCardName } from './parts'
 
 const TUMBLE = 1050 // ms until all dice lie still
@@ -17,6 +18,7 @@ export function Moments({ view }: { view: View }) {
   const moment = useGame((state) => state.moments[0])
   if (!moment) return null
   if (moment.kind === 'dice') return <DiceBox key={moment.id} moment={moment} view={view} />
+  if (moment.kind === 'attack') return <AttackBox key={moment.id} moment={moment} view={view} />
   return <Note key={moment.id} moment={moment} view={view} />
 }
 
@@ -149,7 +151,7 @@ function Outcome({ moment, view }: { moment: DiceMoment; view: View }) {
 
 // --- Notes. They never stop a tap. ---
 
-function Note({ moment, view }: { moment: Exclude<Moment, DiceMoment>; view: View }) {
+function Note({ moment, view }: { moment: NoteMoment; view: View }) {
   const trade = moment.kind === 'trade'
   useEffect(() => {
     const end = window.setTimeout(closeMoment, trade ? READ.trade : READ.note)
@@ -162,7 +164,7 @@ function Note({ moment, view }: { moment: Exclude<Moment, DiceMoment>; view: Vie
   )
 }
 
-function NoteText({ moment, me }: { moment: Exclude<Moment, DiceMoment>; me: number }) {
+function NoteText({ moment, me }: { moment: NoteMoment; me: number }) {
   const { t } = useTranslation()
   const cardName = useCardName()
   const players = useGame((state) => state.players)

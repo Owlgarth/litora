@@ -7,7 +7,7 @@ import type { Answers, Step } from '../game/question'
 import { rate } from '../settings'
 import { connect, type Connection } from './connection'
 
-export type Tab = 'build' | 'trade' | 'info'
+export type Tab = 'cards' | 'build' | 'wardens' | 'improve' | 'trade' | 'info'
 /** The sheet at the bottom. `repliesTo`: the offer that the trade table changes. */
 export type Drawer = { tab: Tab; repliesTo?: string }
 
@@ -59,6 +59,10 @@ const EMPTY: State = {
 /** The game that is open at the moment. Only this file changes it. */
 export const useGame = create<State>()(() => EMPTY)
 
+const LOG = 200 // events that the log keeps
+// A few less than the server gives at once: something can happen before it answers.
+const LOG_BEFORE = 190
+
 let connection: Connection | null = null
 /** The last event that arrived. */
 let received = 0
@@ -83,7 +87,10 @@ export function openGame(gameId: string): () => void {
     onOnline: (online) => {
       // Without a connection, the answer to the last command does not come any more.
       useGame.setState(online ? { online } : { online, sending: null })
-      if (online && useGame.getState().drawer?.tab === 'trade') mine.tradeTable(true)
+      if (!online) return
+      const { drawer, status } = useGame.getState()
+      if (drawer?.tab === 'trade') mine.tradeTable(true)
+      if (status === 'playing' && received) mine.resync(Math.max(0, received - LOG_BEFORE))
     },
     onRefused: (reason) =>
       useGame.setState({ status: 'refused', problem: { code: reason || 'INTERNAL', details: {} } }),
@@ -127,6 +134,10 @@ function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
       }))
       break
     case 'update':
+      if (message.to_seq <= received) {
+        fillLog(message.events)
+        break
+      }
       // `from_seq` is the first event of the update.
       if (message.from_seq > received + 1 && !resyncing) {
         resyncing = true
@@ -156,6 +167,16 @@ function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
   }
 }
 
+/** What happened before the page was opened. The position stays, and nothing that still waits is given away. */
+function fillLog(events: SeenEvent[]) {
+  useGame.setState(({ log, view }) => {
+    const known = new Set(log.map((event) => event.seq))
+    const shown = view?.meta.seq ?? 0
+    const older = events.filter((event) => event.seq <= shown && !known.has(event.seq))
+    return { log: [...log, ...older].sort((a, b) => a.seq - b.seq).slice(-LOG) }
+  })
+}
+
 /** Show the updates that wait, one after another. A roll comes first as dice, and its position when they lie still. */
 function showNext() {
   while (!rolling) {
@@ -164,8 +185,11 @@ function showNext() {
     // Nobody looks at a page in the background, and the browser slows down its timers.
     const moments = document.hidden ? [] : momentsOf(update.events, update.view)
     const dice = moments[0]?.kind === 'dice'
-    // A new roll is more important than what is still on the screen from before.
-    if (moments.length) useGame.setState((old) => ({ moments: dice ? moments : [...old.moments, ...moments] }))
+    if (moments.length) {
+      // A new roll is more important than an old note. Only an attack stays until the person goes on.
+      const keep = ({ kind }: Moment) => !dice || kind === 'attack'
+      useGame.setState((old) => ({ moments: [...old.moments.filter(keep), ...moments] }))
+    }
     if (dice && rate()) rolling = update
     else show(update)
   }
@@ -182,7 +206,7 @@ export function diceLanded() {
 
 export function closeMoment() {
   const first = useGame.getState().moments[0]
-  diceLanded()
+  if (first?.kind === 'dice') diceLanded()
   useGame.setState(({ moments }) => ({ moments: moments.filter((moment) => moment !== first) }))
 }
 
@@ -195,7 +219,7 @@ function show({ view, events }: Update) {
     const asked = view.legal.decisions.length > 0
     return {
       view,
-      log: [...old.log, ...events.filter((event) => event.seq > (before?.seq ?? 0))],
+      log: [...old.log, ...events.filter((event) => event.seq > (before?.seq ?? 0))].slice(-LOG),
       chosen: null,
       mode: other || asked ? IDLE : old.mode,
       problem: other ? null : old.problem,
