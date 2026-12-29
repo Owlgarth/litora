@@ -50,6 +50,27 @@ def knights_of(state: GameState, seat: int) -> list[tuple[int, Knight]]:
     return sorted(found, key=lambda item: item[0])
 
 
+def reachable(state: GameState, seat: int, start: int) -> set[int]:
+    """Crossings a knight can travel to over the seat's roads and ships, whatever stands there (KN-23)."""
+    # A Crossing reached by road can go on differently than one reached by ship, so both count as separate places.
+    seen: set[tuple[int, RouteKind]] = set()
+    frontier: list[tuple[int, RouteKind | None]] = [(start, None)]
+    while frontier:
+        vertex, arrived_by = frontier.pop()
+        for edge, kind in routes_at(state, seat, vertex):
+            # rule: KN-23 and SEA-07. Only an own building joins a road and a ship.
+            if arrived_by is not None and kind != arrived_by and not own_building(state, seat, vertex):
+                continue
+            step = (other_end(state, edge, vertex), kind)
+            if step in seen:
+                continue
+            seen.add(step)
+            # rule: KN-23. A knight can end at an opponent's piece, but not go on from there.
+            if not taken_by_opponent(state, seat, step[0]):
+                frontier.append(step)
+    return {vertex for vertex, _ in seen} - {start}
+
+
 def owners_at_hex(state: GameState, hex: int) -> set[int]:
     """Owners of buildings at the corners of a Tile."""
     return {

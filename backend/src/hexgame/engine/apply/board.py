@@ -8,11 +8,14 @@ from hexgame.engine.events import (
     CityBuilt,
     CityImproved,
     CityWallBuilt,
+    CityWallRemoved,
     LongestRouteChanged,
     MetropolisAssigned,
     MetropolisTransferred,
+    PirateActivated,
     PirateMoved,
     RoadBuilt,
+    RobberActivated,
     RobberMoved,
     SettlementBuilt,
 )
@@ -50,6 +53,12 @@ def city_wall_built(state: GameState, event: CityWallBuilt) -> None:
     state.board.buildings[vertex].wall = True
 
 
+def city_wall_removed(state: GameState, event: CityWallRemoved) -> None:
+    """Return the Rampart of a lost City to the supply (WAL-04)."""
+    state.board.buildings[state.topo.vertex_index[event.vertex]].wall = False
+    return_piece(state, event.seat, "city_wall")
+
+
 def city_improved(state: GameState, event: CityImproved) -> None:
     move(state, event.cost, event.seat, None)
     state.players[event.seat].levels[event.track] = event.level
@@ -68,6 +77,16 @@ def metropolis_transferred(state: GameState, event: MetropolisTransferred) -> No
     vertex = state.topo.vertex_index[event.to_vertex]
     state.board.buildings[vertex].metropolis = event.track
     state.metropolises[event.track] = Metropolis(event.to_seat, vertex, event.permanent)
+
+
+def robber_activated(state: GameState, event: RobberActivated) -> None:
+    """The Bandit enters the board after the first attack (BAR-16)."""
+    state.board.robber_hex = state.topo.hex_index[event.hex]
+
+
+def pirate_activated(state: GameState, event: PirateActivated) -> None:
+    """The Corsair enters the board after the first attack (BAR-16, SEA-18)."""
+    state.board.pirate_hex = state.topo.hex_index[event.hex]
 
 
 def robber_moved(state: GameState, event: RobberMoved) -> None:
@@ -93,9 +112,12 @@ APPLY: dict[str, Callable[[GameState, Any], None]] = {
     "SettlementBuilt": settlement_built,
     "CityBuilt": city_built,
     "CityWallBuilt": city_wall_built,
+    "CityWallRemoved": city_wall_removed,
     "CityImproved": city_improved,
     "MetropolisAssigned": metropolis_assigned,
     "MetropolisTransferred": metropolis_transferred,
+    "RobberActivated": robber_activated,
+    "PirateActivated": pirate_activated,
     "RobberMoved": robber_moved,
     "PirateMoved": pirate_moved,
     "LongestRouteChanged": longest_route_changed,

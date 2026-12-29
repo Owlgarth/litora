@@ -1,0 +1,207 @@
+# Moving, pushing and chasing. The words are explained in README.md.
+
+- id: KN-20 a
+  says: A Warden that became active in this turn cannot act yet.
+  given: {roads: {0: ["s:0:0:NE"]}, knights: {0: {"c:0:0:N": "1"}}, hands: {0: {grain: 1}}}
+  do: [{activate_knight: {vertex: "c:0:0:N"}}, {move_knight: {from_vertex: "c:0:0:N", to_vertex: "c:0:0:NE"}}]
+  then: {refused: KN-20, gets: {0: {grain: -1}}}
+
+- id: KN-20 b
+  says: What each Warden can do now. An inactive one can do nothing.
+  given:
+    robber: "h:0:0"
+    pirate: "h:0:-3"
+    roads: {0: ["s:0:0:NE", "s:0:-2:NW", "s:0:-1:E"], 1: ["s:1:-1:SE", "s:2:-1:SW"]}
+    knights: {0: {"c:0:0:N": "2 active", "c:0:-2:N": "1 active", "c:0:-2:NW": "1"}, 1: {"c:0:0:NE": "1"}}
+  do: []
+  then:
+    legal:
+      0:
+        knights.move: {"v:0:0:N": ["v:1:-2:S"]}
+        knights.displace: {"v:0:0:N": ["v:1:-1:S"]}
+        knights.chase_robber: ["v:0:0:N"]
+        knights.chase_pirate: ["v:0:-2:N"]
+        knights.recruit: {affordable: false, vertices: []}
+
+- id: KN-20 c
+  says: An opponent's Warden does not obey.
+  given: {roads: {1: ["s:0:0:NE"]}, knights: {1: {"c:0:0:N": "1 active"}}}
+  do: [{move_knight: {from_vertex: "c:0:0:N", to_vertex: "c:0:0:NE"}}]
+  then: {refused: KN-20}
+
+- id: KN-21 a
+  says: Acting makes the Warden inactive. Activated again, it still cannot act twice in one turn.
+  given: {roads: {0: ["s:0:0:NE"]}, knights: {0: {"c:0:0:N": "1 active"}}, hands: {0: {grain: 1}}}
+  do:
+    - move_knight: {from_vertex: "c:0:0:N", to_vertex: "c:0:0:NE"}
+    - activate_knight: {vertex: "c:0:0:NE"}
+    - move_knight: {from_vertex: "c:0:0:NE", to_vertex: "c:0:0:N"}
+  then: {refused: KN-20, gets: {0: {grain: -1}}, at: {"c:0:0:NE": knight 0 level 1 active}}
+
+- id: KN-14 a
+  says: A Warden that could act before its promotion still can.
+  given: {roads: {0: ["s:0:0:NE"]}, knights: {0: {"c:0:0:N": "1 active"}}, hands: {0: {wool: 1, ore: 1}}}
+  do: [{promote_knight: {vertex: "c:0:0:N"}}, {move_knight: {from_vertex: "c:0:0:N", to_vertex: "c:0:0:NE"}}]
+  then: {gets: {0: {wool: -1, ore: -1}}, at: {"c:0:0:NE": knight 0 level 2, "c:0:0:N": empty}}
+
+- id: KN-30 a
+  says: A Warden travels any distance along its owner's roads, past own pieces.
+  also: [KN-23, KN-34]
+  given:
+    settlements: {0: ["c:0:0:NE"]}
+    roads: {0: ["s:0:0:NE", "s:0:0:E", "s:0:0:SE"]}
+    knights: {0: {"c:0:0:N": "1 active"}}
+  do: [{move_knight: {from_vertex: "c:0:0:N", to_vertex: "c:0:0:S"}}]
+  then: {at: {"c:0:0:S": knight 0 level 1, "c:0:0:N": empty}, legal: {0: {knights.move: {}}}}
+
+- id: KN-34 a
+  says: Not onto a building, not even an own one.
+  given: {settlements: {0: ["c:0:0:NE"]}, roads: {0: ["s:0:0:NE"]}, knights: {0: {"c:0:0:N": "1 active"}}}
+  do: [{move_knight: {from_vertex: "c:0:0:N", to_vertex: "c:0:0:NE"}}]
+  then: {refused: KN-30}
+
+- id: KN-23 a
+  says: Not past an opponent's Warden.
+  given:
+    roads: {0: ["s:0:0:NE", "s:0:0:E"], 1: ["s:1:-1:SE"]}
+    knights: {0: {"c:0:0:N": "1 active"}, 1: {"c:0:0:NE": "1"}}
+  do: [{move_knight: {from_vertex: "c:0:0:N", to_vertex: "c:0:0:SE"}}]
+  then: {refused: KN-30}
+
+- id: KN-23 b
+  says: From road to ship only through an own building.
+  given:
+    roads: {0: ["s:0:-2:NE"]}
+    ships: {0: ["s:0:-2:NW"]}
+    knights: {0: {"c:0:-2:NE": "1 active"}}
+  do: [{move_knight: {from_vertex: "c:0:-2:NE", to_vertex: "c:0:-2:NW"}}]
+  then: {refused: KN-30}
+
+- id: KN-23 c
+  says: With the building between them, it works.
+  given:
+    settlements: {0: ["c:0:-2:N"]}
+    roads: {0: ["s:0:-2:NE"]}
+    ships: {0: ["s:0:-2:NW"]}
+    knights: {0: {"c:0:-2:NE": "1 active"}}
+  do: [{move_knight: {from_vertex: "c:0:-2:NE", to_vertex: "c:0:-2:NW"}}]
+  then: {at: {"c:0:-2:NW": knight 0 level 1}}
+
+- id: KN-31 a
+  says: Pushing away a weaker Warden. Its owner has two places to choose from.
+  also: [KN-33, KN-22]
+  given:
+    roads: {0: ["s:0:0:NE"], 1: ["s:1:-1:SE", "s:1:0:NE"]}
+    knights: {0: {"c:0:0:N": "2 active"}, 1: {"c:0:0:NE": "1 active"}}
+  do: [{displace_knight: {from_vertex: "c:0:0:N", to_vertex: "c:0:0:NE"}}]
+  then:
+    at: {"c:0:0:NE": knight 0 level 2, "c:0:0:N": empty}
+    asks: [{seat: 1, kind: relocate_displaced_knight, options: ["c:1:0:N", "c:1:0:NE"]}]
+    events: [KnightDisplaced, KnightMoved, KnightDeactivated, DecisionRequested]
+
+- id: KN-31 b
+  says: Equal strength is not enough.
+  given:
+    roads: {0: ["s:0:0:NE"], 1: ["s:1:-1:SE"]}
+    knights: {0: {"c:0:0:N": "2 active"}, 1: {"c:0:0:NE": "2"}}
+  do: [{displace_knight: {from_vertex: "c:0:0:N", to_vertex: "c:0:0:NE"}}]
+  then: {refused: KN-31}
+
+- id: KN-31 c
+  says: A Warden that already acted cannot push anyone away.
+  given:
+    turn: {not_ready: ["c:0:0:N"]}
+    roads: {0: ["s:0:0:NE"], 1: ["s:1:-1:SE"]}
+    knights: {0: {"c:0:0:N": "2 active"}, 1: {"c:0:0:NE": "1"}}
+  do: [{displace_knight: {from_vertex: "c:0:0:N", to_vertex: "c:0:0:NE"}}]
+  then: {refused: KN-20}
+
+- id: KN-31 d
+  says: Not an own Warden, and not one out of reach.
+  given: {roads: {0: ["s:0:0:NE"]}, knights: {0: {"c:0:0:N": "2 active", "c:0:0:NE": "1"}}}
+  do: [{displace_knight: {from_vertex: "c:0:0:N", to_vertex: "c:0:0:NE"}}]
+  then: {refused: KN-31}
+
+- id: KN-31 e
+  says: The roads do not lead there.
+  given:
+    roads: {0: ["s:0:0:NE"], 1: ["s:0:2:NE"]}
+    knights: {0: {"c:0:0:N": "2 active"}, 1: {"c:0:2:N": "1"}}
+  do: [{displace_knight: {from_vertex: "c:0:0:N", to_vertex: "c:0:2:N"}}]
+  then: {refused: KN-31}
+
+- id: KN-33 a
+  says: The pushed Warden stays active. Only one place is free, so the engine picks it.
+  given:
+    settlements: {1: ["c:1:0:NE"]}
+    roads: {0: ["s:0:0:NE"], 1: ["s:1:-1:SE", "s:1:0:NE"]}
+    knights: {0: {"c:0:0:N": "2 active"}, 1: {"c:0:0:NE": "1 active"}}
+  do: [{displace_knight: {from_vertex: "c:0:0:N", to_vertex: "c:0:0:NE"}}]
+  then: {at: {"c:1:0:N": knight 1 level 1 active}, events: [KnightDisplaced, KnightPlaced]}
+
+- id: KN-33 b
+  says: Nowhere to go. The Warden returns to the supply.
+  given:
+    settlements: {0: ["c:1:0:N"]}
+    roads: {0: ["s:0:0:NE"], 1: ["s:1:-1:SE"]}
+    knights: {0: {"c:0:0:N": "3 active"}, 1: {"c:0:0:NE": "2 active"}}
+  do: [{displace_knight: {from_vertex: "c:0:0:N", to_vertex: "c:0:0:NE"}}]
+  then: {supply: {1: {knight_2: 2}}, at: {"c:0:0:NE": knight 0 level 3}, events: [KnightRemoved]}
+
+- id: KN-32 a
+  says: A Warden at the Bandit's Tile chases the Bandit away and steals. It stays where it is and becomes inactive.
+  also: [ROB-08]
+  given:
+    robber: "h:0:0"
+    roads: {0: ["s:0:0:NE"]}
+    knights: {0: {"c:0:0:N": "1 active"}}
+    settlements: {1: ["c:0:2:N"]}
+    hands: {1: {coin: 1}}
+  steals: [0]
+  do: [{chase_robber: {knight_vertex: "c:0:0:N", hex: "h:0:2"}}]
+  then: {gets: {0: {coin: 1}, 1: {coin: -1}}, robber: "h:0:2", at: {"c:0:0:N": knight 0 level 1}}
+
+- id: KN-32 b
+  says: The Warden has to stand at the Bandit's Tile.
+  given: {robber: "h:0:2", roads: {0: ["s:0:0:NE"]}, knights: {0: {"c:0:0:N": "1 active"}}}
+  do: [{chase_robber: {knight_vertex: "c:0:0:N", hex: "h:0:0"}}]
+  then: {refused: KN-32}
+
+- id: KN-32 c
+  says: Before the first attack, there is no Bandit to chase.
+  also: [BAR-16]
+  given: {roads: {0: ["s:0:0:NE"]}, knights: {0: {"c:0:0:N": "1 active"}}}
+  do: [{chase_robber: {knight_vertex: "c:0:0:N", hex: "h:0:0"}}]
+  then: {refused: KN-32}
+
+- id: KN-32 d
+  says: A Warden that became active in this turn cannot chase the Bandit.
+  given: {turn: {not_ready: ["c:0:0:N"]}, robber: "h:0:0", roads: {0: ["s:0:0:NE"]}, knights: {0: {"c:0:0:N": "1 active"}}}
+  do: [{chase_robber: {knight_vertex: "c:0:0:N", hex: "h:0:2"}}]
+  then: {refused: KN-20}
+
+- id: KN-32 e
+  says: The Bandit has to go to another land Tile.
+  given: {robber: "h:0:0", roads: {0: ["s:0:0:NE"]}, knights: {0: {"c:0:0:N": "1 active"}}}
+  do: [{chase_robber: {knight_vertex: "c:0:0:N", hex: "h:0:0"}}]
+  then: {refused: KN-32}
+
+- id: SEA-17 a
+  says: A Warden chases the Corsair from the coast.
+  given:
+    pirate: "h:0:-3"
+    roads: {0: ["s:0:-2:NE"]}
+    knights: {0: {"c:0:-2:N": "1 active"}}
+  do: [{chase_pirate: {knight_vertex: "c:0:-2:N", hex: "h:3:0"}}]
+  then: {pirate: "h:3:0", at: {"c:0:-2:N": knight 0 level 1}, events: [KnightDeactivated, PirateMoved]}
+
+- id: KN-42 a
+  says: An opponent's Warden breaks the Great Road. When it leaves, the route is whole again.
+  also: [LR-06]
+  given:
+    settlements: {1: ["c:0:0:N"]}
+    roads: {1: ["s:0:0:NE", "s:0:0:E", "s:0:0:SE", "s:0:0:SW", "s:0:0:W"], 0: ["s:1:0:SW"]}
+    knights: {0: {"c:0:0:SE": "1 active"}}
+    longest_route: {holder: null, lengths: [1, 3, 0, 0]}
+  do: [{move_knight: {from_vertex: "c:0:0:SE", to_vertex: "c:1:0:S"}}]
+  then: {longest_route: {holder: 1, lengths: [1, 5, 0, 0]}}

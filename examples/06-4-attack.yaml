@@ -1,0 +1,170 @@
+# The attack of the Raiders. The words are explained in README.md.
+
+- id: BAR-01 a
+  says: The 7th step attacks at once, before production. Then the fleet goes back to 0.
+  also: [BAR-15, BAR-16, BAR-02, ROB-10, SEA-18]
+  given:
+    turn: {phase: TURN_START}
+    raiders: 6
+    cities: {1: ["c:0:0:N"]}
+    roads: {1: ["s:0:0:NE"]}
+    knights: {1: {"c:0:0:NE": "1 active"}}
+  do: [{roll: [5, 6, ship]}]
+  then:
+    gets: {1: {wool: 1, cloth: 1}}
+    raiders: 0
+    attacks: 1
+    robber: "h:-1:1"
+    pirate: "h:3:-2"
+    at: {"c:0:0:NE": knight 1 level 1}
+    events: [BarbarianAdvanced, DefenderRewarded, BarbarianAttackResolved, KnightsDeactivatedAll, RobberActivated, PirateActivated, ResourcesProduced]
+
+- id: BAR-05 a
+  says: Equal strength. The defenders win, and the best one gets a Laurel.
+  also: [BAR-03, BAR-04, BAR-13, BAR-17]
+  given:
+    turn: {phase: TURN_START}
+    raiders: 6
+    cities: {0: ["c:0:0:N"], 1: ["c:0:2:N", "c:2:-2:N"]}
+    metropolises: {trade: {at: "c:2:-2:N"}}
+    laid_down: {2: ["c:-2:0:N"]}
+    roads: {0: ["s:0:0:NE"], 1: ["s:0:2:NE"], 2: ["s:-2:0:NE"]}
+    knights: {0: {"c:0:0:NE": "2 active"}, 1: {"c:0:2:NE": "1 active"}, 2: {"c:-2:0:NE": "3"}}
+  do: [{roll: [1, 1, ship]}]
+  then:
+    laurels: {0: 1, 1: 0, 2: 0}
+    vp: {0: 3}
+    sees:
+      3:
+        BarbarianAttackResolved:
+          {strength: 3, contributions: {0: 2, 1: 1, 2: 0, 3: 0}, winner: players, pillaged: [], rewarded: 0, drawing: []}
+
+- id: BAR-09 a
+  says: The raiders win. The player with the lowest contribution loses their only City. The Rampart comes back.
+  also: [BAR-10, WAL-04, WAL-05]
+  given:
+    turn: {phase: TURN_START}
+    raiders: 6
+    cities: {0: ["c:0:0:N"], 1: ["c:0:2:N"]}
+    walls: {1: ["c:0:2:N"]}
+    roads: {0: ["s:0:0:NE"]}
+    knights: {0: {"c:0:0:NE": "1 active"}}
+  do: [{roll: [1, 1, ship]}]
+  then:
+    at: {"c:0:0:N": city 0, "c:0:2:N": settlement 1}
+    supply: {1: {city: 4, settlement: 4, city_wall: 3}}
+    events: [CityWallRemoved, CityPillaged, BarbarianAttackResolved]
+
+- id: BAR-09 b
+  says: Two players are lowest. Both lose a City, and the one with two Cities chooses.
+  given:
+    turn: {phase: TURN_START}
+    raiders: 6
+    cities: {0: ["c:0:0:N"], 1: ["c:0:2:N", "c:2:-2:N"], 2: ["c:2:0:SE"]}
+    roads: {0: ["s:0:0:NE"]}
+    knights: {0: {"c:0:0:NE": "2 active"}}
+  do: [{roll: [1, 1, ship]}, {seat: 1, answer: {vertex: "c:2:-2:N"}}]
+  then: {at: {"c:0:0:N": city 0, "c:0:2:N": city 1, "c:2:-2:N": settlement 1, "c:2:0:SE": settlement 2}, phase: ACTION}
+
+- id: BAR-09 c
+  says: While a player chooses, everyone waits, and the player sees the strengths.
+  given:
+    turn: {phase: TURN_START}
+    raiders: 6
+    cities: {1: ["c:0:2:N", "c:2:-2:N"]}
+  do: [{roll: [1, 1, ship]}]
+  then:
+    phase: ROLL_RESOLUTION
+    asks: [{seat: 1, kind: choose_pillaged_city, options: ["c:0:2:N", "c:2:-2:N"], strength: 2, contributions: [0, 0, 0, 0]}]
+
+- id: BAR-08 a
+  says: A City with a Capital is safe. The player with no other City does not count, even with the lowest contribution.
+  also: [MET-07]
+  given:
+    turn: {phase: TURN_START}
+    raiders: 6
+    cities: {0: ["c:0:0:N"], 1: ["c:0:2:N"], 2: ["c:2:0:SE"]}
+    metropolises: {trade: {at: "c:0:2:N"}}
+    roads: {0: ["s:0:0:NE"]}
+    knights: {0: {"c:0:0:NE": "2 active"}}
+  do: [{roll: [1, 1, ship]}]
+  then: {at: {"c:0:0:N": city 0, "c:0:2:N": city 1 trade, "c:2:0:SE": settlement 2}}
+
+- id: BAR-12 a
+  says: No Village in the supply. The City is laid down and counts as a Village.
+  also: [BAR-18]
+  given:
+    turn: {phase: TURN_START}
+    raiders: 6
+    cities: {1: ["c:0:2:N"]}
+    settlements: {1: ["c:0:-2:N", "c:2:-2:N", "c:0:0:N", "c:-2:0:N", "c:-2:2:S"]}
+  do: [{roll: [1, 1, ship]}]
+  then: {at: {"c:0:2:N": laid_down 1}, supply: {1: {city: 3, settlement: 0}}, vp: {1: 6}, sees: {0: {CityPillaged: {seat: 1, vertex: "c:0:2:N", laid_down: true}}}}
+
+- id: BAR-13 a
+  says: No Cities and no Wardens. The defenders win, but nobody is rewarded.
+  given: {turn: {phase: TURN_START}, raiders: 6}
+  do: [{roll: [1, 1, ship]}]
+  then: {attacks: 1, laurels: {0: 0, 1: 0}, never: [DefenderRewarded, ProgressCardDrawn]}
+
+- id: BAR-14 a
+  says: Two best defenders. Each chooses a deck and draws, the active player first. No Laurel.
+  given:
+    turn: {phase: TURN_START, active: 1}
+    raiders: 6
+    cities: {0: ["c:0:0:N"]}
+    roads: {0: ["s:0:0:NE"], 1: ["s:0:2:NE"]}
+    knights: {0: {"c:0:0:NE": "1 active"}, 1: {"c:0:2:NE": "1 active"}}
+    decks: {science: [free_wall], trade: [place_merchant]}
+  do: [{roll: [1, 1, ship]}, {seat: 1, answer: {track: science}}, {seat: 0, answer: {track: trade}}]
+  then: {progress: {0: [place_merchant], 1: [free_wall]}, laurels: {0: 0, 1: 0}, attacks: 1, phase: ACTION}
+
+- id: BAR-14 b
+  says: An empty deck cannot be chosen.
+  given:
+    turn: {phase: TURN_START, active: 1}
+    raiders: 6
+    roads: {0: ["s:0:0:NE"], 1: ["s:0:2:NE"]}
+    knights: {0: {"c:0:0:NE": "1 active"}, 1: {"c:0:2:NE": "1 active"}}
+    empty_decks: [science]
+  do: [{roll: [1, 1, ship]}, {seat: 1, answer: {track: science}}]
+  then: {refused: BAR-14, asks: [{seat: 1, kind: choose_progress_deck, non_empty_decks: [politics, trade]}]}
+
+- id: BAR-14 c
+  says: A defender who draws a fifth card in someone else's turn discards before the game goes on.
+  also: [DIC-07]
+  given:
+    turn: {phase: TURN_START, active: 1}
+    raiders: 6
+    roads: {0: ["s:0:0:NE"], 1: ["s:0:2:NE"]}
+    knights: {0: {"c:0:0:NE": "1 active"}, 1: {"c:0:2:NE": "1 active"}}
+    progress: {0: [free_wall, set_dice, place_merchant, robber_tax]}
+    decks: {science: [swap_numbers, cheap_city]}
+  do: [{roll: [1, 1, ship]}, {seat: 1, answer: {track: science}}, {seat: 0, answer: {track: science}}]
+  then:
+    progress: {1: [swap_numbers], 0: [free_wall, set_dice, place_merchant, robber_tax, cheap_city]}
+    asks: [{seat: 0, kind: discard_progress_cards, count: 1}]
+    attacks: 0
+
+- id: BAR-14 d
+  says: Only one deck still has cards, so the engine chooses it.
+  given:
+    turn: {phase: TURN_START, active: 1}
+    raiders: 6
+    roads: {0: ["s:0:0:NE"], 1: ["s:0:2:NE"]}
+    knights: {0: {"c:0:0:NE": "1 active"}, 1: {"c:0:2:NE": "1 active"}}
+    decks: {politics: [robber_tax, leader_gifts]}
+    empty_decks: [science, trade]
+  do: [{roll: [1, 1, ship]}]
+  then: {progress: {1: [robber_tax], 0: [leader_gifts]}, phase: ACTION}
+
+- id: BAR-19 a
+  says: The Laurel brings the active player to the target. The game ends at once, without production.
+  given:
+    turn: {phase: TURN_START}
+    raiders: 6
+    laurels: {0: 14}
+    roads: {0: ["s:0:0:NE"]}
+    knights: {0: {"c:0:0:NE": "1 active"}}
+  do: [{roll: [1, 1, ship]}]
+  then: {winner: 0, phase: GAME_OVER, never: [ResourcesProduced], events: [BarbarianAttackResolved, GameWon]}

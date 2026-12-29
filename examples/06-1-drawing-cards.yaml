@@ -1,0 +1,124 @@
+# Drawing progress cards and the hand limit. The words are explained in README.md.
+
+- id: DIC-04 a
+  says: The Scholarship gate and an Omen die of 2. Level 1 draws, level 0 does not.
+  also: [PC-02, PC-07]
+  given: {turn: {phase: TURN_START}, levels: {1: {science: 1}}, decks: {science: [free_wall]}}
+  do: [{roll: [2, 1, science]}]
+  then:
+    progress: {0: [], 1: [free_wall]}
+    sees:
+      1: {ProgressCardDrawn: {seat: 1, track: science, card_id: pc_science_05, card_type: free_wall}}
+      2: {ProgressCardDrawn: {seat: 1, track: science}}
+
+- id: DIC-04 b
+  says: An Omen die of 3 needs level 2. The Plain die does not matter, and other tracks do not count.
+  given: {turn: {phase: TURN_START}, levels: {0: {trade: 1}, 1: {trade: 2}, 2: {politics: 5}}, decks: {trade: [place_merchant]}}
+  do: [{roll: [3, 1, trade]}]
+  then: {progress: {0: [], 1: [place_merchant], 2: []}}
+
+- id: DIC-04 c
+  says: With level 5, a 6 draws too.
+  given: {turn: {phase: TURN_START}, levels: {0: {politics: 4}, 1: {politics: 5}}, decks: {politics: [robber_tax]}}
+  do: [{roll: [6, 5, politics]}]
+  then: {progress: {0: [], 1: [robber_tax]}}
+
+- id: DIC-05 a
+  says: Players draw in turn order from the active player.
+  given: {turn: {phase: TURN_START, active: 2}, levels: {1: {science: 1}, 3: {science: 1}}, decks: {science: [free_wall, set_dice]}}
+  do: [{roll: [1, 1, science]}]
+  then: {progress: {3: [free_wall], 1: [set_dice]}}
+
+- id: DIC-05 b
+  says: An empty deck gives nothing.
+  given: {turn: {phase: TURN_START}, levels: {1: {science: 1}}, empty_decks: [science]}
+  do: [{roll: [1, 1, science]}]
+  then: {progress: {1: []}, phase: ACTION, never: [ProgressCardDrawn]}
+
+- id: DIC-06 a
+  says: A VP card is shown at once and gives 1 point.
+  also: [PC-03]
+  given: {turn: {phase: TURN_START}, levels: {1: {science: 1}}, decks: {science: [vp_science]}}
+  do: [{roll: [1, 1, science]}]
+  then:
+    progress: {1: []}
+    vp_cards: {1: [vp_science]}
+    vp: {1: 1}
+    sees: {3: {VpCardRevealed: {seat: 1, track: science, card_id: pc_science_14, card_type: vp_science}}}
+
+- id: DIC-07 a
+  says: A fifth card in someone else's turn. The player discards 1 at once, and it goes under its deck.
+  also: [PC-06]
+  given:
+    turn: {phase: TURN_START, active: 0}
+    levels: {1: {science: 1}}
+    progress: {1: [free_wall, set_dice, place_merchant, robber_tax]}
+    decks: {science: [swap_numbers]}
+  do: [{roll: [1, 1, science]}, {seat: 1, answer: {card_ids: [pc_trade_05]}}]
+  then:
+    progress: {1: [free_wall, set_dice, robber_tax, swap_numbers]}
+    deck_ends: {trade: place_merchant}
+    phase: ACTION
+    sees: {2: {ProgressCardDiscarded: {seat: 1, track: trade}}}
+
+- id: DIC-07 b
+  says: The active player may keep 5 cards until the end of the turn.
+  also: [TRN-06]
+  given:
+    turn: {phase: TURN_START, active: 1}
+    levels: {1: {science: 1}}
+    progress: {1: [free_wall, set_dice, place_merchant, robber_tax]}
+    decks: {science: [swap_numbers]}
+  do: [{roll: [1, 1, science]}, {end_turn: {}}]
+  then: {refused: TRN-06, phase: ACTION, legal: {1: {can_end_turn: false, end_turn_blockers: [progress_hand_over_limit]}}}
+
+- id: DIC-07 c
+  says: With 5 cards, the active player can discard one and end the turn.
+  given: {progress: {0: [free_wall, set_dice, place_merchant, robber_tax, swap_numbers]}}
+  do: [{discard_progress_card: {card_id: pc_science_05}}, {end_turn: {}}]
+  then: {progress: {0: [set_dice, place_merchant, robber_tax, swap_numbers]}, active: 1}
+
+- id: DIC-07 d
+  says: With 4 cards, nobody may discard to change the deck.
+  given: {progress: {0: [free_wall, set_dice, place_merchant, robber_tax]}}
+  do: [{discard_progress_card: {card_id: pc_science_05}}]
+  then: {refused: DIC-07}
+
+- id: DIC-07 e
+  says: The player has to name cards from their own hand, each one once.
+  given:
+    turn: {phase: TURN_START, active: 0}
+    levels: {1: {science: 1}}
+    progress: {0: [take_from_leader], 1: [free_wall, set_dice, place_merchant, robber_tax]}
+    decks: {science: [swap_numbers]}
+  do: [{roll: [1, 1, science]}, {seat: 1, answer: {card_ids: [pc_trade_03]}}]
+  then: {refused: DIC-07, asks: [{seat: 1, kind: discard_progress_cards, count: 1}]}
+
+- id: DIC-07 f
+  says: 4 cards are allowed. Nobody is asked, and the turn can end.
+  given:
+    turn: {phase: TURN_START, active: 1}
+    levels: {0: {science: 1}, 1: {science: 1}}
+    progress: {0: [free_wall, set_dice, place_merchant], 1: [free_promotions, robber_tax, cheap_city]}
+    decks: {science: [swap_numbers, ore_harvest]}
+  do: [{roll: [1, 1, science]}]
+  then:
+    phase: ACTION
+    progress: {1: [free_promotions, robber_tax, cheap_city, swap_numbers], 0: [free_wall, set_dice, place_merchant, ore_harvest]}
+    legal: {1: {can_end_turn: true, end_turn_blockers: [], discardable_progress_cards: []}}
+
+- id: DIC-07 g
+  says: One card is asked for, so two are too many.
+  given:
+    turn: {phase: TURN_START, active: 0}
+    levels: {1: {science: 1}}
+    progress: {1: [free_wall, set_dice, place_merchant, robber_tax]}
+    decks: {science: [swap_numbers]}
+  do: [{roll: [1, 1, science]}, {seat: 1, answer: {card_ids: [pc_trade_05, pc_science_05]}}]
+  then: {refused: DIC-07, asks: [{seat: 1, kind: discard_progress_cards, count: 1}]}
+
+- id: DIC-07 h
+  says: The active player can only discard a card that they hold.
+  given: {progress: {0: [free_wall, set_dice, place_merchant, robber_tax, swap_numbers], 1: [cheap_city]}}
+  do: [{discard_progress_card: {card_id: pc_science_08}}]
+  then: {refused: DIC-07}

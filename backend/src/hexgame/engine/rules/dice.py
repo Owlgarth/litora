@@ -3,11 +3,12 @@
 from typing import Any, cast
 
 from hexgame.engine.constants import EVENT_DIE
-from hexgame.engine.context import Answers, Context, Rules
+from hexgame.engine.context import Answers, Context, Rules, refuse
 from hexgame.engine.events import BarbarianAdvanced, DiceRolled, PhaseStarted, TradeCancelled, TurnEnded, TurnStarted
 from hexgame.engine.queries import knights_of, turn_order
+from hexgame.engine.rules.progress import over_limit
 from hexgame.engine.state import GameState
-from hexgame.engine.words import Json, Track
+from hexgame.engine.words import ErrorCode, Json, Track
 
 
 def roll_dice(ctx: Context, seat: int, command: Any) -> None:
@@ -87,6 +88,9 @@ def finish_turn(ctx: Context, seat: int) -> None:
 
 def end_turn(ctx: Context, seat: int, command: Any) -> None:
     """End the active player's action phase."""
+    # rule: TRN-06. The active player first discards down to the limit of progress cards.
+    if over_limit(ctx.state, seat):
+        refuse(ErrorCode.LIMIT_REACHED, "TRN-06")
     finish_turn(ctx, seat)
 
 

@@ -97,10 +97,8 @@ def from_plain(kind: object, value: object) -> object:
 
 def to_canonical_json(state: GameState) -> bytes:
     """Serialize a state without its immutable topology."""
-    plain = to_plain(state)
-    if not isinstance(plain, dict):
-        raise TypeError("a game state must serialize to an object")
-    plain.pop("topo")
+    # The topology is large, so it is skipped before the conversion and not removed after it.
+    plain = {entry.name: to_plain(getattr(state, entry.name)) for entry in fields(state) if entry.name != "topo"}
     return json.dumps(plain, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 

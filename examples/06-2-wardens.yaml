@@ -1,0 +1,90 @@
+# Recruiting, promoting and activating Wardens. The words are explained in README.md.
+
+- id: KN-10 a
+  says: Recruiting costs 1 Fleece and 1 Iron. The Militia starts inactive.
+  also: [KN-01, KN-02, BLD-01f]
+  given: {roads: {0: ["s:0:0:NE"]}, hands: {0: {wool: 1, ore: 1}}}
+  do: [{recruit_knight: {vertex: "c:0:0:NE"}}]
+  then: {gets: {0: {wool: -1, ore: -1}}, at: {"c:0:0:NE": knight 0 level 1}, supply: {0: {knight_1: 1}}, vp: {0: 0}}
+
+- id: KN-10 b
+  says: The distance rule does not apply, but the Crossing has to be free and touch an own road or ship.
+  given: {settlements: {1: ["c:0:0:N"]}, roads: {1: ["s:0:0:NE"]}, hands: {0: {wool: 1, ore: 1}}}
+  do: [{recruit_knight: {vertex: "c:0:0:NE"}}]
+  then: {refused: KN-10}
+
+- id: KN-10 c
+  says: Next to an own Village is fine.
+  also: [KN-03]
+  given: {settlements: {0: ["c:0:0:N"]}, roads: {0: ["s:0:0:NE"]}, hands: {0: {wool: 1, ore: 1}}}
+  do: [{recruit_knight: {vertex: "c:0:0:NE"}}]
+  then: {gets: {0: {wool: -1, ore: -1}}, at: {"c:0:0:NE": knight 0 level 1}}
+
+- id: KN-11 a
+  says: Both Militia are on the board.
+  given:
+    roads: {0: ["s:0:0:NE", "s:0:0:E"]}
+    knights: {0: {"c:0:0:N": "1", "c:0:0:NE": "1"}}
+    hands: {0: {wool: 1, ore: 1}}
+  do: [{recruit_knight: {vertex: "c:0:0:SE"}}]
+  then: {refused: KN-11}
+
+- id: KN-12 a
+  says: Promoting costs 1 Fleece and 1 Iron. An active Warden stays active, and the Militia comes back.
+  also: [BLD-01g, KN-14]
+  given: {roads: {0: ["s:0:0:NE"]}, knights: {0: {"c:0:0:N": "1 active"}}, hands: {0: {wool: 1, ore: 1}}}
+  do: [{promote_knight: {vertex: "c:0:0:N"}}]
+  then: {gets: {0: {wool: -1, ore: -1}}, at: {"c:0:0:N": knight 0 level 2 active}, supply: {0: {knight_1: 2, knight_2: 1}}}
+
+- id: KN-12 b
+  says: Only once per turn for each Warden.
+  given: {roads: {0: ["s:0:0:NE"]}, levels: {0: {politics: 3}}, knights: {0: {"c:0:0:N": "1"}}, hands: {0: {wool: 2, ore: 2}}}
+  do: [{promote_knight: {vertex: "c:0:0:N"}}, {promote_knight: {vertex: "c:0:0:N"}}]
+  then: {refused: KN-12, gets: {0: {wool: -1, ore: -1}}}
+
+- id: KN-12 c
+  says: A Champion needs Statecraft level 3.
+  also: [CIT-12]
+  given: {roads: {0: ["s:0:0:NE"]}, levels: {0: {politics: 2}}, knights: {0: {"c:0:0:N": "2"}}, hands: {0: {wool: 1, ore: 1}}}
+  do: [{promote_knight: {vertex: "c:0:0:N"}}]
+  then: {refused: CIT-12}
+
+- id: KN-12 d
+  says: With level 3, it works.
+  given: {roads: {0: ["s:0:0:NE"]}, levels: {0: {politics: 3}}, knights: {0: {"c:0:0:N": "2"}}, hands: {0: {wool: 1, ore: 1}}}
+  do: [{promote_knight: {vertex: "c:0:0:N"}}]
+  then: {gets: {0: {wool: -1, ore: -1}}, at: {"c:0:0:N": knight 0 level 3}}
+
+- id: KN-12 e
+  says: No Veteran left in the supply.
+  given:
+    roads: {0: ["s:0:0:NE", "s:0:0:E"]}
+    knights: {0: {"c:0:0:N": "1", "c:0:0:NE": "2", "c:0:0:SE": "2"}}
+    hands: {0: {wool: 1, ore: 1}}
+  do: [{promote_knight: {vertex: "c:0:0:N"}}]
+  then: {refused: KN-12}
+
+- id: KN-12 f
+  says: A Warden can be promoted in the turn it was recruited.
+  given: {roads: {0: ["s:0:0:NE"]}, hands: {0: {wool: 2, ore: 2}}}
+  do: [{recruit_knight: {vertex: "c:0:0:N"}}, {promote_knight: {vertex: "c:0:0:N"}}]
+  then: {gets: {0: {wool: -2, ore: -2}}, at: {"c:0:0:N": knight 0 level 2}}
+
+- id: KN-12 g
+  says: A Champion cannot be promoted any more.
+  given: {roads: {0: ["s:0:0:NE"]}, levels: {0: {politics: 5}}, knights: {0: {"c:0:0:N": "3"}}, hands: {0: {wool: 1, ore: 1}}}
+  do: [{promote_knight: {vertex: "c:0:0:N"}}]
+  then: {refused: KN-12}
+
+- id: KN-13 a
+  says: Activating costs 1 Grain, also right after recruiting.
+  also: [BLD-01h]
+  given: {roads: {0: ["s:0:0:NE"]}, hands: {0: {wool: 1, ore: 1, grain: 1}}}
+  do: [{recruit_knight: {vertex: "c:0:0:N"}}, {activate_knight: {vertex: "c:0:0:N"}}]
+  then: {gets: {0: {wool: -1, ore: -1, grain: -1}}, at: {"c:0:0:N": knight 0 level 1 active}}
+
+- id: KN-13 b
+  says: An active Warden cannot be activated again.
+  given: {roads: {0: ["s:0:0:NE"]}, knights: {0: {"c:0:0:N": "1 active"}}, hands: {0: {grain: 1}}}
+  do: [{activate_knight: {vertex: "c:0:0:N"}}]
+  then: {refused: KN-13}
