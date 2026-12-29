@@ -1,0 +1,283 @@
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useNavigate } from 'react-router'
+import { api } from '../api/client'
+import type { Game, View } from '../api/types'
+import { Problem } from '../app/Page'
+import { STYLES } from '../art/pictures'
+import { CardIcon, type EventFace } from '../art/icons'
+import { useSettings, type Motion } from '../settings'
+import { useGame } from '../store/game'
+import { CARDS, nameOf, useCardName } from './parts'
+
+const MOTIONS: Motion[] = ['normal', 'fast', 'off']
+
+export function Menu({ game, view, onClose }: { game: Game; view: View; onClose: () => void }) {
+  const { t } = useTranslation()
+  const { style, motion, confirm, change } = useSettings()
+  return (
+    <section className="sheet menu" data-open-menu>
+      <h2>
+        {t('menu.title')}
+        <button className="round" aria-label={t('game.close')} onClick={onClose}>
+          ✕
+        </button>
+      </h2>
+      <h3>{t('menu.style')}</h3>
+      <div className="row">
+        {STYLES.map((name) => (
+          <button key={name} aria-pressed={style === name} onClick={() => change({ style: name })}>
+            {t(`menu.style_${name}`)}
+          </button>
+        ))}
+      </div>
+      <h3>{t('menu.motion')}</h3>
+      <div className="row">
+        {MOTIONS.map((name) => (
+          <button key={name} aria-pressed={motion === name} onClick={() => change({ motion: name })}>
+            {t(`menu.motion_${name}`)}
+          </button>
+        ))}
+      </div>
+      <label className="flex min-h-11 items-center gap-2">
+        <input type="checkbox" checked={confirm} onChange={(event) => change({ confirm: event.target.checked })} />
+        {t('menu.confirm')}
+      </label>
+      <Link to="/" className="py-2 underline">
+        {t('menu.home')}
+      </Link>
+      <Report game={game} />
+      <Leaving game={game} view={view} />
+      {game.is_test && <Testing game={game} view={view} />}
+    </section>
+  )
+}
+
+function Report({ game }: { game: Game }) {
+  const { t } = useTranslation()
+  const [text, setText] = useState('')
+  const report = useMutation({ mutationFn: () => api.report(game.id, text.trim()), onSuccess: () => setText('') })
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    report.mutate()
+  }
+  return (
+    <details>
+      <summary className="cursor-pointer py-2">{t('menu.report')}</summary>
+      <form className="grid gap-2" onSubmit={submit}>
+        <textarea
+          aria-label={t('menu.report')}
+          className="py-2"
+          rows={3}
+          maxLength={2000}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+        <button type="submit" disabled={!text.trim() || report.isPending}>
+          {t('menu.send')}
+        </button>
+        {report.isSuccess && !text && (
+          <p role="status" className="good">
+            {t('decide.done')}
+          </p>
+        )}
+        <Problem error={report.error} />
+      </form>
+    </details>
+  )
+}
+
+/** Giving up, ending the game, and a bot for somebody who is away. */
+function Leaving({ game, view }: { game: Game; view: View }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const players = useGame((state) => state.players)
+  const [asked, setAsked] = useState<'leave' | 'end' | null>(null)
+  // The host can change while the game runs.
+  const { data: now = game } = useQuery({ queryKey: ['game', game.id], queryFn: () => api.game(game.id), staleTime: 0 })
+  const work = useMutation({ mutationFn: (request: () => Promise<unknown>) => request() })
+  const leave = useMutation({ mutationFn: () => api.leaveGame(game.id), onSuccess: () => navigate('/') })
+  const busy = work.isPending || leave.isPending
+  if (view.meta.phase === 'GAME_OVER' || view.players[view.me.seat]?.resigned) return null
+
+  const away = players.filter(
+    ({ seat, controller, online }) => seat !== view.me.seat && controller === 'human' && !online,
+  )
+  const sure = () => {
+    if (asked === 'leave') leave.mutate()
+    else work.mutate(() => api.endGame(game.id))
+    setAsked(null)
+  }
+  return (
+    <>
+      {away.map(({ seat, name }) => (
+        <button
+          key={seat}
+          data-give={seat}
+          disabled={busy}
+          onClick={() => work.mutate(() => api.giveToBot(game.id, seat))}
+        >
+          {t('menu.give_to_bot', { name })}
+        </button>
+      ))}
+      {asked ? (
+        <>
+          <p>{t(`menu.ask_${asked}`)}</p>
+          <div className="row">
+            <button className="main" data-sure={asked} disabled={busy} onClick={sure}>
+              {t(`menu.${asked}`)}
+            </button>
+            <button onClick={() => setAsked(null)}>{t('ask.cancel')}</button>
+          </div>
+        </>
+      ) : (
+        <div className="row">
+          <button data-ask="leave" disabled={busy} onClick={() => setAsked('leave')}>
+            {t('menu.leave')}
+          </button>
+          {now.you_are_host && (
+            <button data-ask="end" disabled={busy} onClick={() => setAsked('end')}>
+              {t('menu.end')}
+            </button>
+          )}
+        </div>
+      )}
+      <Problem error={work.error ?? leave.error} />
+    </>
+  )
+}
+
+// --- Only in test games ---
+
+const NUMBERS = [1, 2, 3, 4, 5, 6]
+const EVENTS: EventFace[] = ['ship', 'science', 'trade', 'politics']
+
+function Testing({ game, view }: { game: Game; view: View }) {
+  const { t } = useTranslation()
+  const cardName = useCardName()
+  const players = useGame((state) => state.players)
+  const [seat, setSeat] = useState(view.me.seat)
+  const [roll, setRoll] = useState({ marked: 6, plain: 6, event: 'science' as EventFace })
+  const situations = useQuery({ queryKey: ['situations'], queryFn: api.situations })
+  const change = useMutation({
+    mutationFn: ({ name, data }: { name: string; data: Record<string, unknown> }) =>
+      api.changeTestGame(game.id, name, data),
+  })
+  const button = (test: string, text: ReactNode, name: string, data: Record<string, unknown>, label?: string) => (
+    <button
+      key={test}
+      data-test={test}
+      aria-label={label}
+      title={label}
+      disabled={change.isPending}
+      onClick={() => change.mutate({ name, data })}
+    >
+      {text}
+    </button>
+  )
+  const number = (die: 'marked' | 'plain') => (
+    <select
+      aria-label={t(`names:dice.${die}_die`)}
+      data-die={die}
+      value={roll[die]}
+      onChange={(event) => setRoll({ ...roll, [die]: Number(event.target.value) })}
+    >
+      {NUMBERS.map((value) => (
+        <option key={value}>{value}</option>
+      ))}
+    </select>
+  )
+  return (
+    <section className="grid gap-2.5" data-testing>
+      <h2>{t('test.title')}</h2>
+      <div className="row">
+        {number('marked')}
+        {number('plain')}
+        <select
+          aria-label={t('names:dice.event_die')}
+          data-die="event"
+          value={roll.event}
+          onChange={(event) => setRoll({ ...roll, event: event.target.value as EventFace })}
+        >
+          {EVENTS.map((face) => (
+            <option key={face} value={face}>
+              {t(`names:dice.${face}`)}
+            </option>
+          ))}
+        </select>
+      </div>
+      {button('next_roll', t('test.next_roll'), 'next_roll', roll)}
+      <label className="flex items-center gap-2">
+        {t('test.player')}
+        <select
+          className="flex-1"
+          data-test-seat
+          value={seat}
+          onChange={(event) => setSeat(Number(event.target.value))}
+        >
+          {view.players.map((player) => (
+            <option key={player.seat} value={player.seat}>
+              {nameOf(players, player.seat)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {button('give_all', t('test.give_all'), 'give_cards', {
+        seat,
+        cards: Object.fromEntries(CARDS.map((card) => [card, 2])),
+      })}
+      <div className="row">
+        {CARDS.map((card) =>
+          button(
+            `give_${card}`,
+            <CardIcon card={card} />,
+            'give_cards',
+            { seat, cards: { [card]: 1 } },
+            cardName(card),
+          ),
+        )}
+      </div>
+      {button('wake', t('test.wake'), 'knights', { seat, active: true })}
+      {button('raiders', t('test.raiders'), 'raiders', { position: view.barbarians.length - 1 })}
+      <div className="row">
+        {button('pause_bots', t('test.pause'), 'pause_bots', { on: true })}
+        {button('resume_bots', t('test.go_on'), 'pause_bots', { on: false })}
+      </div>
+      {change.isError && (
+        <p role="alert" className="bad">
+          {t('test.refused')}
+        </p>
+      )}
+      <details>
+        <summary className="cursor-pointer py-2">{t('test.other')}</summary>
+        <ul>
+          {situations.data?.map(({ name }) => (
+            <li key={name}>
+              <Link to={`/test/${name}`} className="block py-1.5 underline">
+                {name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </section>
+  )
+}
+
+/** A bot plays for me, for example because I was away for too long. */
+export function AwayBar({ game }: { game: Game }) {
+  const { t } = useTranslation()
+  const back = useMutation({ mutationFn: () => api.takeBack(game.id) })
+  return (
+    <section className="ask" data-away>
+      <p>
+        <b>{t('game.bot_plays')}</b>
+      </p>
+      <button className="main" data-action="take_back" disabled={back.isPending} onClick={() => back.mutate()}>
+        {t('game.take_back')}
+      </button>
+      <Problem error={back.error} />
+    </section>
+  )
+}

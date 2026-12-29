@@ -1,0 +1,241 @@
+// A player that sees only the screen. It finds controls by their data attributes, never by their text:
+//   data-action="<command>"   a control that sends this command, or starts it
+//   data-target="<place>"     a place on the map that can be tapped now
+//   data-decision="<kind>"    a sheet that asks for cards
+//   data-pick, data-choose    something to choose in a sheet
+//   data-ready="true"         nothing moves and nothing is being sent
+import { chromium } from '@playwright/test'
+
+const BASE = `http://localhost:${process.env.UI_PORT}`
+const TAB = {
+  build_road: 'build',
+  build_ship: 'build',
+  build_settlement: 'build',
+  build_city: 'build',
+  build_city_wall: 'build',
+  move_ship: 'build',
+  recruit_knight: 'wardens',
+  activate_knight: 'wardens',
+  promote_knight: 'wardens',
+  improve_city: 'improve',
+  bank_trade: 'trade',
+  propose_trade: 'trade',
+  play_progress_card: 'cards',
+  discard_progress_card: 'cards',
+}
+const WARDEN = {
+  move_knight: 'move',
+  displace_knight: 'move',
+  chase_robber: 'chase_robber',
+  chase_pirate: 'chase_pirate',
+}
+
+export const launch = () => chromium.launch({ channel: 'chrome' })
+
+/** Always the same numbers for the same seed, so a problem can be repeated. */
+export function numbers(seed) {
+  let a = seed
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+export class Robot {
+  constructor(page, random) {
+    this.page = page
+    this.random = random
+    this.sent = [] // what the page sent: commands, decision:<kind> and card:<type>
+    this.problems = []
+    this.view = null
+    this.tapped = [] // places on the map that were tapped and still have to appear in a command
+    this.said = '' // the commands since the first of these taps
+    this.waiting = new Map()
+    page.on('console', (message) => message.type() === 'error' && this.problems.push(`console: ${message.text()}`))
+    page.on('pageerror', (error) => this.problems.push(`error in the page: ${error.message}`))
+    page.on('websocket', (socket) => {
+      socket.on('framesent', ({ payload }) => this.#sent(JSON.parse(payload)))
+      socket.on('framereceived', ({ payload }) => this.#received(JSON.parse(payload)))
+    })
+  }
+
+  static async open(browser, { name = 'Robot', size = '1366x768', seed = 1 } = {}) {
+    const [width, height] = size.split('x').map(Number)
+    const context = await browser.newContext({ viewport: { width, height } })
+    context.setDefaultTimeout(8000)
+    const answer = await context.request.post(`${BASE}/api/v1/session`, { data: { nickname: name } })
+    if (!answer.ok()) throw new Error(`sign-in: ${answer.status()}`)
+    return new Robot(await context.newPage(), numbers(seed))
+  }
+
+  #sent({ type, id, command }) {
+    if (type !== 'command') return
+    const { decisions, playable_cards: cards } = this.view.legal
+    let name = command.kind
+    if (name === 'resolve_decision')
+      name = `decision:${decisions.find((entry) => entry.id === command.decision_id)?.kind}`
+    if (name === 'play_progress_card')
+      name = `card:${cards.find((entry) => entry.card_id === command.card_id)?.card_type}`
+    this.waiting.set(id, { name, command })
+    this.said += JSON.stringify(command)
+    this.sent.push(name)
+  }
+
+  #received(message) {
+    if (message.view) this.view = message.view
+    if (message.type !== 'command_result' || message.ok) return
+    const { name, command } = this.waiting.get(message.id) ?? {}
+    // The game can move on between the look at the screen and the tap. Everything else must not be offered.
+    if (message.error.code === 'TRADE_NO_LONGER_VALID' || message.error.code === 'UNKNOWN_DECISION') return
+    this.problems.push(`the server refused ${name}: ${message.error.code} ${JSON.stringify(command)}`)
+  }
+
+  async go(path, query) {
+    await this.page.goto(`${BASE}${path}?${query}`)
+    await this.ready()
+  }
+
+  ready = () =>
+    this.page
+      .locator('[data-ready="true"], [data-moment="dice"], [data-action="close_moment"]')
+      .first()
+      .waitFor({ state: 'attached' })
+  all = (selector) => this.page.locator(selector).filter({ visible: true })
+  any = async (selector) => (await this.all(selector).count()) > 0
+  one = (list) => list[Math.floor(this.random() * list.length)]
+
+  async tapOne(selector) {
+    const found = this.all(selector)
+    const count = await found.count()
+    if (!count) return false
+    const chosen = found.nth(Math.floor(this.random() * count))
+    const place = await chosen.getAttribute('data-target').catch(() => null)
+    try {
+      await chosen.click({ timeout: 1500 })
+    } catch (error) {
+      if (!(await chosen.count())) return false // gone in the meantime
+      const about = error.message.match(/<[^>]+>[^\n]*intercepts pointer events/)?.[0]
+      this.problems.push(`cannot tap ${selector}: ${about ?? error.message.split('\n')[0]}`)
+      return false
+    }
+    if (place) this.tapped.push(place)
+    return true
+  }
+
+  /** What was tapped is what has to be sent, not a place next to it. */
+  checkPlaces(atTheEnd = false) {
+    if (!this.said) return // for example the first of two places
+    // For Bandit and Corsair the place comes with the second answer.
+    if (!atTheEnd && /"target":"(robber|pirate)"/.test(this.said) && !this.said.includes('"hex"')) return
+    for (const place of this.tapped)
+      if (!this.said.includes(`"${place}"`)) this.problems.push(`${place} was tapped, but the page sent ${this.said}`)
+    this.tapped = []
+    this.said = ''
+  }
+
+  /** Choose cards until the main button can be pressed. */
+  async sheet() {
+    const kind = await this.all('[data-decision]').first().getAttribute('data-decision')
+    for (let i = 0; i < 40; i++) {
+      const done = this.all('[data-decision] .main[data-action="resolve_decision"]:enabled')
+      if (await done.count()) return this.tapOne('[data-decision] .main[data-action="resolve_decision"]:enabled')
+      if (kind === 'choose_progress_deck')
+        return this.tapOne('[data-decision] [data-action="resolve_decision"]:enabled')
+      const more =
+        '[data-decision] button[data-pick]:enabled, [data-decision] [data-pick] button:first-of-type:enabled, [data-decision] [data-choose][aria-pressed="false"]'
+      if (!(await this.tapOne(more))) return false
+    }
+    return false
+  }
+
+  /** Something on the screen waits for an answer: a window, a sheet or a place. Returns false if nothing does. */
+  async answer() {
+    if (await this.any('[data-moment="dice"]')) return this.tapOne('[data-moment="dice"]')
+    if (await this.any('[data-moment="attack"]')) {
+      await this.all('[data-action="close_moment"]').first().waitFor()
+      return this.tapOne('[data-action="close_moment"]')
+    }
+    if (await this.any('[data-decision]')) return this.sheet()
+    if (await this.any('[data-target]')) {
+      if (this.random() < 0.15 && (await this.any('.ask [data-action="choice"]')))
+        return this.tapOne('.ask [data-action="choice"]')
+      const seq = this.view.meta.seq
+      this.checkPlaces()
+      // A coloured dot: I can steal a card there. Two dots: I can choose from whom.
+      const best = ['[data-target]:has(.seat ~ .seat)', '[data-target]:has(.seat)', '[data-target]']
+      const found = await Promise.all(best.map((selector) => this.any(selector)))
+      if (!(await this.tapOne(best[found.indexOf(true)]))) return false
+      if (this.view.meta.seq === seq && (await this.any('.ask .main[data-action]')))
+        return this.tapOne('.ask .main[data-action]')
+      return true
+    }
+    if (await this.any('.ask [data-action="choice"]')) return this.tapOne('.ask [data-action="choice"]')
+    return false
+  }
+
+  /** Start one command. Returns false if the screen does not offer it now. */
+  async start(command) {
+    if (command.startsWith('card:')) {
+      await this.openTab('cards')
+      if (
+        !(await this.tapOne(
+          `[data-card="${command.slice(5)}"] [data-action="play_progress_card"]:not([aria-disabled="true"])`,
+        ))
+      )
+        return false
+      await this.tapOne('.wizard [data-die]')
+      await this.tapOne('.wizard [data-action="choice"]')
+      return true
+    }
+    if (command === 'bank_trade' || command === 'propose_trade') return this.trade(command)
+    if (WARDEN[command]) {
+      for (const { vertex } of this.view.board.knights.filter((knight) => knight.owner === this.view.me.seat)) {
+        if (command === 'displace_knight' && !this.view.legal.knights?.displace[vertex]?.length) continue
+        await this.openTab('wardens')
+        await this.tapOne(`[data-warden="${vertex}"]`)
+        if (await this.tapOne(`[data-action="warden_${WARDEN[command]}"]:not([aria-disabled="true"])`)) return true
+      }
+      return false
+    }
+    if (TAB[command]) await this.openTab(TAB[command])
+    return this.tapOne(`[data-action="${command}"]:not([aria-disabled="true"]):enabled`)
+  }
+
+  async openTab(tab) {
+    if (!(await this.any(`[data-drawer="${tab}"]`))) await this.tapOne(`[data-tab="${tab}"]`)
+  }
+
+  async trade(command) {
+    if (await this.any('[data-side] [data-pick] button')) await this.tapOne('[data-tab="trade"]') // close it: start with nothing chosen
+    await this.openTab('trade')
+    const { hand } = this.view.me
+    const rates = this.view.legal.bank_rates ?? {}
+    const give = this.one(
+      Object.keys(hand).filter((card) => hand[card] >= (command === 'bank_trade' ? (rates[card] ?? 99) : 1)),
+    )
+    if (!give) return false
+    const get = this.one(Object.keys(hand).filter((card) => card !== give))
+    await this.tapOne(`[data-side="give"] [data-pick="${give}"]`)
+    for (let i = 1; command === 'bank_trade' && i < rates[give]; i++)
+      await this.tapOne(`[data-side="give"] [data-pick="${give}"] button:first-of-type`)
+    await this.tapOne(`[data-side="get"] [data-pick="${get}"]`)
+    return this.tapOne(`[data-action="${command}"]:enabled`)
+  }
+
+  /** What a person could press now, in all tabs. */
+  offers() {
+    const { legal } = this.view
+    const { build, knights, improve, move_ship: ships } = legal
+    const list = []
+    for (const [what, entry] of Object.entries(build ?? {}))
+      if (entry.affordable && (entry.edges ?? entry.vertices).length) list.push(`build_${what}`)
+    for (const what of ['recruit', 'activate', 'promote'])
+      if (knights?.[what].affordable && knights[what].vertices.length) list.push(`${what}_knight`)
+    if (Object.keys(ships ?? {}).length) list.push('move_ship')
+    if (Object.values(improve ?? {}).some((track) => track.allowed && track.affordable)) list.push('improve_city')
+    for (const card of legal.playable_cards) list.push(`card:${card.card_type}`)
+    return list
+  }
+}
