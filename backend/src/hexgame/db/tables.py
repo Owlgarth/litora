@@ -1,0 +1,159 @@
+"""The tables as Python classes. The migrations create them, `hexgame migrate --check` compares both."""
+
+from datetime import datetime
+from typing import Any, ClassVar
+from uuid import UUID
+
+from sqlalchemy import BigInteger, ForeignKey, ForeignKeyConstraint, Identity, SmallInteger, Text, func
+from sqlalchemy.dialects.postgresql import ARRAY, BYTEA, JSONB, TIMESTAMP
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    type_annotation_map: ClassVar = {
+        str: Text,
+        bytes: BYTEA,
+        datetime: TIMESTAMP(timezone=True),
+        dict[str, Any]: JSONB(none_as_null=True),  # None is an empty field, not the JSON value null
+        list[int]: ARRAY(SmallInteger),
+    }
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    nickname: Mapped[str]
+    locale: Mapped[str] = mapped_column(server_default="en")
+    settings: Mapped[dict[str, Any]] = mapped_column(server_default="{}")
+    device_code_hash: Mapped[bytes | None] = mapped_column(unique=True)
+    device_code_expires_at: Mapped[datetime | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    last_seen_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    deleted_at: Mapped[datetime | None]
+
+
+class AuthSession(Base):
+    __tablename__ = "auth_sessions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    token_hash: Mapped[bytes] = mapped_column(unique=True)
+    user_agent: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    last_seen_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    expires_at: Mapped[datetime]
+    revoked_at: Mapped[datetime | None]
+
+
+class Game(Base):
+    __tablename__ = "games"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    status: Mapped[str]
+    invite_code: Mapped[str | None] = mapped_column(unique=True)
+    host_user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    player_count: Mapped[int] = mapped_column(SmallInteger)
+    scenario_id: Mapped[str]
+    scenario_version: Mapped[int]
+    scenario_def: Mapped[dict[str, Any]]
+    rules_config: Mapped[dict[str, Any]]
+    is_test: Mapped[bool] = mapped_column(server_default="false", default=False)
+    timers: Mapped[dict[str, Any]] = mapped_column(server_default="{}")
+    engine_version: Mapped[str]
+    rng_seed: Mapped[bytes | None]
+    bot_seed: Mapped[int | None] = mapped_column(BigInteger)
+    head_step: Mapped[int] = mapped_column(server_default="0", default=0)
+    head_seq: Mapped[int] = mapped_column(BigInteger, server_default="0", default=0)
+    head_state_hash: Mapped[bytes | None]
+    turn_deadline: Mapped[datetime | None]
+    decision_deadline: Mapped[datetime | None]
+    winner_seat: Mapped[int | None] = mapped_column(SmallInteger)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    started_at: Mapped[datetime | None]
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    finished_at: Mapped[datetime | None]
+
+
+class GameSeat(Base):
+    __tablename__ = "game_seats"
+
+    game_id: Mapped[UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), primary_key=True)
+    seat: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    controller: Mapped[str]
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    bot_difficulty: Mapped[str | None]
+    display_name: Mapped[str | None]
+    color_key: Mapped[str | None]
+    joined_at: Mapped[datetime | None]
+    resigned_at: Mapped[datetime | None]
+    final_vp: Mapped[int | None] = mapped_column(SmallInteger)
+    final_rank: Mapped[int | None] = mapped_column(SmallInteger)
+
+
+class Move(Base):
+    __tablename__ = "moves"
+
+    game_id: Mapped[UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), primary_key=True)
+    step: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    turn_no: Mapped[int]
+    phase: Mapped[str]
+    active_seat: Mapped[int | None] = mapped_column(SmallInteger)
+    seat: Mapped[int | None] = mapped_column(SmallInteger)
+    actor_kind: Mapped[str]
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    command_kind: Mapped[str]
+    command: Mapped[dict[str, Any]]
+    decision_id: Mapped[str | None]
+    client_msg_id: Mapped[UUID | None]
+    seq_from: Mapped[int] = mapped_column(BigInteger)
+    seq_to: Mapped[int] = mapped_column(BigInteger)
+    state_hash_after: Mapped[bytes]
+    vp_after: Mapped[list[int]]
+    actor_meta: Mapped[dict[str, Any] | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class StoredEvent(Base):
+    __tablename__ = "events"
+    __table_args__ = (ForeignKeyConstraint(["game_id", "step"], ["moves.game_id", "moves.step"], ondelete="CASCADE"),)
+
+    game_id: Mapped[UUID] = mapped_column(primary_key=True)
+    seq: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    step: Mapped[int]
+    type: Mapped[str]
+    type_version: Mapped[int] = mapped_column(SmallInteger, server_default="1", default=1)
+    payload: Mapped[dict[str, Any]]
+    visible_to: Mapped[list[int] | None]
+    public_payload: Mapped[dict[str, Any] | None]
+
+
+class Snapshot(Base):
+    __tablename__ = "snapshots"
+
+    game_id: Mapped[UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), primary_key=True)
+    step: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    seq: Mapped[int] = mapped_column(BigInteger)
+    reason: Mapped[str]
+    engine_version: Mapped[str]
+    format_version: Mapped[int]
+    codec: Mapped[str] = mapped_column(server_default="zstd+json", default="zstd+json")
+    state: Mapped[bytes]
+    state_hash: Mapped[bytes]
+    size_bytes: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class RejectedCommand(Base):
+    __tablename__ = "rejected_commands"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    game_id: Mapped[UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"))
+    at_step: Mapped[int]
+    seat: Mapped[int | None] = mapped_column(SmallInteger)
+    actor_kind: Mapped[str]
+    user_id: Mapped[UUID | None]
+    command: Mapped[dict[str, Any]]
+    error_code: Mapped[str]
+    rule_id: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

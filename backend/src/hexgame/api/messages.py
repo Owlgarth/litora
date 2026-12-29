@@ -1,0 +1,294 @@
+"""Everything that travels between browser and server. The browser gets its TypeScript types from these classes."""
+
+from dataclasses import MISSING, fields
+from datetime import datetime
+from typing import Annotated, Any, Literal, get_type_hints
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, ValidationError, create_model
+
+from hexgame.engine.commands import COMMANDS, Command
+from hexgame.engine.view import MapShape, SeenEvent, View
+from hexgame.engine.words import Controller, ErrorCode, Json
+
+type Nickname = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=24)]
+type BotLevel = Literal["easy"]  # medium and hard come with their bots
+type MapName = Literal["the_bay", "four_corners", "three_large_islands"]
+type Seconds = Annotated[int, Field(ge=120, le=3600)] | None
+type ColorKey = Literal[
+    "yellow",
+    "violet",
+    "magenta",
+    "black",
+    "lime",
+    "mint",
+    "turquoise",
+    "cyan",
+    "periwinkle",
+    "navy",
+    "plum",
+    "orchid",
+    "rose",
+    "coral",
+    "burgundy",
+    "olive",
+]
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+# --- Requests ---
+
+
+class SignIn(Strict):
+    nickname: Nickname
+
+
+class DeviceCodeIn(Strict):
+    code: Annotated[str, StringConstraints(min_length=8, max_length=12)]
+
+
+class JoinGame(Strict):
+    seat: Annotated[int, Field(ge=0, le=3)] | None = None
+
+
+class SeatChange(Strict):
+    type: Literal["open", "bot"]
+    difficulty: BotLevel = "easy"
+
+
+class MySeatChange(Strict):
+    seat: Annotated[int, Field(ge=0, le=3)] | None = None
+    color_key: ColorKey | None = None
+
+
+class Timers(Strict):
+    turn_timeout_s: Seconds = None
+    decision_timeout_s: Seconds = None
+    trade_wait_s: Literal[15, 30, 45, 60] = 30
+
+
+class GameChange(Strict):
+    """Only the fields that are there are changed."""
+
+    scenario_id: MapName | None = None
+    player_count: Literal[3, 4] | None = None
+    vp_target: Annotated[int, Field(ge=10, le=25)] | None = None
+    timers: Timers | None = None
+
+
+class GiveToBot(Strict):
+    difficulty: BotLevel = "easy"
+
+
+class ReportIn(Strict):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+
+
+# --- Answers ---
+
+
+class ErrorBody(BaseModel):
+    code: str
+    message_key: str  # errors.<code in small letters>
+    details: Json
+
+
+class ErrorOut(BaseModel):
+    error: ErrorBody
+
+
+class UserOut(BaseModel):
+    id: UUID
+    nickname: str
+
+
+class DeviceCodeOut(BaseModel):
+    code: str
+    expires_at: datetime
+
+
+class SeatOut(BaseModel):
+    seat: int
+    controller: Literal["open", "human", "bot"]
+    name: str | None
+    color_key: ColorKey | None
+    difficulty: str | None
+    online: bool
+    you: bool
+
+
+class TimersOut(BaseModel):
+    turn_timeout_s: int | None
+    decision_timeout_s: int | None
+    trade_wait_s: int
+
+
+class GameOut(BaseModel):
+    """A lobby, or a line in the list of my games."""
+
+    id: UUID
+    status: Literal["lobby", "in_progress", "finished", "abandoned"]
+    invite_code: str | None
+    you_are_host: bool
+    is_test: bool
+    player_count: int
+    scenario_id: str
+    vp_target: int
+    timers: TimersOut
+    seats: list[SeatOut]
+    can_start: bool
+    updated_at: datetime
+    winner_seat: int | None
+
+
+class ScenarioOut(BaseModel):
+    """What everybody may see of a map before the start: land, sea and harbor places."""
+
+    id: MapName
+    vp_target: int
+    shape: MapShape
+    islands: dict[str, int]  # land hex to island
+    harbors: list[str]  # edges
+
+
+# --- Live connection: browser to server ---
+
+
+def _command_model(kind: str, command: type[Command]) -> type[BaseModel]:
+    hints = get_type_hints(command)
+    values: dict[str, Any] = {"kind": (Literal[kind], kind)}
+    for entry in fields(command):
+        default = ... if entry.default is MISSING else entry.default
+        values[entry.name] = (hints[entry.name], {} if entry.default_factory is not MISSING else default)
+    return create_model(f"{command.__name__}Command", __config__=ConfigDict(extra="forbid", strict=True), **values)
+
+
+COMMAND_MODELS = {kind: _command_model(kind, command) for kind, command in COMMANDS.items()}
+
+
+def parse_command(data: Json) -> Command | None:
+    """None if this is not a command. The engine checks everything else."""
+    model = COMMAND_MODELS.get(str(data.get("kind")))
+    if model is None:
+        return None
+    try:
+        checked = model.model_validate(data)
+    except ValidationError:
+        return None
+    values = {name: getattr(checked, name) for name in model.model_fields if name != "kind"}
+    return COMMANDS[data["kind"]](**values)
+
+
+class CommandMessage(Strict):
+    type: Literal["command"]
+    id: UUID  # the browser makes it. The same ID twice is done only once
+    command: Json  # one of the ...Command types
+
+
+class ResyncMessage(Strict):
+    type: Literal["resync"]
+    after_seq: int
+
+
+class TradeTableMessage(Strict):
+    """A person has the trade table open. The bot whose turn it is waits a moment."""
+
+    type: Literal["trade_table"]
+    open: bool
+
+
+type ClientMessage = Annotated[CommandMessage | ResyncMessage | TradeTableMessage, Field(discriminator="type")]
+CLIENT_MESSAGE: TypeAdapter[Any] = TypeAdapter(ClientMessage)
+
+
+# --- Live connection: server to browser ---
+
+
+class LivePlayer(BaseModel):
+    seat: int
+    name: str
+    color_key: ColorKey
+    controller: Controller
+    online: bool
+    can_return: bool  # a bot plays for this person at the moment
+
+
+class LobbyMessage(BaseModel):
+    type: Literal["lobby"] = "lobby"
+    lobby: GameOut
+
+
+class WelcomeMessage(BaseModel):
+    type: Literal["welcome"] = "welcome"
+    seat: int
+    seq: int
+    view: View
+    shape: MapShape
+    players: list[LivePlayer]
+    game: GameOut
+
+
+class UpdateMessage(BaseModel):
+    type: Literal["update"] = "update"
+    from_seq: int
+    to_seq: int
+    events: list[SeenEvent]
+    view: View
+
+
+class CommandResultMessage(BaseModel):
+    type: Literal["command_result"] = "command_result"
+    id: UUID
+    ok: bool
+    error: ErrorBody | None = None
+
+
+class PresenceMessage(BaseModel):
+    type: Literal["presence"] = "presence"
+    players: list[LivePlayer]
+
+
+class TimerMessage(BaseModel):
+    type: Literal["timer"] = "timer"
+    kind: Literal["turn", "decision"]
+    deadline: datetime | None
+
+
+class ClosedMessage(BaseModel):
+    """The lobby was deleted, or this person left."""
+
+    type: Literal["closed"] = "closed"
+
+
+class PingMessage(BaseModel):
+    """Every 20 seconds. If nothing comes for 45 seconds, the browser connects again."""
+
+    type: Literal["ping"] = "ping"
+
+
+type ServerMessage = Annotated[
+    LobbyMessage
+    | WelcomeMessage
+    | UpdateMessage
+    | CommandResultMessage
+    | PresenceMessage
+    | TimerMessage
+    | ClosedMessage
+    | PingMessage,
+    Field(discriminator="type"),
+]
+
+
+def error_body(code: str, details: Json) -> ErrorBody:
+    return ErrorBody(code=code, message_key=f"errors.{code.lower()}", details=details)
+
+
+class LiveTypes(BaseModel):
+    """Never sent. It brings the types of the live connection into the description of the API."""
+
+    client: ClientMessage
+    server: ServerMessage
+    error_code: ErrorCode

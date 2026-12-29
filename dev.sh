@@ -11,19 +11,21 @@ usage() {
 Usage: ./dev.sh <command> [args]
 
 Start
-  up                  Start the server and the client in the background and wait until they answer
-  down                Stop both
+  up                  Start database, server and client in the background and wait until they answer
+  down                Stop server and client. The database keeps running
+  db [stop]           Start or stop only the database. The saved games stay
   backend, frontend   Start one of them in this terminal. Both reload when a file changes
 
 Tools
   setup               Install the packages of both parts and create .env
-  hexgame <args>      The command line tool of the server
+  hexgame <args>      The command line tool of the server, for example: migrate, show-game <id>, check-game <id>
   pnpm <args>         pnpm in frontend/
   gen-types           Write the TypeScript types of the API again
 
 Quality
   lint                Format the code and fix what can be fixed
-  check [--all]       Check format, types, layers and names. --all adds the production build
+  check [--all]       Check format, types, layers, names and the engine. --all adds the database,
+                      the server and the production build
   proof <name>        Run one proof and print its details:
                       layers, names, shortcuts   how the code is built
                       foundation, map            the base of the engine, and a new board as text
@@ -33,6 +35,9 @@ Quality
                       secrets                    nobody sees what the rules keep secret
                       bots [--games 100]         bots play whole games, with a report
                       bot-examples               what the bot does in clear positions
+                      lobby [2 3]                signing in and waiting rooms, all checks or some
+                      live [1 4]                 whole games over real connections, with crashes
+                      situations [1]             every test situation, and the testing menu
   look <path> [name]  Take a screenshot of a page into tmp/look/. Needs ./dev.sh up
 EOF
 }
@@ -64,6 +69,17 @@ start_frontend() {
     exec node_modules/.bin/vite
 }
 
+# The database runs in Docker. Any other PostgreSQL on the same port is fine too.
+db_answers() { (exec 3<>"/dev/tcp/$POSTGRES_HOST/$POSTGRES_PORT") 2>/dev/null; }
+
+start_db() {
+    db_answers && return 0
+    docker info >/dev/null 2>&1 || die "the database needs Docker, and Docker is not running. Start Docker Desktop"
+    docker compose up --detach --wait db
+}
+
+migrate() { backend_run hexgame migrate 2>tmp/migrate.log || { cat tmp/migrate.log >&2; die "the tables could not be created"; }; }
+
 answers() { curl -sf -o /dev/null "http://localhost:$1"; }
 
 wait_for() {
@@ -78,6 +94,8 @@ wait_for() {
 
 up() {
     down
+    start_db
+    migrate
     ! answers "$API_PORT/healthz" || die "another program uses port $API_PORT. Change API_PORT in .env"
     ! answers "$UI_PORT/" || die "another program uses port $UI_PORT. Change UI_PORT in .env"
     (start_backend) >tmp/backend.log 2>&1 &
@@ -117,7 +135,8 @@ step() {
 }
 
 write_types() {
-    backend_run hexgame openapi >tmp/openapi.json
+    # With the test tools, whatever .env says: the browser needs their types too.
+    TEST_TOOLS=true backend_run hexgame openapi >tmp/openapi.json
     frontend_run exec openapi-typescript ../tmp/openapi.json -o "$1" >/dev/null
 }
 
@@ -136,6 +155,10 @@ proof() {
         secrets) tool check_secrets "${@:2}" ;;
         bots) tool bot_games "${@:2}" ;;
         bot-examples) tool bot_examples ;;
+        lobby) with_db lobby_play "${@:2}" ;;
+        live) with_db live_play "${@:2}" ;;
+        situations) with_db situation_play "${@:2}" ;;
+        play) with_db screen_play "${@:2}" ;;
         "" | -*) die "which proof? Run ./dev.sh for the list" ;;
         *) tool examples "$1" ;;
     esac
@@ -144,6 +167,20 @@ proof() {
 tool() {
     [ -f "tools/$1.py" ] || die "tools/$1.py does not exist yet"
     PYTHONDONTWRITEBYTECODE=1 backend_run python "../tools/$1.py" "${@:2}"
+}
+
+# These proofs start servers of their own, with empty databases that they delete again.
+with_db() {
+    load_env
+    start_db
+    tool "$@"
+}
+
+tables_are_current() {
+    load_env
+    start_db
+    migrate
+    backend_run hexgame migrate --check
 }
 
 check() {
@@ -158,6 +195,13 @@ check() {
     [ ! -f tools/random_games.py ] || step "random games" proof random --games 20
     [ ! -f tools/check_secrets.py ] || step "secrets" proof secrets --games 20
     [ ! -f tools/bot_games.py ] || step "bots" proof bots --games 16
+    if [ "${1:-}" = "--all" ]; then
+        step "tables" tables_are_current
+        [ ! -f tools/lobby_play.py ] || step "lobby" proof lobby
+        [ ! -f tools/live_play.py ] || step "live games" proof live
+        [ ! -f tools/situation_play.py ] || step "situations" proof situations
+        [ ! -f tools/screen_play.py ] || step "screen" proof play
+    fi
     if [ -f frontend/package.json ]; then
         step "names" proof names
         step "frontend format" frontend_run format:check
@@ -187,15 +231,24 @@ case "$command" in
         up
         ;;
     down) down ;;
+    db)
+        load_env
+        if [ "${1:-}" = stop ]; then docker compose stop db; else start_db; fi
+        ;;
     backend)
         load_env
+        start_db
+        migrate
         start_backend
         ;;
     frontend)
         load_env
         start_frontend
         ;;
-    hexgame) backend_run hexgame "$@" ;;
+    hexgame)
+        load_env
+        backend_run hexgame "$@"
+        ;;
     pnpm) (cd frontend && pnpm "$@") ;;
     gen-types) write_types "src/api/generated/openapi.ts" ;;
     lint)

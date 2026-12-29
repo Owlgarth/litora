@@ -13,7 +13,7 @@ MAY_USE = {
     "bots": {"engine"},
     "db": set(),
     "services": {"engine", "bots", "db"},
-    "api": {"engine", "services"},
+    "api": {"engine", "db", "services"},
     "cli": {"engine", "bots", "db", "services", "api"},
 }
 # The engine gives the same result every time: no clock, no chance of its own, no files or network while playing.

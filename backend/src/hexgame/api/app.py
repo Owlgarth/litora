@@ -1,16 +1,67 @@
-from fastapi import APIRouter, FastAPI
+import json
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
+from fastapi import APIRouter, FastAPI, Request, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from hexgame.api import accounts, games, live
+from hexgame.api.deps import Services, same_site, services_of
+from hexgame.api.messages import ErrorOut, LiveTypes, error_body
 from hexgame.api.schemas import Features
+from hexgame.db.database import Database
+from hexgame.services.errors import ServiceError
 from hexgame.settings import get_settings
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    services = app.state.services = Services(Database(get_settings().database_url))
+    yield
+    await services.db.close()
+
+
+def error_answer(problem: ServiceError) -> JSONResponse:
+    """The one form that all errors have."""
+    body = ErrorOut(error=error_body(problem.code, problem.details))
+    return JSONResponse(body.model_dump(mode="json"), status_code=problem.status)
 
 
 def create_app() -> FastAPI:
     app = FastAPI(
+        lifespan=lifespan,
         title="Litora",
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
     )
-    router = APIRouter(prefix="/api/v1")
+    router = APIRouter(prefix="/api/v1", responses={"4XX": {"model": ErrorOut}})
+
+    @app.exception_handler(ServiceError)
+    async def refused(request: Request, problem: ServiceError) -> JSONResponse:
+        return error_answer(problem)
+
+    @app.exception_handler(RequestValidationError)
+    async def wrong_shape(request: Request, problem: RequestValidationError) -> Response:
+        """The usual answer of FastAPI, but as plain ASCII: letters that are not valid would break it."""
+        text = json.dumps({"detail": jsonable_encoder(problem.errors())})
+        return Response(text, status_code=422, media_type="application/json")
+
+    @app.exception_handler(404)
+    async def no_such_path(request: Request, problem: Exception) -> JSONResponse:
+        return error_answer(ServiceError("NOT_FOUND"))
+
+    @app.exception_handler(500)
+    async def broken(request: Request, problem: Exception) -> JSONResponse:
+        """The log gets the whole story, the browser only that something went wrong."""
+        return error_answer(ServiceError("INTERNAL"))
+
+    @app.middleware("http")
+    async def only_our_pages(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+        if request.method not in ("GET", "HEAD") and not same_site(request):
+            return error_answer(ServiceError("FORBIDDEN"))
+        return await call_next(request)
 
     @router.get("/features", response_model=Features)
     def features() -> Features:
@@ -18,7 +69,22 @@ def create_app() -> FastAPI:
 
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict[str, str]:
+        """The server runs. This does not ask the database."""
         return {"status": "ok"}
 
+    @app.get("/readyz", include_in_schema=False)
+    async def readyz(request: Request) -> JSONResponse:
+        """The server can work: the database answers and has its tables."""
+        if await services_of(request).db.is_ready():
+            return JSONResponse({"status": "ready"})
+        return JSONResponse({"status": "no database"}, status_code=503)
+
+    @app.webhooks.get("live-connection", response_model=LiveTypes)
+    def live_connection() -> None:
+        """Only a description of the messages on /api/v1/ws/games/{id}. The browser gets its types from it."""
+
+    router.include_router(accounts.router)
+    router.include_router(games.router)
+    router.include_router(live.router)
     app.include_router(router)
     return app

@@ -1,0 +1,138 @@
+"""Games before their start: maps, waiting rooms and seats."""
+
+from functools import lru_cache
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Path
+
+from hexgame.api.deps import Db, Me, Services, Shared
+from hexgame.api.messages import GameChange, GameOut, JoinGame, MySeatChange, ScenarioOut, SeatChange
+from hexgame.db.tables import Game, GameSeat, User
+from hexgame.engine.projection import map_shape
+from hexgame.engine.scenario import hex_id
+from hexgame.services import lobby
+
+router = APIRouter(tags=["games"])
+
+SeatNumber = Annotated[int, Path(ge=0, le=3)]
+
+
+def game_out(game: Game, seats: list[GameSeat], user: User, online: set[UUID]) -> GameOut:
+    """The game as this person sees it."""
+    return GameOut.model_validate(
+        {
+            "id": game.id,
+            "status": game.status,
+            "invite_code": game.invite_code,
+            "you_are_host": game.host_user_id == user.id,
+            "is_test": game.is_test,
+            "player_count": game.player_count,
+            "scenario_id": game.scenario_id,
+            "vp_target": game.rules_config["vp_target"],
+            "timers": game.timers,
+            "seats": [
+                {
+                    "seat": seat.seat,
+                    "controller": seat.controller,
+                    "name": seat.display_name,
+                    "color_key": seat.color_key,
+                    "difficulty": seat.bot_difficulty,
+                    "online": seat.controller == "bot" or seat.user_id in online,
+                    "you": seat.user_id == user.id,
+                }
+                for seat in seats
+            ],
+            "can_start": lobby.can_start(game, seats),
+            "updated_at": game.updated_at,
+            "winner_seat": game.winner_seat,
+        }
+    )
+
+
+@lru_cache
+def _maps() -> list[ScenarioOut]:
+    """Land, sea and harbor places. Terrain and numbers stay hidden: nobody may know them before the start."""
+    maps = []
+    for name in lobby.MAPS:
+        scenario = lobby.scenario(name)
+        data = scenario.data
+        maps.append(
+            ScenarioOut.model_validate(
+                {
+                    "id": name,
+                    "vp_target": data["vp_target"],
+                    "shape": map_shape(scenario.topo),
+                    "islands": {hex_id(entry): entry["island"] for entry in data["hexes"]},
+                    "harbors": [f"e:{at['q']}:{at['r']}:{at['side']}" for at in data["harbors"]["positions"]],
+                }
+            )
+        )
+    return maps
+
+
+@router.get("/scenarios")
+def scenarios() -> list[ScenarioOut]:
+    return _maps()
+
+
+async def _changed(db: Db, services: Services, user: User, found: tuple[Game, list[GameSeat]]) -> GameOut:
+    """Save first, then tell: the open pages read the lobby from the database."""
+    game, seats = found
+    await db.commit()
+    await services.rooms.tell(game.id)
+    return game_out(game, seats, user, services.rooms.online(game.id))
+
+
+@router.get("/games")
+async def my_games(user: Me, db: Db, services: Shared) -> list[GameOut]:
+    found = await lobby.my_games(db, user)
+    return [game_out(game, seats, user, services.rooms.online(game.id)) for game, seats in found]
+
+
+@router.post("/games", status_code=201)
+async def create(user: Me, db: Db) -> GameOut:
+    return game_out(*await lobby.create(db, user), user, set())
+
+
+@router.get("/games/{game_id}")
+async def one_game(game_id: UUID, user: Me, db: Db, services: Shared) -> GameOut:
+    return game_out(*await lobby.load_mine(db, user, game_id), user, services.rooms.online(game_id))
+
+
+@router.post("/games/code/{code}/join")
+async def join(code: str, body: JoinGame, user: Me, db: Db, services: Shared) -> GameOut:
+    return await _changed(db, services, user, await lobby.join(db, user, code, body.seat))
+
+
+@router.patch("/games/{game_id}")
+async def change_options(game_id: UUID, body: GameChange, user: Me, db: Db, services: Shared) -> GameOut:
+    found = await lobby.change_options(
+        db,
+        user,
+        game_id,
+        scenario_id=body.scenario_id,
+        vp_target=body.vp_target,
+        player_count=body.player_count,
+        timers=body.timers.model_dump(exclude_unset=True) if body.timers else None,
+    )
+    return await _changed(db, services, user, found)
+
+
+@router.patch("/games/{game_id}/seats/me")
+async def change_mine(game_id: UUID, body: MySeatChange, user: Me, db: Db, services: Shared) -> GameOut:
+    found = await lobby.change_mine(db, user, game_id, body.seat, body.color_key)
+    return await _changed(db, services, user, found)
+
+
+@router.put("/games/{game_id}/seats/{number}")
+async def set_seat(game_id: UUID, number: SeatNumber, body: SeatChange, user: Me, db: Db, services: Shared) -> GameOut:
+    difficulty = body.difficulty if body.type == "bot" else None
+    return await _changed(db, services, user, await lobby.set_seat(db, user, game_id, number, difficulty))
+
+
+@router.post("/games/{game_id}/leave", status_code=204)
+async def leave(game_id: UUID, user: Me, db: Db, services: Shared) -> None:
+    await lobby.leave(db, user, game_id)
+    await db.commit()
+    await services.rooms.tell(game_id)

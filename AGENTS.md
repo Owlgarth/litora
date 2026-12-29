@@ -18,14 +18,14 @@ The project skeleton exists. The game cannot be played yet.
 
 ## Run locally
 
-Needed: uv, Node 22.22 or newer, pnpm, and Google Chrome for screenshots.
+Needed: uv, Node 22.22 or newer, pnpm, Docker for the database, and Google Chrome for screenshots.
 
 ```bash
 ./dev.sh setup
 ./dev.sh up
 ```
 
-Open http://localhost:5210. Stop the server and client with:
+Open http://localhost:5210. The database keeps running when you stop the server and client with:
 
 ```bash
 ./dev.sh down
@@ -33,7 +33,7 @@ Open http://localhost:5210. Stop the server and client with:
 
 Run `./dev.sh check` before every commit. Run `./dev.sh` for the list of all commands.
 
-Ports are in `.env`.
+Ports and the database settings are in `.env`. If your `.env` is older than `example.env`, copy the missing lines.
 
 ## Deploy to a server
 

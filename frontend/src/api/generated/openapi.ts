@@ -21,14 +21,1016 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Games */
+        get: operations["my_games_api_v1_games_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_games_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/games/code/{code}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join */
+        post: operations["join_api_v1_games_code__code__join_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/games/{game_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One Game */
+        get: operations["one_game_api_v1_games__game_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Options */
+        patch: operations["change_options_api_v1_games__game_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/games/{game_id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave */
+        post: operations["leave_api_v1_games__game_id__leave_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/games/{game_id}/seats/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Mine */
+        patch: operations["change_mine_api_v1_games__game_id__seats_me_patch"];
+        trace?: never;
+    };
+    "/api/v1/games/{game_id}/seats/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Seat */
+        put: operations["set_seat_api_v1_games__game_id__seats__number__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Me */
+        get: operations["me_api_v1_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Scenarios */
+        get: operations["scenarios_api_v1_scenarios_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign In */
+        post: operations["sign_in_api_v1_session_post"];
+        /** Sign Out */
+        delete: operations["sign_out_api_v1_session_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session/device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Use Device Code */
+        post: operations["use_device_code_api_v1_session_device_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session/device-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Device Code */
+        post: operations["create_device_code_api_v1_session_device_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
-export type webhooks = Record<string, never>;
+export interface webhooks {
+    "live-connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live Connection
+         * @description Only a description of the messages on /api/v1/ws/games/{id}. The browser gets its types from it.
+         */
+        get: operations["live_connectionlive_connection_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+}
 export interface components {
     schemas: {
+        /** BankView */
+        BankView: {
+            cards: components["schemas"]["Cards"];
+            /** Decks */
+            decks: {
+                [key: string]: number;
+            };
+        };
+        /** BarbariansView */
+        BarbariansView: {
+            /** Attacks */
+            attacks: number;
+            /** Defence */
+            defence: number;
+            /** Length */
+            length: number;
+            /** Position */
+            position: number;
+            /** Strength */
+            strength: number;
+        };
+        /** BoardView */
+        BoardView: {
+            /** Buildings */
+            buildings: components["schemas"]["BuildingView"][];
+            /** Harbors */
+            harbors: components["schemas"]["HarborView"][];
+            /** Hexes */
+            hexes: components["schemas"]["HexView"][];
+            /** Knights */
+            knights: components["schemas"]["KnightView"][];
+            merchant: components["schemas"]["MerchantView"] | null;
+            /** Pirate */
+            pirate: string | null;
+            /** Robber */
+            robber: string | null;
+            /** Routes */
+            routes: components["schemas"]["RouteView"][];
+        };
+        /** @constant */
+        BotLevel: "easy";
+        /** BuildActions */
+        BuildActions: {
+            city: components["schemas"]["PlacesByVertex"];
+            city_wall: components["schemas"]["PlacesByVertex"];
+            road: components["schemas"]["PlacesByEdge"];
+            settlement: components["schemas"]["PlacesByVertex"];
+            ship: components["schemas"]["PlacesByEdge"];
+        };
+        /** @enum {string} */
+        BuildingKind: "settlement" | "city";
+        /** BuildingView */
+        BuildingView: {
+            kind: components["schemas"]["BuildingKind"];
+            /** Laid Down */
+            laid_down: boolean;
+            metropolis: components["schemas"]["Track"] | null;
+            /** Owner */
+            owner: number;
+            /** Vertex */
+            vertex: string;
+            /** Wall */
+            wall: boolean;
+        };
+        /** @enum {string} */
+        CardType: "brick" | "lumber" | "wool" | "grain" | "ore" | "paper" | "cloth" | "coin";
+        Cards: {
+            [key: string]: number;
+        };
+        ClientMessage: components["schemas"]["CommandMessage"] | components["schemas"]["ResyncMessage"] | components["schemas"]["TradeTableMessage"];
+        /**
+         * ClosedMessage
+         * @description The lobby was deleted, or this person left.
+         */
+        ClosedMessage: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "closed";
+        };
+        /** @enum {string} */
+        ColorKey: "yellow" | "violet" | "magenta" | "black" | "lime" | "mint" | "turquoise" | "cyan" | "periwinkle" | "navy" | "plum" | "orchid" | "rose" | "coral" | "burgundy" | "olive";
+        /** CommandMessage */
+        CommandMessage: {
+            command: components["schemas"]["Json"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "command";
+        };
+        /** CommandResultMessage */
+        CommandResultMessage: {
+            error?: components["schemas"]["ErrorBody"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ok */
+            ok: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "command_result";
+        };
+        /** @enum {string} */
+        Controller: "human" | "bot";
+        /** @enum {string} */
+        DecisionKind: "discard_cards" | "discard_progress_cards" | "move_robber" | "choose_robber_or_pirate" | "move_pirate" | "choose_steal_victim" | "choose_free_resource" | "choose_gold_resources" | "choose_pillaged_city" | "choose_progress_deck" | "relocate_displaced_knight" | "place_free_route" | "give_commodity" | "pick_cards_from_hand" | "pick_progress_card" | "choose_knight_to_remove" | "place_defected_knight" | "give_cards";
+        /** DeviceCodeIn */
+        DeviceCodeIn: {
+            /** Code */
+            code: string;
+        };
+        /** DeviceCodeOut */
+        DeviceCodeOut: {
+            /** Code */
+            code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** DiceView */
+        DiceView: {
+            event: components["schemas"]["EventDie"] | null;
+            /** Marked */
+            marked: number;
+            /** Plain */
+            plain: number;
+        };
+        /** ErrorBody */
+        ErrorBody: {
+            /** Code */
+            code: string;
+            details: components["schemas"]["Json"];
+            /** Message Key */
+            message_key: string;
+        };
+        /**
+         * ErrorCode
+         * @enum {string}
+         */
+        ErrorCode: "GAME_OVER" | "DECISION_PENDING" | "UNKNOWN_DECISION" | "NOT_YOUR_TURN" | "WRONG_PHASE" | "INVALID_PARAMS" | "NO_PIECES_LEFT" | "LIMIT_REACHED" | "ILLEGAL_PLACEMENT" | "INSUFFICIENT_RESOURCES" | "CARD_NOT_PLAYABLE" | "TRADE_NO_LONGER_VALID";
+        /** ErrorOut */
+        ErrorOut: {
+            error: components["schemas"]["ErrorBody"];
+        };
+        /** @enum {string} */
+        EventDie: "ship" | "science" | "trade" | "politics";
         /** Features */
         Features: {
             /** Test Tools */
             test_tools: boolean;
+        };
+        /**
+         * GameChange
+         * @description Only the fields that are there are changed.
+         */
+        GameChange: {
+            /** Player Count */
+            player_count?: (3 | 4) | null;
+            scenario_id?: components["schemas"]["MapName"] | null;
+            timers?: components["schemas"]["Timers"] | null;
+            /** Vp Target */
+            vp_target?: number | null;
+        };
+        /**
+         * GameOut
+         * @description A lobby, or a line in the list of my games.
+         */
+        GameOut: {
+            /** Can Start */
+            can_start: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invite Code */
+            invite_code: string | null;
+            /** Is Test */
+            is_test: boolean;
+            /** Player Count */
+            player_count: number;
+            /** Scenario Id */
+            scenario_id: string;
+            /** Seats */
+            seats: components["schemas"]["SeatOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "lobby" | "in_progress" | "finished" | "abandoned";
+            timers: components["schemas"]["TimersOut"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Vp Target */
+            vp_target: number;
+            /** Winner Seat */
+            winner_seat: number | null;
+            /** You Are Host */
+            you_are_host: boolean;
+        };
+        /** @enum {string} */
+        HarborType: "generic" | "brick" | "lumber" | "wool" | "grain" | "ore";
+        /** HarborView */
+        HarborView: {
+            /** Edge */
+            edge: string;
+            type: components["schemas"]["HarborType"];
+        };
+        /** HexView */
+        HexView: {
+            /** Id */
+            id: string;
+            /** Island */
+            island: number | null;
+            /** Number */
+            number: number | null;
+            terrain: components["schemas"]["Terrain"] | null;
+        };
+        /** ImproveAction */
+        ImproveAction: {
+            /** Affordable */
+            affordable: boolean;
+            /** Allowed */
+            allowed: boolean;
+            /** Cost */
+            cost: number;
+            /** Gives Metropolis */
+            gives_metropolis: boolean;
+            /** Metropolis Vertices */
+            metropolis_vertices: string[];
+            /** Next Level */
+            next_level: number | null;
+            /** Problem */
+            problem: string | null;
+        };
+        /** JoinGame */
+        JoinGame: {
+            /** Seat */
+            seat?: number | null;
+        };
+        Json: {
+            [key: string]: unknown;
+        };
+        /** KnightActions */
+        KnightActions: {
+            activate: components["schemas"]["PlacesByVertex"];
+            /** Chase Pirate */
+            chase_pirate: string[];
+            /** Chase Robber */
+            chase_robber: string[];
+            /** Displace */
+            displace: {
+                [key: string]: string[];
+            };
+            /** Move */
+            move: {
+                [key: string]: string[];
+            };
+            /** Pirate Hexes */
+            pirate_hexes: string[];
+            promote: components["schemas"]["PlacesByVertex"];
+            recruit: components["schemas"]["PlacesByVertex"];
+            /** Robber Hexes */
+            robber_hexes: string[];
+        };
+        /** KnightView */
+        KnightView: {
+            /** Active */
+            active: boolean;
+            /** Can Act */
+            can_act: boolean;
+            /** Id */
+            id: string;
+            /** Level */
+            level: number;
+            /** Owner */
+            owner: number;
+            /** Vertex */
+            vertex: string;
+        };
+        /**
+         * LegalActions
+         * @description The entries below are there only for the active player in the phase ACTION.
+         */
+        LegalActions: {
+            /** Bank Rates */
+            bank_rates?: {
+                [key: string]: number;
+            };
+            build?: components["schemas"]["BuildActions"];
+            /** Can End Turn */
+            can_end_turn: boolean;
+            /** Can Roll */
+            can_roll: boolean;
+            /** Decisions */
+            decisions: components["schemas"]["OpenDecision"][];
+            /** Discardable Progress Cards */
+            discardable_progress_cards: string[];
+            /** End Turn Blockers */
+            end_turn_blockers: string[];
+            /** Exchange Targets */
+            exchange_targets?: number[];
+            /** Improve */
+            improve?: {
+                [key: string]: components["schemas"]["ImproveAction"];
+            };
+            knights?: components["schemas"]["KnightActions"];
+            /** Move Ship */
+            move_ship?: {
+                [key: string]: string[];
+            };
+            /** Playable Cards */
+            playable_cards: components["schemas"]["PlayableCard"][];
+            setup: components["schemas"]["SetupActions"] | null;
+            trade: components["schemas"]["TradeActions"] | null;
+        };
+        /** LivePlayer */
+        LivePlayer: {
+            /** Can Return */
+            can_return: boolean;
+            color_key: components["schemas"]["ColorKey"];
+            controller: components["schemas"]["Controller"];
+            /** Name */
+            name: string;
+            /** Online */
+            online: boolean;
+            /** Seat */
+            seat: number;
+        };
+        /**
+         * LiveTypes
+         * @description Never sent. It brings the types of the live connection into the description of the API.
+         */
+        LiveTypes: {
+            client: components["schemas"]["ClientMessage"];
+            error_code: components["schemas"]["ErrorCode"];
+            server: components["schemas"]["ServerMessage"];
+        };
+        /** LobbyMessage */
+        LobbyMessage: {
+            lobby: components["schemas"]["GameOut"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "lobby";
+        };
+        /** LongestRouteView */
+        LongestRouteView: {
+            /** Holder */
+            holder: number | null;
+            /** Lengths */
+            lengths: number[];
+        };
+        /** @enum {string} */
+        MapName: "the_bay" | "four_corners" | "three_large_islands";
+        /**
+         * MapShape
+         * @description The parts of the map that never change. The browser gets it once.
+         */
+        MapShape: {
+            /** Edges */
+            edges: components["schemas"]["ShapeEdge"][];
+            /** Hexes */
+            hexes: components["schemas"]["ShapeHex"][];
+        };
+        /** MeView */
+        MeView: {
+            hand: components["schemas"]["Cards"];
+            /** Progress */
+            progress: components["schemas"]["ProgressCardView"][];
+            /** Seat */
+            seat: number;
+        };
+        /** MerchantView */
+        MerchantView: {
+            /** Hex */
+            hex: string;
+            /** Owner */
+            owner: number;
+        };
+        /** MetaView */
+        MetaView: {
+            /** Active */
+            active: number;
+            dice: components["schemas"]["DiceView"] | null;
+            phase: components["schemas"]["Phase"];
+            /** Scenario Id */
+            scenario_id: string;
+            /** Seq */
+            seq: number;
+            /** Turn */
+            turn: number;
+            /** Vp Target */
+            vp_target: number;
+            /** Winner */
+            winner: number | null;
+        };
+        /** MetropolisView */
+        MetropolisView: {
+            /** Owner */
+            owner: number;
+            /** Permanent */
+            permanent: boolean;
+            /** Vertex */
+            vertex: string;
+        };
+        /** MySeatChange */
+        MySeatChange: {
+            color_key?: components["schemas"]["ColorKey"] | null;
+            /** Seat */
+            seat?: number | null;
+        };
+        Nickname: string;
+        /** OfferView */
+        OfferView: {
+            /** Accepted */
+            accepted: number[];
+            /** Declined */
+            declined: number[];
+            give: components["schemas"]["Cards"];
+            /** Id */
+            id: string;
+            receive: components["schemas"]["Cards"];
+            /** Replies To */
+            replies_to: string | null;
+            /** Seat */
+            seat: number;
+            /** To */
+            to: number[];
+        };
+        /** OpenDecision */
+        OpenDecision: {
+            /** Id */
+            id: string;
+            kind: components["schemas"]["DecisionKind"];
+            payload: components["schemas"]["Json"];
+        };
+        /** PendingView */
+        PendingView: {
+            /** Count */
+            count: number | null;
+            /** Id */
+            id: string;
+            kind: components["schemas"]["DecisionKind"];
+            /** Seat */
+            seat: number;
+        };
+        /** @enum {string} */
+        Phase: "SETUP_R1" | "SETUP_R2" | "TURN_START" | "ROLL_RESOLUTION" | "PRODUCTION" | "SEVEN" | "ACTION" | "GAME_OVER";
+        /** @enum {string} */
+        PieceKind: "road" | "ship" | "settlement" | "city" | "city_wall" | "knight_1" | "knight_2" | "knight_3";
+        /**
+         * PingMessage
+         * @description Every 20 seconds. If nothing comes for 45 seconds, the browser connects again.
+         */
+        PingMessage: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ping";
+        };
+        /** PlacesByEdge */
+        PlacesByEdge: {
+            /** Affordable */
+            affordable: boolean;
+            /** Edges */
+            edges: string[];
+        };
+        /** PlacesByVertex */
+        PlacesByVertex: {
+            /** Affordable */
+            affordable: boolean;
+            /** Vertices */
+            vertices: string[];
+        };
+        /** PlayableCard */
+        PlayableCard: {
+            /** Card Id */
+            card_id: string;
+            /** Card Type */
+            card_type: string;
+            /** Param Options */
+            param_options: {
+                [key: string]: unknown;
+            };
+        };
+        /** PlayerPublic */
+        PlayerPublic: {
+            controller: components["schemas"]["Controller"];
+            /** Defender Tokens */
+            defender_tokens: number;
+            /** Difficulty */
+            difficulty: string | null;
+            /** Hand Count */
+            hand_count: number;
+            /** Hand Limit */
+            hand_limit: number;
+            /** Harbors */
+            harbors: components["schemas"]["HarborType"][];
+            /** Island Bonuses */
+            island_bonuses: number[];
+            /** Knights Active */
+            knights_active: number;
+            /** Knights Total */
+            knights_total: number;
+            /** Levels */
+            levels: {
+                [key: string]: number;
+            };
+            /** Progress Count */
+            progress_count: number;
+            /** Resigned */
+            resigned: boolean;
+            /** Route Length */
+            route_length: number;
+            /** Seat */
+            seat: number;
+            /** Supply */
+            supply: {
+                [key: string]: number;
+            };
+            /** Vp */
+            vp: number;
+            /** Vp Cards */
+            vp_cards: string[];
+            /** Vp Parts */
+            vp_parts: {
+                [key: string]: number;
+            };
+        };
+        /** PresenceMessage */
+        PresenceMessage: {
+            /** Players */
+            players: components["schemas"]["LivePlayer"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "presence";
+        };
+        /** ProgressCardView */
+        ProgressCardView: {
+            /** Card Id */
+            card_id: string;
+            /** Card Type */
+            card_type: string;
+        };
+        /** ResyncMessage */
+        ResyncMessage: {
+            /** After Seq */
+            after_seq: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "resync";
+        };
+        /** @enum {string} */
+        RouteKind: "road" | "ship";
+        /** RouteView */
+        RouteView: {
+            /** Edge */
+            edge: string;
+            kind: components["schemas"]["RouteKind"];
+            /** Owner */
+            owner: number;
+        };
+        /**
+         * ScenarioOut
+         * @description What everybody may see of a map before the start: land, sea and harbor places.
+         */
+        ScenarioOut: {
+            /** Harbors */
+            harbors: string[];
+            id: components["schemas"]["MapName"];
+            /** Islands */
+            islands: {
+                [key: string]: number;
+            };
+            shape: components["schemas"]["MapShape"];
+            /** Vp Target */
+            vp_target: number;
+        };
+        /** SeatChange */
+        SeatChange: {
+            /** @default easy */
+            difficulty: components["schemas"]["BotLevel"];
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "open" | "bot";
+        };
+        /** SeatOut */
+        SeatOut: {
+            color_key: components["schemas"]["ColorKey"] | null;
+            /**
+             * Controller
+             * @enum {string}
+             */
+            controller: "open" | "human" | "bot";
+            /** Difficulty */
+            difficulty: string | null;
+            /** Name */
+            name: string | null;
+            /** Online */
+            online: boolean;
+            /** Seat */
+            seat: number;
+            /** You */
+            you: boolean;
+        };
+        Seconds: number | null;
+        /** SeenEvent */
+        SeenEvent: {
+            payload: components["schemas"]["Json"];
+            /** Seq */
+            seq: number;
+            /** Type */
+            type: string;
+        };
+        ServerMessage: components["schemas"]["LobbyMessage"] | components["schemas"]["WelcomeMessage"] | components["schemas"]["UpdateMessage"] | components["schemas"]["CommandResultMessage"] | components["schemas"]["PresenceMessage"] | components["schemas"]["TimerMessage"] | components["schemas"]["ClosedMessage"] | components["schemas"]["PingMessage"];
+        /** SetupActions */
+        SetupActions: {
+            /** Edges */
+            edges?: {
+                [key: string]: string[];
+            };
+            /** Vertices */
+            vertices?: string[];
+        };
+        /** ShapeEdge */
+        ShapeEdge: {
+            /** Id */
+            id: string;
+            /** Vertices */
+            vertices: string[];
+        };
+        /** ShapeHex */
+        ShapeHex: {
+            /** Edges */
+            edges: string[];
+            /** Id */
+            id: string;
+            /** Q */
+            q: number;
+            /** R */
+            r: number;
+            /** Sea */
+            sea: boolean;
+            /** Vertices */
+            vertices: string[];
+        };
+        /** SignIn */
+        SignIn: {
+            nickname: components["schemas"]["Nickname"];
+        };
+        /** @enum {string} */
+        Terrain: "hills" | "forest" | "pasture" | "fields" | "mountains" | "desert" | "gold" | "sea";
+        /** TimerMessage */
+        TimerMessage: {
+            /** Deadline */
+            deadline: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "turn" | "decision";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "timer";
+        };
+        /** Timers */
+        Timers: {
+            decision_timeout_s?: components["schemas"]["Seconds"];
+            /**
+             * Trade Wait S
+             * @default 30
+             * @enum {integer}
+             */
+            trade_wait_s: 15 | 30 | 45 | 60;
+            turn_timeout_s?: components["schemas"]["Seconds"];
+        };
+        /** TimersOut */
+        TimersOut: {
+            /** Decision Timeout S */
+            decision_timeout_s: number | null;
+            /** Trade Wait S */
+            trade_wait_s: number;
+            /** Turn Timeout S */
+            turn_timeout_s: number | null;
+        };
+        /** @enum {string} */
+        Track: "science" | "trade" | "politics";
+        /** TradeActions */
+        TradeActions: {
+            /** Can Propose */
+            can_propose: boolean;
+            /** Max Open Offers Reached */
+            max_open_offers_reached: boolean;
+        };
+        /**
+         * TradeTableMessage
+         * @description A person has the trade table open. The bot whose turn it is waits a moment.
+         */
+        TradeTableMessage: {
+            /** Open */
+            open: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "trade_table";
+        };
+        /** UpdateMessage */
+        UpdateMessage: {
+            /** Events */
+            events: components["schemas"]["SeenEvent"][];
+            /** From Seq */
+            from_seq: number;
+            /** To Seq */
+            to_seq: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "update";
+            view: components["schemas"]["View"];
+        };
+        /** UserOut */
+        UserOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nickname */
+            nickname: string;
+        };
+        /** View */
+        View: {
+            bank: components["schemas"]["BankView"];
+            barbarians: components["schemas"]["BarbariansView"];
+            board: components["schemas"]["BoardView"];
+            legal: components["schemas"]["LegalActions"];
+            longest_route: components["schemas"]["LongestRouteView"];
+            me: components["schemas"]["MeView"];
+            meta: components["schemas"]["MetaView"];
+            /** Metropolises */
+            metropolises: {
+                [key: string]: components["schemas"]["MetropolisView"] | null;
+            };
+            /** Offers */
+            offers: components["schemas"]["OfferView"][];
+            /** Pending */
+            pending: components["schemas"]["PendingView"][];
+            /** Players */
+            players: components["schemas"]["PlayerPublic"][];
+        };
+        /** WelcomeMessage */
+        WelcomeMessage: {
+            game: components["schemas"]["GameOut"];
+            /** Players */
+            players: components["schemas"]["LivePlayer"][];
+            /** Seat */
+            seat: number;
+            /** Seq */
+            seq: number;
+            shape: components["schemas"]["MapShape"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "welcome";
+            view: components["schemas"]["View"];
         };
     };
     responses: never;
@@ -55,6 +1057,474 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Features"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    my_games_api_v1_games_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_api_v1_games_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    join_api_v1_games_code__code__join_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinGame"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    one_game_api_v1_games__game_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    change_options_api_v1_games__game_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    leave_api_v1_games__game_id__leave_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    change_mine_api_v1_games__game_id__seats_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MySeatChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    set_seat_api_v1_games__game_id__seats__number__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    me_api_v1_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    scenarios_api_v1_scenarios_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    sign_in_api_v1_session_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    sign_out_api_v1_session_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    use_device_code_api_v1_session_device_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_device_code_api_v1_session_device_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceCodeOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    live_connectionlive_connection_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveTypes"];
                 };
             };
         };

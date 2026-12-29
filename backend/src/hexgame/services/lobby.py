@@ -1,0 +1,316 @@
+"""The waiting room: everything that is decided before a game starts."""
+
+import uuid
+from collections.abc import Iterable
+from datetime import UTC, datetime
+from functools import lru_cache
+from typing import Any
+
+from sqlalchemy import delete, func, select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from hexgame.db.tables import Game, GameSeat, User
+from hexgame.engine.scenario import Scenario, load_scenario
+from hexgame.engine.version import ENGINE_VERSION
+from hexgame.services.accounts import CODE_LETTERS, new_code
+from hexgame.services.errors import ServiceError
+
+MAPS = ("the_bay", "four_corners", "three_large_islands")
+# A new player gets the first one that is free. The same names as ColorKey in the API.
+COLORS = (
+    "yellow",
+    "violet",
+    "magenta",
+    "black",
+    "lime",
+    "mint",
+    "turquoise",
+    "cyan",
+    "periwinkle",
+    "navy",
+    "plum",
+    "orchid",
+    "rose",
+    "coral",
+    "burgundy",
+    "olive",
+)
+BOT_NAMES = ("Ida", "Bo", "Nils", "Mara")  # by seat
+NO_LIMITS: dict[str, Any] = {"turn_timeout_s": None, "decision_timeout_s": None, "trade_wait_s": 30}
+GAMES_IN_LIST = 50
+
+type Seats = list[GameSeat]
+
+
+# --- Reading ---
+
+
+@lru_cache
+def scenario(name: str) -> Scenario:
+    return load_scenario(name)
+
+
+async def load(db: AsyncSession, game_id: uuid.UUID, *, change: bool = True) -> tuple[Game, Seats]:
+    """The game and its seats. With change=True, nobody else can change them until the end of the transaction."""
+    query = select(Game).where(Game.id == game_id)
+    game = await db.scalar(query.with_for_update() if change else query)
+    if game is None:
+        raise ServiceError("NOT_FOUND")
+    if change:
+        # While two seats swap their colours, both have the same one for a moment.
+        await db.execute(text("SET CONSTRAINTS game_seats_one_color DEFERRED"))
+    seats = await db.scalars(select(GameSeat).where(GameSeat.game_id == game_id).order_by(GameSeat.seat))
+    return game, list(seats)
+
+
+async def load_mine(db: AsyncSession, user: User, game_id: uuid.UUID) -> tuple[Game, Seats]:
+    """One of my games, only to look at it."""
+    game, seats = await load(db, game_id, change=False)
+    seat_of(seats, user)
+    return game, seats
+
+
+async def my_games(db: AsyncSession, user: User) -> list[tuple[Game, Seats]]:
+    """The newest first."""
+    mine = select(GameSeat.game_id).where(GameSeat.user_id == user.id)
+    query = select(Game).where(Game.id.in_(mine)).order_by(Game.created_at.desc(), Game.id.desc())
+    games = list(await db.scalars(query.limit(GAMES_IN_LIST)))
+    seats: dict[uuid.UUID, Seats] = {game.id: [] for game in games}
+    for seat in await db.scalars(select(GameSeat).where(GameSeat.game_id.in_(seats)).order_by(GameSeat.seat)):
+        seats[seat.game_id].append(seat)
+    return [(game, seats[game.id]) for game in games]
+
+
+def seat_of(seats: Seats, user: User) -> GameSeat:
+    for seat in seats:
+        if seat.user_id == user.id:
+            return seat
+    raise ServiceError("NOT_IN_GAME")
+
+
+def can_start(game: Game, seats: Seats) -> bool:
+    return game.status == "lobby" and all(seat.controller != "open" for seat in seats)
+
+
+# --- Changing ---
+
+
+async def create(db: AsyncSession, user: User) -> tuple[Game, Seats]:
+    """The host, one open seat and two Easy bots."""
+    code = new_code(6)
+    while await db.scalar(select(Game.id).where(Game.invite_code == code)):
+        code = new_code(6)
+    game = Game(
+        id=uuid.uuid7(),
+        status="lobby",
+        invite_code=code,
+        host_user_id=user.id,
+        player_count=4,
+        timers=NO_LIMITS,
+        engine_version=ENGINE_VERSION,
+    )
+    _use_map(game, MAPS[0])
+    db.add(game)
+    await db.flush()
+    seats = [_open_seat(game, number) for number in range(4)]
+    _sit_down(seats[0], user, _free_color(seats))
+    for seat in seats[2:]:
+        _use_bot(seats, seat, "easy")
+    db.add_all(seats)
+    await _saved(db, game)
+    return game, seats
+
+
+async def join(db: AsyncSession, user: User, code: str, number: int | None) -> tuple[Game, Seats]:
+    """Take the chosen seat, or the first open one. Who is in the game already stays where they are."""
+    typed = code.upper()
+    if set(typed) - set(CODE_LETTERS):
+        raise ServiceError("INVALID_CODE")
+    game_id = await db.scalar(select(Game.id).where(Game.invite_code == typed))
+    if game_id is None:
+        raise ServiceError("INVALID_CODE")
+    game, seats = await load(db, game_id)
+    if any(seat.user_id == user.id for seat in seats):
+        return game, seats
+    _only_lobby(game)
+    if all(seat.controller != "open" for seat in seats):
+        raise ServiceError("GAME_FULL")
+    _sit_down(_open_at(seats, number), user, _free_color(seats))
+    await _saved(db, game)
+    return game, seats
+
+
+async def change_mine(
+    db: AsyncSession, user: User, game_id: uuid.UUID, number: int | None, color: str | None
+) -> tuple[Game, Seats]:
+    """Everybody chooses their own seat and colour."""
+    game, seats = await load(db, game_id)
+    mine = seat_of(seats, user)
+    _only_lobby(game)
+    if number is not None and number != mine.seat:
+        mine = await _move(db, mine, _open_at(seats, number))
+    if color is not None:
+        _choose_color(seats, mine, color)
+    await _saved(db, game)
+    return game, seats
+
+
+async def set_seat(
+    db: AsyncSession, user: User, game_id: uuid.UUID, number: int, difficulty: str | None
+) -> tuple[Game, Seats]:
+    """The host puts a bot on a seat, or opens it with None. Nobody can be sent away."""
+    game, seats = await _load_as_host(db, user, game_id)
+    if number >= len(seats):
+        raise ServiceError("NOT_FOUND")
+    seat = seats[number]
+    if seat.controller == "human":
+        raise ServiceError("SEAT_TAKEN")
+    if difficulty is None:
+        _clear(seat)
+    else:
+        _use_bot(seats, seat, difficulty)
+    await _saved(db, game)
+    return game, seats
+
+
+async def change_options(
+    db: AsyncSession,
+    user: User,
+    game_id: uuid.UUID,
+    *,
+    scenario_id: str | None,
+    vp_target: int | None,
+    player_count: int | None,
+    timers: dict[str, Any] | None,
+) -> tuple[Game, Seats]:
+    """The host changes the options that are not None."""
+    game, seats = await _load_as_host(db, user, game_id)
+    if scenario_id is not None and scenario_id != game.scenario_id:
+        _use_map(game, scenario_id)
+    if vp_target is not None:
+        game.rules_config = game.rules_config | {"vp_target": vp_target}
+    if timers is not None:
+        game.timers = game.timers | timers
+    if player_count is not None and player_count != game.player_count:
+        game.player_count = player_count
+        if player_count == 4:
+            seats.append(_open_seat(game, 3))
+            db.add(seats[3])
+        else:
+            await _remove_last_seat(db, seats)
+    await _saved(db, game)
+    return game, seats
+
+
+async def leave(db: AsyncSession, user: User, game_id: uuid.UUID) -> None:
+    """The seat is open again. Without people, the waiting room disappears."""
+    game, seats = await load(db, game_id)
+    mine = seat_of(seats, user)
+    _only_lobby(game)
+    others = [seat for seat in seats if seat.controller == "human" and seat is not mine]
+    if not others:
+        await db.execute(delete(Game).where(Game.id == game.id))
+        return
+    if game.host_user_id == user.id:
+        longest = min(others, key=lambda seat: (seat.joined_at or datetime.now(UTC), seat.seat))
+        assert longest.user_id is not None
+        game.host_user_id = longest.user_id
+    _clear(mine)
+    await _saved(db, game)
+
+
+# --- Parts of the changes ---
+
+
+def _only_lobby(game: Game) -> None:
+    if game.status != "lobby":
+        raise ServiceError("GAME_ALREADY_STARTED")
+
+
+async def _load_as_host(db: AsyncSession, user: User, game_id: uuid.UUID) -> tuple[Game, Seats]:
+    game, seats = await load(db, game_id)
+    seat_of(seats, user)
+    if game.host_user_id != user.id:
+        raise ServiceError("FORBIDDEN")
+    _only_lobby(game)
+    return game, seats
+
+
+async def _saved(db: AsyncSession, game: Game) -> None:
+    """Write everything, and read the time of the change, which comes from the database."""
+    game.updated_at = func.now()
+    await db.flush()
+    await db.refresh(game)
+
+
+def _use_map(game: Game, name: str) -> None:
+    """Keeps the whole map file, so that later changes of a map never touch old games."""
+    data: dict[str, Any] = scenario(name).data
+    game.scenario_id, game.scenario_version, game.scenario_def = name, data["version"], data
+    game.rules_config = {key: data[key] for key in ("vp_target", "barbarian_track_length", "island_bonus_vp")}
+
+
+def _open_seat(game: Game, number: int) -> GameSeat:
+    return GameSeat(game_id=game.id, seat=number, controller="open")
+
+
+def _open_at(seats: Seats, number: int | None) -> GameSeat:
+    for seat in seats:
+        if seat.controller == "open" and number in (None, seat.seat):
+            return seat
+    raise ServiceError("SEAT_TAKEN")
+
+
+def _clear(seat: GameSeat) -> None:
+    seat.controller = "open"
+    seat.user_id = seat.bot_difficulty = seat.display_name = seat.color_key = seat.joined_at = None
+
+
+def _sit_down(seat: GameSeat, user: User, color: str) -> None:
+    _clear(seat)
+    seat.controller, seat.user_id, seat.display_name = "human", user.id, user.nickname
+    seat.color_key, seat.joined_at = color, datetime.now(UTC)
+
+
+def _use_bot(seats: Seats, seat: GameSeat, difficulty: str) -> None:
+    color = seat.color_key or _free_color(seats)
+    _clear(seat)
+    seat.controller, seat.bot_difficulty, seat.display_name = "bot", difficulty, BOT_NAMES[seat.seat]
+    seat.color_key = color
+
+
+def _free_color(seats: Iterable[GameSeat]) -> str:
+    taken = {seat.color_key for seat in seats}
+    return next(color for color in COLORS if color not in taken)
+
+
+def _choose_color(seats: Seats, mine: GameSeat, color: str) -> None:
+    for seat in seats:
+        if seat is not mine and seat.color_key == color:
+            if seat.controller == "human":
+                raise ServiceError("COLOR_TAKEN")
+            seat.color_key = mine.color_key  # a bot swaps with me
+    mine.color_key = color
+
+
+async def _move(db: AsyncSession, old: GameSeat, new: GameSeat) -> GameSeat:
+    """A person takes everything along. The database allows only one seat per person at every moment."""
+    person = (old.user_id, old.display_name, old.color_key, old.joined_at)
+    _clear(old)
+    _clear(new)
+    await db.flush()
+    new.controller = "human"
+    new.user_id, new.display_name, new.color_key, new.joined_at = person
+    return new
+
+
+async def _remove_last_seat(db: AsyncSession, seats: Seats) -> None:
+    """From 4 to 3 seats. A person on the last one moves to an open seat, or takes the place of a bot."""
+    last = seats[3]
+    if last.controller == "human":
+        free = [seat for seat in seats[:3] if seat.controller != "human"]
+        if not free:
+            raise ServiceError("GAME_FULL")
+        await _move(db, last, min(free, key=lambda seat: seat.controller != "open"))
+    seats.remove(last)
+    await db.delete(last)

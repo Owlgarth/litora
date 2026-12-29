@@ -1,0 +1,157 @@
+"""Two people sign in, meet in a waiting room and change everything that can be changed there."""
+
+import asyncio
+import json
+import sys
+from collections.abc import Awaitable, Callable
+
+import httpx
+from server import Failed, Json, Person, Server, expect, run_checks
+from websockets.exceptions import ConnectionClosed
+
+
+def seats(game: Json) -> list[str | None]:
+    return [seat["name"] for seat in game["seats"]]
+
+
+async def sign_in(server: Server) -> None:
+    stranger = Person(server, "Nobody")
+    await stranger.refused("GET", "/me", None, 401, "NOT_AUTHENTICATED")
+    await stranger.do("POST", "/session", {"nickname": "x"}, status=422)
+    anna = await Person(server, "  Anna ").sign_in()
+    me = await anna.do("GET", "/me")
+    expect("the name", me["nickname"], "Anna")
+    row = (await server.rows("SELECT token_hash FROM auth_sessions"))[0]
+    cookie = next(iter(anna.http.cookies.jar))
+    expect("the cookie is not in the database", cookie.value.encode() in bytes(row["token_hash"]), False)
+    expect("scripts cannot read the cookie", "HttpOnly" in cookie._rest, True)  # noqa: SLF001
+    tablet = Person(server, "Tablet")
+    code = (await anna.do("POST", "/session/device-code", status=201))["code"]
+    expect("the length of the code", len(code), 8)
+    same = await tablet.do("POST", "/session/device", {"code": f"{code[:4]}-{code[4:].lower()}"})
+    expect("the tablet is the same person", same["id"], me["id"])
+    await stranger.refused("POST", "/session/device", {"code": code}, 409, "INVALID_CODE")
+    await tablet.do("DELETE", "/session", status=204)
+    await tablet.refused("GET", "/me", None, 401, "NOT_AUTHENTICATED")
+    await anna.do("GET", "/me")
+    for _ in range(9):
+        await stranger.refused("POST", "/session/device", {"code": "WRONGCOD"}, 409, "INVALID_CODE")
+    await stranger.refused("POST", "/session/device", {"code": "WRONGCOD"}, 429, "RATE_LIMITED")
+    async with httpx.AsyncClient(cookies=anna.http.cookies) as other_page:
+        answer = await other_page.post(f"{server.url}/api/v1/games", headers={"Origin": "http://evil.example"})
+        expect("a request from another web page", answer.status_code, 403)
+
+
+async def first_lobby(server: Server) -> None:
+    anna, ben = await Person(server, "Anna").sign_in(), await Person(server, "Ben").sign_in()
+    game = await anna.do("POST", "/games", status=201)
+    path = f"/games/{game['id']}"
+    expect("a new lobby", [seat["controller"] for seat in game["seats"]], ["human", "open", "bot", "bot"])
+    expect("map and target", (game["scenario_id"], game["vp_target"], game["can_start"]), ("the_bay", 15, False))
+    await ben.refused("GET", path, None, 403, "NOT_IN_GAME")
+    await ben.refused("POST", "/games/code/ZZZZZZ/join", {}, 409, "INVALID_CODE")
+    joined = await ben.do("POST", f"/games/code/{game['invite_code'].lower()}/join", {})
+    expect("Ben sits on seat 1", seats(joined)[:2], ["Anna", "Ben"])
+    expect("joining twice", seats(await ben.do("POST", f"/games/code/{game['invite_code']}/join", {})), seats(joined))
+    expect("all colours are different", len({seat["color_key"] for seat in joined["seats"]}), 4)
+    expect("now it can start", joined["can_start"], True)
+    full = await Person(server, "Cleo").sign_in()
+    await full.refused("POST", f"/games/code/{game['invite_code']}/join", {}, 409, "GAME_FULL")
+
+
+async def seats_and_colors(server: Server) -> None:
+    anna, ben = await Person(server, "Anna").sign_in(), await Person(server, "Ben").sign_in()
+    game = await anna.do("POST", "/games")
+    path = f"/games/{game['id']}"
+    await ben.do("POST", f"/games/code/{game['invite_code']}/join", {})
+    await ben.refused("PUT", f"{path}/seats/2", {"type": "open"}, 403, "FORBIDDEN")
+    await anna.do("PUT", f"{path}/seats/3", {"type": "open"})
+    moved = await ben.do("PATCH", f"{path}/seats/me", {"seat": 3})
+    expect("Ben moves to seat 3", (moved["seats"][1]["controller"], seats(moved)[3]), ("open", "Ben"))
+    back = await ben.do("PATCH", f"{path}/seats/me", {"seat": 1})
+    expect("and back to seat 1", (seats(back)[1], back["seats"][3]["controller"]), ("Ben", "open"))
+    await ben.refused("PATCH", f"{path}/seats/me", {"seat": 0}, 409, "SEAT_TAKEN")
+    await ben.refused("PATCH", f"{path}/seats/me", {"color_key": back["seats"][0]["color_key"]}, 409, "COLOR_TAKEN")
+    bot_color, old = back["seats"][2]["color_key"], back["seats"][1]["color_key"]
+    after = await ben.do("PATCH", f"{path}/seats/me", {"color_key": bot_color})
+    expect("the bot gives its colour away", [after["seats"][n]["color_key"] for n in (1, 2)], [bot_color, old])
+    await ben.refused("PUT", f"{path}/seats/0", {"type": "bot"}, 403, "FORBIDDEN")
+    await anna.refused("PUT", f"{path}/seats/1", {"type": "bot"}, 409, "SEAT_TAKEN")
+    await ben.do("PATCH", f"{path}/seats/me", {"seat": 3})
+    three = await anna.do("PATCH", path, {"player_count": 3})
+    expect("with 3 seats, Ben moves to a free one", (len(three["seats"]), "Ben" in seats(three)), (3, True))
+    four = await anna.do("PATCH", path, {"player_count": 4})
+    expect("the fourth seat is open", four["seats"][3]["controller"], "open")
+
+
+async def options(server: Server) -> None:
+    anna, ben = await Person(server, "Anna").sign_in(), await Person(server, "Ben").sign_in()
+    game = await anna.do("POST", "/games")
+    path = f"/games/{game['id']}"
+    await ben.do("POST", f"/games/code/{game['invite_code']}/join", {})
+    changed = await anna.do("PATCH", path, {"scenario_id": "four_corners", "vp_target": 13})
+    expect("map and target", (changed["scenario_id"], changed["vp_target"]), ("four_corners", 13))
+    limits = {"turn_timeout_s": 180, "decision_timeout_s": None, "trade_wait_s": 45}
+    expect("time limits", (await anna.do("PATCH", path, {"timers": limits}))["timers"], limits)
+    await anna.do("PATCH", path, {"timers": {"turn_timeout_s": 60}}, status=422)
+    await anna.do("PATCH", path, {"secret": 1}, status=422)
+    await ben.refused("PATCH", path, {"vp_target": 12}, 403, "FORBIDDEN")
+    maps = await anna.do("GET", "/scenarios")
+    expect("three maps", [entry["id"] for entry in maps], ["the_bay", "four_corners", "three_large_islands"])
+    for entry in maps:
+        text = json.dumps(entry)
+        expect(f"{entry['id']} shows no terrain", [word for word in ("hills", "number", "gold") if word in text], [])
+        expect(f"{entry['id']} has 9 harbors", len(entry["harbors"]), 9)
+
+
+async def leaving(server: Server) -> None:
+    anna, ben = await Person(server, "Anna").sign_in(), await Person(server, "Ben").sign_in()
+    game = await anna.do("POST", "/games")
+    path = f"/games/{game['id']}"
+    await ben.do("POST", f"/games/code/{game['invite_code']}/join", {})
+    await anna.do("POST", f"{path}/leave", status=204)
+    left = await ben.do("GET", path)
+    expect("Ben is the host now", (left["you_are_host"], left["seats"][0]["controller"]), (True, "open"))
+    expect("Anna has no games", await anna.do("GET", "/games"), [])
+    await ben.do("POST", f"{path}/leave", status=204)
+    await ben.refused("GET", path, None, 404, "NOT_FOUND")
+
+
+async def live_lobby(server: Server) -> None:
+    anna, ben = await Person(server, "Anna").sign_in(), await Person(server, "Ben").sign_in()
+    game = await anna.do("POST", "/games")
+
+    async def newest(page: object) -> Json:
+        return json.loads(await asyncio.wait_for(page.recv(), 5))["lobby"]  # type: ignore[attr-defined]
+
+    page = await anna.open(game["id"])
+    expect("the first picture", seats(await newest(page))[0], "Anna")
+    await ben.do("POST", f"/games/code/{game['invite_code']}/join", {})
+    seen = await newest(page)
+    expect("Anna sees Ben, who has no page open yet", (seats(seen)[1], seen["seats"][1]["online"]), ("Ben", False))
+    second = await ben.open(game["id"])
+    await newest(second)
+    expect("Ben is online", (await newest(page))["seats"][1]["online"], True)
+    await second.close()
+    expect("Ben is gone", (await newest(page))["seats"][1]["online"], False)
+    stranger = await (await Person(server, "Cleo").sign_in()).open(game["id"])
+    try:
+        await asyncio.wait_for(stranger.recv(), 5)
+        raise Failed("a stranger sees the lobby")
+    except ConnectionClosed as closed:
+        expect("a stranger is sent away", closed.rcvd and closed.rcvd.code, 4403)
+    await page.close()
+
+
+CHECKS: list[tuple[str, Callable[[Server], Awaitable[None]], Json]] = [
+    ("1 signing in, and a second device", sign_in, {}),
+    ("2 a new lobby and joining it", first_lobby, {}),
+    ("3 seats, colours and bots", seats_and_colors, {}),
+    ("4 maps and options", options, {}),
+    ("5 leaving", leaving, {}),
+    ("6 everybody sees changes at once", live_lobby, {}),
+]
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(run_checks("lobby", CHECKS)))
