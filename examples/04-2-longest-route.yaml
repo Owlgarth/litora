@@ -1,0 +1,128 @@
+# The Great Road. The words are explained in README.md.
+
+- id: LR-01 a
+  says: The length is the longest line, not the number of roads. A side branch does not count.
+  also: [LR-06]
+  given:
+    settlements: {0: ["c:0:0:N"]}
+    roads: {0: ["s:0:0:NE", "s:0:0:E", "s:0:0:SE"]}
+    hands: {0: {brick: 1, lumber: 1}}
+  do: [{build_road: {edge: "s:1:-1:SE"}}]
+  then: {gets: {0: {brick: -1, lumber: -1}}, longest_route: {holder: null, lengths: [3, 0, 0, 0]}}
+
+- id: LR-01 b
+  says: A line may cross the same Crossing twice. A ring of 6 with a tail of 1 is 7 long.
+  given:
+    settlements: {0: ["c:0:0:N"]}
+    roads: {0: ["s:0:0:NE", "s:0:0:E", "s:0:0:SE", "s:0:0:SW", "s:0:0:W", "s:0:0:NW"]}
+    hands: {0: {brick: 1, lumber: 1}}
+  do: [{build_road: {edge: "s:0:-1:E"}}]
+  then: {gets: {0: {brick: -1, lumber: -1}}, longest_route: {holder: 0, lengths: [7, 0, 0, 0]}, vp: {0: 3}}
+
+- id: LR-02 a
+  says: An opponent's new Village breaks the route in the middle.
+  also: [BLD-14]
+  given:
+    settlements: {1: ["c:0:0:N"]}
+    roads: {1: ["s:0:0:NE", "s:0:0:E", "s:0:0:SE", "s:0:0:SW", "s:0:0:W"], 0: ["s:1:0:SW"]}
+    longest_route: {holder: 1, lengths: [1, 5, 0, 0]}
+    hands: {0: {brick: 1, lumber: 1, wool: 1, grain: 1}}
+  do: [{build_settlement: {vertex: "c:0:0:SE"}}]
+  then:
+    gets: {0: {brick: -1, lumber: -1, wool: -1, grain: -1}}
+    longest_route: {holder: null, lengths: [1, 3, 0, 0]}
+    vp: {0: 1, 1: 1}
+    sees: {2: {LongestRouteChanged: {holder: null, previous: 1, lengths: {0: 1, 1: 3, 2: 0, 3: 0}}}}
+
+- id: LR-02 b
+  says: The player's own building does not break the route.
+  given:
+    settlements: {0: ["c:0:0:N", "c:0:0:SE"]}
+    roads: {0: ["s:0:0:NE", "s:0:0:E", "s:0:0:SE", "s:0:0:SW"]}
+    hands: {0: {brick: 1, lumber: 1}}
+  do: [{build_road: {edge: "s:0:0:W"}}]
+  then: {gets: {0: {brick: -1, lumber: -1}}, longest_route: {holder: 0, lengths: [5, 0, 0, 0]}}
+
+- id: LR-02 c
+  says: A ring of 6 that is cut at one Crossing is still a line of 6. It can begin and end there.
+  given:
+    settlements: {1: ["c:0:0:N"]}
+    roads: {0: ["s:1:0:SW"], 1: ["s:0:0:NE", "s:0:0:E", "s:0:0:SE", "s:0:0:SW", "s:0:0:W", "s:0:0:NW"]}
+    longest_route: {holder: 1, lengths: [1, 6, 0, 0]}
+    hands: {0: {brick: 1, lumber: 1, wool: 1, grain: 1}}
+  do: [{build_settlement: {vertex: "c:0:0:SE"}}]
+  then: {gets: {0: {brick: -1, lumber: -1, wool: -1, grain: -1}}, longest_route: {holder: 1, lengths: [1, 6, 0, 0]}}
+
+- id: LR-03 a
+  says: Roads and ships count together only through the player's own building.
+  also: [SEA-07]
+  given:
+    settlements: {0: ["c:0:-2:N"]}
+    ships: {0: ["s:0:-2:NW", "s:0:-2:W"]}
+    roads: {0: ["s:0:-2:NE", "s:0:-2:E"]}
+    hands: {0: {brick: 1, lumber: 1}}
+  do: [{build_road: {edge: "s:0:-2:SE"}}]
+  then: {gets: {0: {brick: -1, lumber: -1}}, longest_route: {holder: 0, lengths: [5, 0, 0, 0]}}
+
+- id: LR-03 b
+  says: Without a building between them, they do not.
+  given:
+    settlements: {0: ["c:0:-2:SE"]}
+    ships: {0: ["s:0:-2:NW", "s:0:-2:W"]}
+    roads: {0: ["s:0:-2:NE"]}
+    hands: {0: {brick: 1, lumber: 1}}
+  do: [{build_road: {edge: "s:0:-2:E"}}]
+  then: {gets: {0: {brick: -1, lumber: -1}}, longest_route: {holder: null, lengths: [2, 0, 0, 0]}}
+
+- id: LR-04 a
+  says: 4 is not enough for the Great Road.
+  given: {settlements: {0: ["c:0:0:N"]}, roads: {0: ["s:0:0:NE", "s:0:0:E", "s:0:0:SE"]}, hands: {0: {brick: 1, lumber: 1}}}
+  do: [{build_road: {edge: "s:0:0:SW"}}]
+  then: {gets: {0: {brick: -1, lumber: -1}}, longest_route: {holder: null, lengths: [4, 0, 0, 0]}, vp: {0: 1}}
+
+- id: LR-05 a
+  says: Equal length is not enough to take it.
+  given:
+    settlements: {0: ["c:-1:-1:N"], 1: ["c:0:2:N"]}
+    roads: {0: ["s:-1:-1:NE", "s:-1:-1:E", "s:-1:-1:SE", "s:-1:-1:SW"], 1: ["s:0:2:NE", "s:0:2:E", "s:0:2:SE", "s:0:2:SW", "s:0:2:W"]}
+    longest_route: {holder: 1, lengths: [4, 5, 0, 0]}
+    hands: {0: {brick: 1, lumber: 1}}
+  do: [{build_road: {edge: "s:-1:-1:W"}}]
+  then: {gets: {0: {brick: -1, lumber: -1}}, longest_route: {holder: 1, lengths: [5, 5, 0, 0]}}
+
+- id: LR-05 b
+  says: One longer takes it.
+  given:
+    settlements: {0: ["c:-1:-1:N"], 1: ["c:0:2:N"]}
+    roads: {0: ["s:-1:-1:NE", "s:-1:-1:E", "s:-1:-1:SE", "s:-1:-1:SW", "s:-1:-1:W"], 1: ["s:0:2:NE", "s:0:2:E", "s:0:2:SE", "s:0:2:SW", "s:0:2:W"]}
+    longest_route: {holder: 1, lengths: [5, 5, 0, 0]}
+    hands: {0: {brick: 1, lumber: 1}}
+  do: [{build_road: {edge: "s:-1:-1:NW"}}]
+  then: {gets: {0: {brick: -1, lumber: -1}}, longest_route: {holder: 0, lengths: [6, 5, 0, 0]}, vp: {0: 3, 1: 1}}
+
+- id: LR-05 c
+  says: The holder's route is cut, and two others are equally long. Nobody has it.
+  given:
+    settlements: {1: ["c:0:0:N"], 2: ["c:-1:-1:N"], 3: ["c:0:2:SE"]}
+    roads:
+      0: ["s:1:0:SW"]
+      1: ["s:0:0:NE", "s:0:0:E", "s:0:0:SE", "s:0:0:SW", "s:0:0:W"]
+      2: ["s:-1:-1:NE", "s:-1:-1:NW", "s:-1:-1:W", "s:-1:-1:SW", "s:-1:-1:SE"]
+      3: ["s:0:2:NE", "s:0:2:E", "s:0:2:SE", "s:0:2:SW", "s:0:2:W"]
+    longest_route: {holder: 1, lengths: [1, 5, 5, 5]}
+    hands: {0: {brick: 1, lumber: 1, wool: 1, grain: 1}}
+  do: [{build_settlement: {vertex: "c:0:0:SE"}}]
+  then: {gets: {0: {brick: -1, lumber: -1, wool: -1, grain: -1}}, longest_route: {holder: null, lengths: [1, 3, 5, 5]}}
+
+- id: LR-05 d
+  says: The holder's route is cut, and only one other player has 5. They get it.
+  given:
+    settlements: {1: ["c:0:0:N"], 2: ["c:-1:-1:N"]}
+    roads:
+      0: ["s:1:0:SW"]
+      1: ["s:0:0:NE", "s:0:0:E", "s:0:0:SE", "s:0:0:SW", "s:0:0:W"]
+      2: ["s:-1:-1:NE", "s:-1:-1:NW", "s:-1:-1:W", "s:-1:-1:SW", "s:-1:-1:SE"]
+    longest_route: {holder: 1, lengths: [1, 5, 5, 0]}
+    hands: {0: {brick: 1, lumber: 1, wool: 1, grain: 1}}
+  do: [{build_settlement: {vertex: "c:0:0:SE"}}]
+  then: {gets: {0: {brick: -1, lumber: -1, wool: -1, grain: -1}}, longest_route: {holder: 2, lengths: [1, 3, 5, 0]}, vp: {1: 1, 2: 3}}

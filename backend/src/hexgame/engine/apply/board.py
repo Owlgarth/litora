@@ -4,8 +4,16 @@ from collections.abc import Callable
 from typing import Any
 
 from hexgame.engine.apply.tools import move, return_piece, take_piece
-from hexgame.engine.events import CityBuilt, CityWallBuilt, PirateMoved, RoadBuilt, RobberMoved, SettlementBuilt
-from hexgame.engine.state import Building, GameState, RoutePiece
+from hexgame.engine.events import (
+    CityBuilt,
+    CityWallBuilt,
+    LongestRouteChanged,
+    PirateMoved,
+    RoadBuilt,
+    RobberMoved,
+    SettlementBuilt,
+)
+from hexgame.engine.state import Building, GameState, LongestRoute, RoutePiece
 
 
 def road_built(state: GameState, event: RoadBuilt) -> None:
@@ -49,6 +57,14 @@ def pirate_moved(state: GameState, event: PirateMoved) -> None:
     state.board.pirate_hex = state.topo.hex_index[event.to_hex]
 
 
+def longest_route_changed(state: GameState, event: LongestRouteChanged) -> None:
+    """Replace the cached route lengths and holder with the event's result (LR-06)."""
+    state.longest_route = LongestRoute(
+        event.holder,
+        [event.lengths[seat] for seat in range(len(state.players))],
+    )
+
+
 APPLY: dict[str, Callable[[GameState, Any], None]] = {
     "RoadBuilt": road_built,
     "SettlementBuilt": settlement_built,
@@ -56,4 +72,5 @@ APPLY: dict[str, Callable[[GameState, Any], None]] = {
     "CityWallBuilt": city_wall_built,
     "RobberMoved": robber_moved,
     "PirateMoved": pirate_moved,
+    "LongestRouteChanged": longest_route_changed,
 }

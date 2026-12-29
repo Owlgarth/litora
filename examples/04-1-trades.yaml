@@ -1,0 +1,199 @@
+# Trades between players. The words are explained in README.md.
+
+- id: TRD-10 a
+  says: Before the roll, nobody trades.
+  given: {turn: {phase: TURN_START}, hands: {0: {brick: 1}}}
+  do: [{propose_trade: {give: {brick: 1}, receive: {ore: 1}}}]
+  then: {refused: WRONG_PHASE}
+
+- id: TRD-10 b
+  says: Two players who are not active cannot trade with each other.
+  given: {hands: {1: {brick: 1}}}
+  do: [{seat: 1, propose_trade: {give: {brick: 1}, receive: {ore: 1}, to: [2]}}]
+  then: {refused: TRD-10}
+
+- id: TRD-11 a
+  says: Resources and commodities in any mix. The offer goes to everyone.
+  given: {hands: {0: {brick: 2, coin: 1}}}
+  do: [{propose_trade: {give: {brick: 2, coin: 1}, receive: {ore: 1, cloth: 1}}}]
+  then:
+    offers: ["t:1"]
+    sees: {3: {TradeOffered: {offer_id: "t:1", seat: 0, give: {brick: 2, coin: 1}, receive: {ore: 1, cloth: 1}, to: [1, 2, 3], replies_to: null}}}
+
+- id: TRD-12 a
+  says: A gift is not a trade.
+  given: {hands: {0: {brick: 2}}}
+  do: [{propose_trade: {give: {brick: 2}, receive: {}}}]
+  then: {refused: TRD-12}
+
+- id: TRD-12 b
+  says: The same type on both sides is not allowed.
+  given: {hands: {0: {brick: 2}}}
+  do: [{propose_trade: {give: {brick: 2}, receive: {brick: 1, ore: 1}}}]
+  then: {refused: TRD-12}
+
+- id: TRD-13 a
+  says: Offer, two players accept, the active player picks one of them.
+  also: [TRD-14]
+  given: {hands: {0: {brick: 1}, 1: {ore: 1}, 2: {ore: 1}}}
+  do:
+    - propose_trade: {give: {brick: 1}, receive: {ore: 1}}
+    - {seat: 1, respond_trade: {offer_id: "t:1", response: accept}}
+    - {seat: 2, respond_trade: {offer_id: "t:1", response: accept}}
+    - confirm_trade: {offer_id: "t:1", with_seat: 2}
+  then:
+    gets: {0: {brick: -1, ore: 1}, 2: {ore: -1, brick: 1}}
+    offers: []
+    sees: {3: {TradeExecuted: {offer_id: "t:1", seat: 0, with_seat: 2, give: {brick: 1}, receive: {ore: 1}}}}
+
+- id: TRD-13 b
+  says: Accepting needs the cards.
+  given: {hands: {0: {brick: 1}, 1: {wool: 1}}}
+  do: [{propose_trade: {give: {brick: 1}, receive: {ore: 1}}}, {seat: 1, respond_trade: {offer_id: "t:1", response: accept}}]
+  then: {refused: TRD-13, offers: ["t:1"]}
+
+- id: TRD-13 c
+  says: A counter declines the offer and makes a new one to the active player.
+  given: {hands: {0: {brick: 1}, 1: {wool: 1}}}
+  do:
+    - propose_trade: {give: {brick: 1}, receive: {ore: 1}}
+    - {seat: 1, propose_trade: {give: {wool: 1}, receive: {brick: 1}, to: [0], replies_to: "t:1"}}
+  then:
+    offers: ["t:1", "t:2"]
+    events: [TradeOffered, TradeResponded, TradeOffered]
+    sees: {2: {TradeResponded: {offer_id: "t:1", seat: 1, response: decline}}}
+
+- id: TRD-13 d
+  says: The active player accepts the offer of another player. The trade happens at once.
+  given: {hands: {0: {brick: 1}, 1: {wool: 1}}}
+  do:
+    - {seat: 1, propose_trade: {give: {wool: 1}, receive: {brick: 1}, to: [0]}}
+    - respond_trade: {offer_id: "t:1", response: accept}
+  then: {gets: {0: {brick: -1, wool: 1}, 1: {wool: -1, brick: 1}}, offers: []}
+
+- id: TRD-13 e
+  says: The active player can have 3 open offers, not 4.
+  given: {hands: {0: {brick: 1}}}
+  do:
+    - propose_trade: {give: {brick: 1}, receive: {ore: 1}}
+    - propose_trade: {give: {brick: 1}, receive: {wool: 1}}
+    - propose_trade: {give: {brick: 1}, receive: {coin: 1}}
+    - propose_trade: {give: {brick: 1}, receive: {grain: 1}}
+  then: {refused: TRD-13, offers: ["t:1", "t:2", "t:3"]}
+
+- id: TRD-13 f
+  says: Every other player can have 2 open offers, not 3.
+  given: {hands: {1: {brick: 1}}}
+  do:
+    - {seat: 1, propose_trade: {give: {brick: 1}, receive: {ore: 1}}}
+    - {seat: 1, propose_trade: {give: {brick: 1}, receive: {wool: 1}}}
+    - {seat: 1, propose_trade: {give: {brick: 1}, receive: {coin: 1}}}
+  then: {refused: TRD-13, offers: ["t:1", "t:2"]}
+
+- id: TRD-13 g
+  says: Taking back an acceptance. The trade is no longer possible.
+  given: {hands: {0: {brick: 1}, 1: {ore: 1}}}
+  do:
+    - propose_trade: {give: {brick: 1}, receive: {ore: 1}}
+    - {seat: 1, respond_trade: {offer_id: "t:1", response: accept}}
+    - {seat: 1, respond_trade: {offer_id: "t:1", response: decline}}
+    - confirm_trade: {offer_id: "t:1", with_seat: 1}
+  then: {refused: TRD-13, offers: ["t:1"]}
+
+- id: TRD-13 h
+  says: An offer closes as soon as the player who made it can no longer pay.
+  given: {settlements: {0: ["c:0:0:N"]}, hands: {0: {brick: 1, lumber: 1}}}
+  do: [{propose_trade: {give: {brick: 1}, receive: {ore: 1}}}, {build_road: {edge: "s:0:0:NE"}}]
+  then:
+    gets: {0: {brick: -1, lumber: -1}}
+    offers: []
+    sees: {2: {TradeCancelled: {offer_id: "t:1", reason: cannot_pay}}}
+
+- id: TRD-13 i
+  says: All offers close at the end of the turn.
+  also: [TRN-07]
+  given: {hands: {0: {brick: 1}, 1: {ore: 1}}}
+  do:
+    - propose_trade: {give: {brick: 1}, receive: {ore: 1}}
+    - {seat: 1, propose_trade: {give: {ore: 1}, receive: {coin: 1}}}
+    - end_turn: {}
+  then: {offers: [], active: 1, phase: TURN_START, events: [TradeCancelled, TradeCancelled, TurnEnded]}
+
+- id: TRD-13 j
+  says: Open offers do not stop the active player.
+  given: {settlements: {0: ["c:0:0:N"]}, hands: {0: {brick: 2, lumber: 1}}}
+  do: [{propose_trade: {give: {brick: 1}, receive: {ore: 1}}}, {build_road: {edge: "s:0:0:NE"}}]
+  then: {gets: {0: {brick: -1, lumber: -1}}, offers: ["t:1"]}
+
+- id: TRD-13 k
+  says: Only the player who made an offer can cancel it.
+  given: {hands: {0: {brick: 1}}}
+  do: [{propose_trade: {give: {brick: 1}, receive: {ore: 1}}}, {seat: 1, cancel_trade: {offer_id: "t:1"}}]
+  then: {refused: TRD-13, offers: ["t:1"]}
+
+- id: TRD-13 l
+  says: Who already gave away the card can no longer be picked.
+  given: {hands: {0: {brick: 1}, 1: {ore: 1}}}
+  do:
+    - propose_trade: {give: {brick: 1}, receive: {ore: 1}}
+    - {seat: 1, respond_trade: {offer_id: "t:1", response: accept}}
+    - {seat: 1, propose_trade: {give: {ore: 1}, receive: {brick: 1}}}
+    - respond_trade: {offer_id: "t:2", response: accept}
+  then: {gets: {0: {brick: -1, ore: 1}, 1: {ore: -1, brick: 1}}, offers: []}
+
+- id: TRD-13 m
+  says: A player accepts, then builds nothing but loses the card in another trade. Picking them fails.
+  given: {hands: {0: {brick: 1, wool: 1}, 1: {ore: 1}}}
+  do:
+    - propose_trade: {give: {brick: 1}, receive: {ore: 1}}
+    - propose_trade: {give: {wool: 1}, receive: {ore: 1}}
+    - {seat: 1, respond_trade: {offer_id: "t:1", response: accept}}
+    - {seat: 1, respond_trade: {offer_id: "t:2", response: accept}}
+    - confirm_trade: {offer_id: "t:2", with_seat: 1}
+    - confirm_trade: {offer_id: "t:1", with_seat: 1}
+  then: {refused: TRD-13, gets: {0: {wool: -1, ore: 1}, 1: {ore: -1, wool: 1}}, offers: ["t:1"]}
+
+- id: TRD-13 n
+  says: The active player can make an offer to only some players. The others cannot answer it.
+  given: {hands: {0: {brick: 1}, 1: {ore: 1}}}
+  do:
+    - propose_trade: {give: {brick: 1}, receive: {ore: 1}, to: [2]}
+    - {seat: 1, respond_trade: {offer_id: "t:1", response: accept}}
+  then: {refused: TRD-13, offers: ["t:1"]}
+
+- id: TRD-13 o
+  says: Who can still make offers.
+  given: {hands: {0: {brick: 1}, 1: {ore: 1}}}
+  do:
+    - {seat: 1, propose_trade: {give: {ore: 1}, receive: {brick: 1}}}
+    - {seat: 1, propose_trade: {give: {ore: 1}, receive: {wool: 1}}}
+  then:
+    offers: ["t:1", "t:2"]
+    legal:
+      0: {trade: {can_propose: true, max_open_offers_reached: false}}
+      1: {trade: {can_propose: false, max_open_offers_reached: true}}
+      2: {trade: {can_propose: false, max_open_offers_reached: false}}
+
+- id: TRD-13 p
+  says: A counter to the player's own offer, or by the active player, is not possible.
+  given: {hands: {0: {brick: 1}, 1: {wool: 1}}}
+  do:
+    - {seat: 1, propose_trade: {give: {wool: 1}, receive: {brick: 1}}}
+    - propose_trade: {give: {brick: 1}, receive: {ore: 1}, replies_to: "t:1"}
+  then: {refused: TRD-13, offers: ["t:1"]}
+
+- id: TRD-13 q
+  says: The active player accepts an offer that the other player can still pay, but has too few cards themselves.
+  given: {hands: {0: {brick: 1}, 1: {wool: 1}}}
+  do:
+    - {seat: 1, propose_trade: {give: {wool: 1}, receive: {brick: 2}}}
+    - respond_trade: {offer_id: "t:1", response: accept}
+  then: {refused: TRD-13, offers: ["t:1"]}
+
+- id: TRD-13 r
+  says: The active player declines. Nothing changes hands.
+  given: {hands: {0: {brick: 1}, 1: {wool: 1}}}
+  do:
+    - {seat: 1, propose_trade: {give: {wool: 1}, receive: {brick: 1}}}
+    - respond_trade: {offer_id: "t:1", response: decline}
+  then: {offers: ["t:1"], sees: {2: {TradeResponded: {offer_id: "t:1", seat: 0, response: decline}}}}

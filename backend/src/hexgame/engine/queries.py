@@ -38,6 +38,12 @@ def routes_at(state: GameState, seat: int, vertex: int) -> Iterator[tuple[int, R
             yield edge, piece.kind
 
 
+def other_end(state: GameState, edge: int, vertex: int) -> int:
+    """The Crossing at the other end of a Path."""
+    first, second = state.topo.edge_vertices[edge]
+    return second if vertex == first else first
+
+
 def knights_of(state: GameState, seat: int) -> list[tuple[int, Knight]]:
     """The seat's knights on the board, sorted by Crossing index."""
     found = [(vertex, knight) for vertex, knight in state.board.knights.items() if knight.owner == seat]

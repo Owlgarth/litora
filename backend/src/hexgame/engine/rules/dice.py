@@ -4,7 +4,7 @@ from typing import Any, cast
 
 from hexgame.engine.constants import EVENT_DIE
 from hexgame.engine.context import Answers, Context, Rules
-from hexgame.engine.events import BarbarianAdvanced, DiceRolled, PhaseStarted, TurnEnded, TurnStarted
+from hexgame.engine.events import BarbarianAdvanced, DiceRolled, PhaseStarted, TradeCancelled, TurnEnded, TurnStarted
 from hexgame.engine.queries import knights_of, turn_order
 from hexgame.engine.state import GameState
 from hexgame.engine.words import Json, Track
@@ -78,6 +78,9 @@ def finish_turn(ctx: Context, seat: int) -> None:
     order = turn_order(ctx.state)
     next_seat = order[(order.index(seat) + 1) % len(order)]
     number = ctx.state.turn.number
+    # rule: TRD-13 and TRN-07. All unused offers close before the turn ends.
+    for offer in list(ctx.state.trade_offers.values()):
+        ctx.emit(TradeCancelled(offer.id, "turn_ended"))
     ctx.emit(TurnEnded(number, seat))
     ctx.emit(TurnStarted(number + 1, next_seat))
 
