@@ -27,13 +27,19 @@ export function TradeTable({ view, repliesTo }: { view: View; repliesTo?: string
   const mine = meta.active === me.seat
   const rates = legal.bank_rates
   const offers = offersOf(view)
+  const closed = !legal.trade
   const clear = () => {
     setGive({})
     setGet({})
   }
   return (
-    <div className="trade-view">
-      <div className="composer">
+    <div className={`trade-view${closed ? ' closed' : ''}`}>
+      {closed && (
+        <p className="notice-bar" role="status">
+          {t('trade.closed')}
+        </p>
+      )}
+      <div className="composer" inert={closed}>
         <h3>{t('trade.give')}</h3>
         <div data-side="give">
           <CardPicker
@@ -61,7 +67,7 @@ export function TradeTable({ view, repliesTo }: { view: View; repliesTo?: string
           {mine && <ToBank view={view} give={give} get={get} onSent={clear} />}
         </div>
       </div>
-      <div className="offers">
+      <div className="offers" inert={closed}>
         <h3>{t('trade.open_offers')}</h3>
         {offers.length ? (
           offers.map((offer) => <OfferCard key={offer.id} offer={offer} view={view} />)

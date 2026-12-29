@@ -6,6 +6,7 @@ from typing import Any
 from hexgame.engine.apply.tools import knight_kind, move, return_piece, take_piece
 from hexgame.engine.events import (
     BarbarianAttackResolved,
+    BarbarianAttackStarted,
     CityPillaged,
     DefenderRewarded,
     KnightActivated,
@@ -109,6 +110,10 @@ def defender_rewarded(state: GameState, event: DefenderRewarded) -> None:
     state.players[event.seat].defender_tokens += 1
 
 
+def barbarian_attack_started(state: GameState, event: BarbarianAttackStarted) -> None:
+    """BarbarianAttackStarted: an announcement. Nothing has happened to the board yet."""
+
+
 def barbarian_attack_resolved(state: GameState, event: BarbarianAttackResolved) -> None:
     """Send the fleet back to the start and count the attack (BAR-15)."""
     state.barbarian_position = 0
@@ -132,6 +137,7 @@ APPLY: dict[str, Callable[[GameState, Any], None]] = {
     "KnightRemoved": knight_removed,
     "CityPillaged": city_pillaged,
     "DefenderRewarded": defender_rewarded,
+    "BarbarianAttackStarted": barbarian_attack_started,
     "BarbarianAttackResolved": barbarian_attack_resolved,
     "KnightsDeactivatedAll": knights_deactivated_all,
 }

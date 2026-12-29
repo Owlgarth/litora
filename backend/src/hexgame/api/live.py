@@ -3,7 +3,7 @@
 import asyncio
 from contextlib import suppress
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -198,7 +198,8 @@ class GamePage:
         self._page.send(PresenceMessage(players=_players(players)))
 
     def timer(self, kind: TimerKind, deadline: datetime | None) -> None:
-        self._page.send(TimerMessage(kind=kind, deadline=deadline))
+        left = max(0.0, (deadline - datetime.now(UTC)).total_seconds()) if deadline else None
+        self._page.send(TimerMessage(kind=kind, deadline=deadline, seconds_left=left))
 
 
 async def _play(page: Page, game: LiveGame, user: User, found: GameOut) -> None:

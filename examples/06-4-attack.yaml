@@ -77,6 +77,42 @@
     phase: ROLL_RESOLUTION
     asks: [{seat: 1, kind: choose_pillaged_city, options: ["c:0:2:N", "c:2:-2:N"], strength: 2, contributions: [0, 0, 0, 0]}]
 
+- id: BAR-17 a
+  says: Everybody sees that the raiders win and who loses a City, before that player chooses it.
+  given:
+    turn: {phase: TURN_START}
+    raiders: 6
+    cities: {1: ["c:0:2:N", "c:2:-2:N"]}
+  do: [{roll: [1, 1, ship]}]
+  then:
+    asks: [{seat: 1, kind: choose_pillaged_city}]
+    events: [BarbarianAttackStarted, DecisionRequested]
+    never: [CityPillaged, BarbarianAttackResolved]
+    sees:
+      3:
+        BarbarianAttackStarted:
+          {strength: 2, contributions: {0: 0, 1: 0, 2: 0, 3: 0}, winner: barbarians, losing: [1], rewarded: null, drawing: [], first: true}
+
+- id: BAR-17 b
+  says: Two equal defenders see that the island holds, before they choose their decks.
+  given:
+    turn: {phase: TURN_START, active: 1}
+    raiders: 6
+    attacks: 1
+    robber: "h:-1:1"
+    pirate: "h:3:-2"
+    roads: {0: ["s:0:0:NE"], 1: ["s:0:2:NE"]}
+    knights: {0: {"c:0:0:NE": "1 active"}, 1: {"c:0:2:NE": "1 active"}}
+  do: [{roll: [1, 1, ship]}]
+  then:
+    asks: [{seat: 1, kind: choose_progress_deck}]
+    events: [BarbarianAttackStarted, DecisionRequested]
+    never: [BarbarianAttackResolved]
+    sees:
+      2:
+        BarbarianAttackStarted:
+          {strength: 0, contributions: {0: 1, 1: 1, 2: 0, 3: 0}, winner: players, losing: [], rewarded: null, drawing: [1, 0], first: false}
+
 - id: BAR-08 a
   says: A City with a Capital is safe. The player with no other City does not count, even with the lowest contribution.
   also: [MET-07]

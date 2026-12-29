@@ -9,7 +9,7 @@ import { AskBar, cancel, WardenBar } from '../game/AskBar'
 import { BuildView, ImproveView, InfoView, WardensView } from '../game/Build'
 import { CardsView } from '../game/CardsView'
 import { seatColors } from '../game/colors'
-import { BackToSheet, DecisionSheet, sheetOf } from '../game/Decisions'
+import { BackToSheet, DecisionSheet, sheetOf, StealWindow } from '../game/Decisions'
 import { Footer } from '../game/Footer'
 import { Log, logged } from '../game/Log'
 import { AwayBar, Menu } from '../game/Menu'
@@ -84,6 +84,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
   // First the person sees how the attack ended.
   const attacked = moments.some((moment) => moment.kind === 'attack')
   const silent = sending !== null || away || attacked
+  const stealing = silent ? undefined : legal.decisions.find(({ kind }) => kind === 'choose_steal_victim')
   const question = useMemo(() => (silent ? null : questionOf(view, map, mode)), [silent, view, map, mode])
   const sheet = away || attacked ? undefined : sheetOf(view)
   const hidden = sheet !== undefined && sheet.id === lookedAway
@@ -120,7 +121,8 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
     if (!question) return
     const step = question.pick(id)
     // Moving on to the next question changes nothing yet, so it needs no second tap.
-    if (question.choices?.(id).length || (confirm && !('mode' in step))) choose(id)
+    const ask = question.confirm || (confirm && !('mode' in step))
+    if (question.choices?.(id).length || ask) choose(id)
     else run(step)
   }
   const select = (seat: number | null, at?: string) => {
@@ -201,7 +203,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
             ⌖
           </button>
         </div>
-        {question && <AskBar question={question} view={view} />}
+        {question && <AskBar question={question} />}
         {mode.kind === 'warden' && !forced && <WardenBar view={view} map={map} at={mode.at} />}
         {sheet && hidden && <BackToSheet decision={sheet} onBack={() => setLookedAway(null)} />}
         {sheet && (
@@ -213,6 +215,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
             onLook={() => setLookedAway(sheet.id)}
           />
         )}
+        {stealing && <StealWindow decision={stealing} view={view} />}
         {away && game && <AwayBar game={game} />}
         {drawer && (
           <section className="drawer" data-drawer={drawer.tab}>
@@ -237,7 +240,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
         <Moments view={view} />
         {over && !closed && !moments.length && <Summary view={view} onClose={() => setClosed(true)} />}
       </main>
-      <Footer view={view} busy={forced || attacked || moments[0]?.kind === 'dice'} />
+      <Footer view={view} busy={forced || (attacked && !drawer) || moments.some(({ kind }) => kind === 'dice')} />
       <InkFilter />
     </div>
   )

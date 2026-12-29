@@ -176,8 +176,6 @@
     "enough": "That is enough",
     "only_one": "Only this one",
     "no_thanks": "No, thanks",
-    "use_road": "Road instead",
-    "use_ship": "Ship instead",
     "use_level": "Level {{level}} instead",
     "steal_from": "Steal from {{name}}",
     "setup_settlement": "Choose a place for your Village",
@@ -217,7 +215,10 @@
     "card_swap_numbers": "Choose the first Tile",
     "card_swap_numbers_2": "Choose the second Tile",
     "card_free_promotions": "Choose a Warden to promote",
-    "card_discount_improvement": "Choose a City for the Capital"
+    "card_discount_improvement": "Choose a City for the Capital",
+    "setup_route_both": "Now a Road or a Ship next to it",
+    "free_route_both": "Free Road or Ship: {{count}} left",
+    "road_or_ship": "A Road or a Ship here?"
   },
   "warden": {
     "recruit": "Recruit",
@@ -312,7 +313,8 @@
     "you_lack": "You still need",
     "open_offers": "Open offers",
     "no_offers": "There are no open offers.",
-    "offer_to": "Offer it to {{name}}"
+    "offer_to": "Offer it to {{name}}",
+    "closed": "Trading is closed until the active player has rolled."
   },
   "decide": {
     "look": "Look at the map",
@@ -423,5 +425,9 @@
     "group_cards": "Progress cards",
     "group_trading": "Trading",
     "group_end": "End of the game"
+  },
+  "clock": {
+    "turn": "Time left for this turn",
+    "decision": "Time left for this decision"
   }
 }

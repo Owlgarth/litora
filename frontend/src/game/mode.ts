@@ -7,7 +7,6 @@ export type Mode =
   | { kind: 'idle' }
   | { kind: 'build'; what: 'road' | 'ship' | 'settlement' | 'city' | 'city_wall' | 'knight' }
   | { kind: 'move_ship'; from?: string }
-  | { kind: 'route'; piece: 'road' | 'ship' } // which piece, when both are possible
   | { kind: 'warden'; at: string } // my Warden is chosen: the bar shows what it can do
   | { kind: 'warden_move'; at: string }
   | { kind: 'warden_pick'; act: 'activate' | 'promote' }

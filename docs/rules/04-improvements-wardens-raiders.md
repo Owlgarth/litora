@@ -200,6 +200,8 @@ def reachable_vertices(player, start) -> set[int]:
   `pirate_entry_hex` (SEA-18). Until then they are not in play.
 - **BAR-17** The result is public: raider strength, every contribution, who won, which Cities were pillaged and who
   was rewarded. The engine sends it as one `BarbarianAttackResolved` event.
+  Before anybody chooses a City (BAR-09) or a deck (BAR-14), it announces both strengths, who won, who loses a City
+  and who is rewarded (`BarbarianAttackStarted`).
 - **BAR-18** Pillaging does not break routes, because the Crossing still holds a building of the same owner. VP are
   recalculated.
 - **BAR-19** The engine checks for a winner after the attack (VP-10), since the attack can change the active player's

@@ -3,7 +3,7 @@ import type { Command, View } from '../api/types'
 import type { BoardMap } from '../board/geometry'
 import { choose, run, send, setMode, useGame } from '../store/game'
 import { IDLE, type Mode } from './mode'
-import { nameOf, Price, PRICES, seatColor, type Pile } from './parts'
+import { Price, PRICES, type Pile } from './parts'
 import type { Choice, Question } from './question'
 
 /** One step back: first the chosen place, then the whole question. */
@@ -14,7 +14,7 @@ export function cancel(question: Question | null) {
 }
 
 /** The question over the map, with everything that can be answered without a place. */
-export function AskBar({ question, view }: { question: Question; view: View }) {
+export function AskBar({ question }: { question: Question }) {
   const { t } = useTranslation()
   const chosen = useGame((state) => state.chosen)
   const values = { ...question.values, track: question.track && t(`names:track.${question.track}`) }
@@ -25,14 +25,14 @@ export function AskBar({ question, view }: { question: Question; view: View }) {
         <b>{t((choices.length && question.chosenText) || question.text, values)}</b>
       </p>
       {choices.map((choice) => (
-        <ChoiceButton key={choice.seat ?? choice.text} choice={choice} view={view} main />
+        <ChoiceButton key={choice.text} choice={choice} main />
       ))}
       {chosen && !choices.length && (
         <button className="main" data-action="confirm" onClick={() => run(question.pick(chosen))}>
           {t('ask.here')}
         </button>
       )}
-      {!chosen && question.extra?.map((choice, i) => <ChoiceButton key={i} choice={choice} view={view} />)}
+      {!chosen && question.extra?.map((choice, i) => <ChoiceButton key={i} choice={choice} />)}
       {(chosen || !question.forced) && (
         <button data-action="cancel" onClick={() => cancel(question)}>
           {t('ask.cancel')}
@@ -42,16 +42,11 @@ export function AskBar({ question, view }: { question: Question; view: View }) {
   )
 }
 
-function ChoiceButton({ choice, view, main }: { choice: Choice; view: View; main?: boolean }) {
+function ChoiceButton({ choice, main }: { choice: Choice; main?: boolean }) {
   const { t } = useTranslation()
-  const players = useGame((state) => state.players)
-  const { seat } = choice
-  const name = seat === undefined ? undefined : nameOf(players, seat)
   return (
     <button className={main ? 'main' : ''} data-action="choice" onClick={() => run(choice.step)}>
-      {seat !== undefined && <i className="dot-seat" style={{ background: seatColor(seat) }} />}
-      {t(choice.text, { name, ...choice.values })}
-      {seat !== undefined && <small>{t('game.cards', { count: view.players[seat]?.hand_count ?? 0 })}</small>}
+      {t(choice.text, { ...choice.values })}
     </button>
   )
 }

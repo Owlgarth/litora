@@ -255,6 +255,7 @@ class TimerMessage(BaseModel):
     type: Literal["timer"] = "timer"
     kind: Literal["turn", "decision"]
     deadline: datetime | None
+    seconds_left: float | None  # when the message was sent. The clock of a device can be wrong
 
 
 class ClosedMessage(BaseModel):

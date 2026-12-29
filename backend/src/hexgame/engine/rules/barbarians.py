@@ -6,6 +6,7 @@ from hexgame.engine.constants import TRACKS
 from hexgame.engine.context import Answers, Context, Problem, Question, Rules
 from hexgame.engine.events import (
     BarbarianAttackResolved,
+    BarbarianAttackStarted,
     CityPillaged,
     CityWallRemoved,
     DefenderRewarded,
@@ -40,6 +41,21 @@ def attack(ctx: Context, data: Json, answers: Answers) -> None:
         _defenders_win(ctx, raiders, defenders)
 
 
+def _announce(
+    ctx: Context,
+    raiders: int,
+    defenders: dict[int, int],
+    winner: Literal["barbarians", "players"],
+    *,
+    losing: list[int],
+    rewarded: int | None,
+    drawing: list[int],
+) -> None:
+    """Everybody sees the result before somebody has to choose a City or a deck (BAR-17)."""
+    first = ctx.state.attacks_count == 0
+    ctx.emit(BarbarianAttackStarted(raiders, defenders, winner, losing, rewarded, drawing, first))
+
+
 def _raiders_win(ctx: Context, raiders: int, defenders: dict[int, int]) -> None:
     """The weakest players who can lose a City choose one, all at the same time (BAR-09)."""
     state = ctx.state
@@ -47,13 +63,14 @@ def _raiders_win(ctx: Context, raiders: int, defenders: dict[int, int]) -> None:
     at_risk = [seat for seat in turn_order(state) if cities(state, seat, without_metropolis=True)]
     lowest = min((defenders[seat] for seat in at_risk), default=0)
     by_seat = [defenders[seat] for seat in sorted(defenders)]
+    losing = [seat for seat in at_risk if defenders[seat] == lowest]
+    _announce(ctx, raiders, defenders, "barbarians", losing=losing, rewarded=None, drawing=[])
     questions = []
-    for seat in at_risk:
-        if defenders[seat] == lowest:
-            options = [state.topo.vertex_ids[vertex] for vertex in cities(state, seat, without_metropolis=True)]
-            payload = {"options": options, "strength": raiders, "contributions": by_seat}
-            auto = {"vertex": options[0]} if len(options) == 1 else None
-            questions.append(Question("choose_pillaged_city", seat, payload, auto=auto))
+    for seat in losing:
+        options = [state.topo.vertex_ids[vertex] for vertex in cities(state, seat, without_metropolis=True)]
+        payload = {"options": options, "strength": raiders, "contributions": by_seat}
+        auto = {"vertex": options[0]} if len(options) == 1 else None
+        questions.append(Question("choose_pillaged_city", seat, payload, auto=auto))
     ctx.ask(questions, "barbarians.pillage", strength=raiders, contributions=by_seat)
 
 
@@ -65,6 +82,7 @@ def _defenders_win(ctx: Context, raiders: int, defenders: dict[int, int]) -> Non
     best = [seat for seat in turn_order(ctx.state) if highest > 0 and defenders[seat] == highest]
     alone = best[0] if len(best) == 1 else None
     drawing = best if len(best) > 1 else []
+    _announce(ctx, raiders, defenders, "players", losing=[], rewarded=alone, drawing=drawing)
     ctx.then("barbarians.end", strength=raiders, contributions=by_seat, rewarded=alone, drawing=drawing)
     if drawing:
         # The last step put on the stack runs first: the draws in turn order, then the limit (DIC-07).

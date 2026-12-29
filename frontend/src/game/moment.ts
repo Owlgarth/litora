@@ -25,10 +25,12 @@ type Content =
       /** The strength of the active Wardens of each seat. */
       contributions: number[]
       won: boolean
-      /** Who lost a City, who got the Laurel, and who drew a card. */
-      pillaged: number[]
+      /** Who loses a City, who gets the Laurel, and who draws a card. */
+      losing: number[]
       rewarded: number | null
       drawing: number[]
+      /** The first attack of the game brings the Bandit and the Corsair. */
+      first: boolean
     }
 /** `id`: the number of the event, so that two equal moments in a row are still two. */
 export type Moment = Content & { id: number }
@@ -50,7 +52,8 @@ type Payload = {
   strength: number
   contributions: Record<string, number>
   winner: string | number | null
-  pillaged: { seat: number }[]
+  losing: number[]
+  first: boolean
   rewarded: number | null
   drawing: number[]
 }
@@ -100,16 +103,18 @@ function noteOf(event: SeenEvent, me: number, rolled: boolean): Content | null {
       return card && seat !== me ? { kind: 'card', seat, card, how: 'played' } : null
     case 'ShortageApplied':
       return { kind: 'shortage', card: card as Card }
-    case 'BarbarianAttackResolved': {
-      const { strength, contributions, winner, pillaged, rewarded, drawing } = payloadOf(event)
+    // Before the choices that follow from the attack, so that everybody knows why they come.
+    case 'BarbarianAttackStarted': {
+      const { strength, contributions, winner, losing, rewarded, drawing, first } = payloadOf(event)
       return {
         kind: 'attack',
         strength,
         contributions: Object.keys(contributions).map((_, i) => contributions[i] ?? 0),
         won: winner === 'players',
-        pillaged: pillaged.map((loss) => loss.seat),
+        losing,
         rewarded,
         drawing,
+        first,
       }
     }
     default:

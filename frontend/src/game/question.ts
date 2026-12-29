@@ -10,8 +10,8 @@ export type Step =
   | { send: Command; answers?: Answers } // a command
   | { answer: Values; answers?: Answers } // the answer to my first open decision
   | { mode: Mode } // the next question
-/** `text` is the key of a sentence. With a `seat`, the button also shows the colour and the hand of this player. */
-export type Choice = { text: string; values?: Values; step: Step; seat?: number }
+/** `text` is the key of a sentence. */
+export type Choice = { text: string; values?: Values; step: Step }
 export type Question = {
   text: string
   values?: Values
@@ -31,6 +31,8 @@ export type Question = {
   choices?: (id: string) => Choice[]
   /** Buttons that need no place. */
   extra?: Choice[]
+  /** The place always has to be confirmed, whatever the settings say. */
+  confirm?: boolean
   /** The rules ask for it, so it cannot be cancelled. */
   forced?: boolean
 }
@@ -46,7 +48,7 @@ function crossings(view: View, ids: string[]): Target[] {
 export function questionOf(view: View, map: BoardMap, mode: Mode): Question | null {
   const { legal } = view
   if (legal.decisions[0]) return decision(view, map, mode, legal.decisions[0])
-  if (legal.setup) return setup(view, mode)
+  if (legal.setup) return setup(view)
   switch (mode.kind) {
     case 'build':
       return build(view, mode.what)
@@ -195,7 +197,7 @@ function chase(view: View, map: BoardMap, at: string, what: Figure): Question | 
   const question = figure(`ask.chase_${what}`, view, map, {
     places: what === 'robber' ? knights.robber_hexes : knights.pirate_hexes,
     kindAt: () => what,
-    step: (hex, _what, seat) => ({ send: { kind: `chase_${what}`, knight_vertex: at, hex }, answers: steal(seat) }),
+    step: (hex) => ({ send: { kind: `chase_${what}`, knight_vertex: at, hex } }),
   })
   return { ...question, forced: false }
 }
@@ -252,7 +254,7 @@ function moveShip(view: View, from?: string): Question | null {
   }
 }
 
-function setup(view: View, mode: Mode): Question | null {
+function setup(view: View): Question | null {
   const { vertices, edges } = view.legal.setup ?? {}
   if (vertices) {
     const piece = view.meta.phase === 'SETUP_R2' ? 'city' : 'settlement'
@@ -265,7 +267,7 @@ function setup(view: View, mode: Mode): Question | null {
     }
   }
   if (!edges) return null
-  return route(mode, edges, {
+  return route(edges, {
     text: 'ask.setup_route',
     step: (edge, piece) => ({ send: { kind: 'place_setup_route', edge, piece } }),
   })
@@ -279,25 +281,28 @@ type Route = {
   extra?: Choice[]
 }
 
-/** A road or a ship: one kind is shown, and a button leads to the other one if both have places. */
-function route(
-  mode: Mode,
-  edges: { road?: string[]; ship?: string[] },
-  { text, values, step, extra = [] }: Route,
-): Question {
+/** A road or a ship. On the coast both can be possible in one place: then the page asks which one. */
+function route(edges: { road?: string[]; ship?: string[] }, { text, values, step, extra }: Route): Question {
   const { road = [], ship = [] } = edges
-  const wanted = mode.kind === 'route' ? mode.piece : 'road'
-  const piece = wanted === 'ship' ? (ship.length ? 'ship' : 'road') : road.length ? 'road' : 'ship'
-  const other = piece === 'road' ? 'ship' : 'road'
   const both = road.length > 0 && ship.length > 0
-  const change: Choice = { text: `ask.use_${other}`, step: { mode: { kind: 'route', piece: other } } }
+  const kindsAt = (edge: string) => [
+    ...(road.includes(edge) ? (['road'] as const) : []),
+    ...(ship.includes(edge) ? (['ship'] as const) : []),
+  ]
   return {
-    text: `${text}_${piece}`,
+    text: `${text}_${both ? 'both' : road.length ? 'road' : 'ship'}`,
     values,
-    targets: paths(piece === 'road' ? road : ship),
-    ghost: piece,
-    pick: (edge) => step(edge, piece),
-    extra: [...(both ? [change] : []), ...extra],
+    targets: paths([...new Set([...road, ...ship])]),
+    ghost: 'mark',
+    ghostAt: (edge) => (kindsAt(edge).length > 1 ? 'mark' : (kindsAt(edge)[0] ?? 'road')),
+    pick: (edge) => step(edge, kindsAt(edge)[0] ?? 'road'),
+    chosenText: 'ask.road_or_ship',
+    choices: (edge) => {
+      const kinds = kindsAt(edge)
+      if (kinds.length < 2) return []
+      return kinds.map((piece) => ({ text: `names:piece.${piece}`, step: step(edge, piece) }))
+    },
+    extra,
     forced: true,
   }
 }
@@ -318,19 +323,17 @@ function victims(view: View, map: BoardMap, hex: string): number[] {
     .map(({ seat }) => seat)
 }
 
-const stealFrom = (seat: number, step: Step): Choice => ({ text: 'ask.steal_from', seat, step })
-
 function decision(view: View, map: BoardMap, mode: Mode, { kind, payload }: OpenDecision): Question | null {
   const { robber, pirate, hexes } = view.board
   switch (kind) {
     case 'choose_robber_or_pirate': {
-      // One tap answers up to three questions: which of the two, where to, and who loses a card.
+      // One place answers two questions: which of the two, and where to. Whom to steal from is asked afterwards.
       const isSea = (id: string) => map.hexes.get(id)?.sea ?? false
       const places = hexes.filter(({ id, terrain }) => (isSea(id) ? id !== pirate : terrain && id !== robber))
       return figure('ask.seven', view, map, {
         places: places.map(({ id }) => id),
         kindAt: (id) => (isSea(id) ? 'pirate' : 'robber'),
-        step: (hex, target, seat) => ({ answer: { target }, answers: { [`move_${target}`]: { hex }, ...steal(seat) } }),
+        step: (hex, target) => ({ answer: { target }, answers: { [`move_${target}`]: { hex } } }),
       })
     }
     case 'move_robber':
@@ -338,17 +341,8 @@ function decision(view: View, map: BoardMap, mode: Mode, { kind, payload }: Open
       return figure(`ask.${kind}`, view, map, {
         places: payload.allowed_hexes as string[],
         kindAt: () => (kind === 'move_robber' ? 'robber' : 'pirate'),
-        step: (hex, _target, seat) => ({ answer: { hex }, answers: steal(seat) }),
+        step: (hex) => ({ answer: { hex } }),
       })
-    case 'choose_steal_victim':
-      return {
-        text: 'ask.choose_steal_victim',
-        targets: [],
-        ghost: 'mark',
-        pick: () => ({ answer: {} }), // there are no places to tap
-        extra: (payload.candidates as number[]).map((seat) => stealFrom(seat, { answer: { seat } })),
-        forced: true,
-      }
     case 'choose_pillaged_city':
       return {
         text: 'ask.choose_pillaged_city',
@@ -358,7 +352,7 @@ function decision(view: View, map: BoardMap, mode: Mode, { kind, payload }: Open
         forced: true,
       }
     case 'place_free_route':
-      return route(mode, payload.edges as { road: string[]; ship: string[] }, {
+      return route(payload.edges as { road: string[]; ship: string[] }, {
         text: 'ask.free_route',
         values: { count: payload.remaining },
         step: (edge, piece) => ({ answer: { edge, piece } }),
@@ -408,12 +402,10 @@ function decision(view: View, map: BoardMap, mode: Mode, { kind, payload }: Open
   }
 }
 
-const steal = (seat?: number): Answers => (seat === undefined ? {} : { choose_steal_victim: { seat } })
-
 type Moving = {
   places: string[]
   kindAt: (hex: string) => Figure
-  step: (hex: string, target: Figure, seat?: number) => Step
+  step: (hex: string, target: Figure) => Step
 }
 function figure(text: string, view: View, map: BoardMap, { places, kindAt, step }: Moving): Question {
   return {
@@ -424,9 +416,8 @@ function figure(text: string, view: View, map: BoardMap, { places, kindAt, step 
     }),
     ghost: 'robber',
     pick: (hex) => step(hex, kindAt(hex)),
-    choices: (hex) => victims(view, map, hex).map((seat) => stealFrom(seat, step(hex, kindAt(hex), seat))),
     ghostAt: kindAt,
-    chosenText: 'ask.choose_steal_victim',
+    confirm: true,
     forced: true,
   }
 }

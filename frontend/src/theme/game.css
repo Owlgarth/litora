@@ -42,6 +42,147 @@
     line-height: 18px;
     text-align: center;
   }
+  /* The time that is left. Green, then orange, then red and beating. */
+  .clock {
+    --time: #0b7a6e;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--time);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .clock.soon {
+    --time: #a63a12;
+  }
+  .clock.now {
+    --time: #b3261e;
+  }
+  .track-bar {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: #e4d5ba;
+    overflow: hidden;
+  }
+  .track-bar i {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--time);
+    transition: width 0.2s linear;
+  }
+  .players button[aria-pressed='true'] .clock {
+    color: #fff;
+  }
+  .clock.large {
+    flex: none;
+    width: 168px;
+    height: 42px;
+    padding: 0 10px;
+    border: 2px solid var(--time);
+    border-radius: 10px;
+    font-size: 21px;
+  }
+  .clock.large .track-bar {
+    height: 12px;
+    border-radius: 6px;
+  }
+  .clock.large.now {
+    background: var(--time);
+    color: #fff;
+    animation: beat 1s ease-in-out infinite;
+  }
+  .clock.large.now .track-bar {
+    background: #ffffff59;
+  }
+  .clock.large.now .track-bar i {
+    background: #fff;
+  }
+  /* What happens while a tab is open: a small box above it, so that nothing covers the tab. */
+  .beside {
+    position: absolute;
+    z-index: 3;
+    top: 8px;
+    left: 50%;
+    translate: -50%;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: max-content;
+    max-width: min(620px, calc(100% - 24px));
+    padding: 8px 14px;
+    border-radius: 14px;
+    background: #fffaf0;
+    box-shadow: 0 4px 18px #0006;
+    text-align: left;
+  }
+  .beside:hover {
+    background: #fffaf0;
+  }
+  .beside h2 {
+    margin: 0 0 4px;
+    font-size: 15px;
+  }
+  .beside .outcome {
+    min-height: 0;
+    min-width: 230px;
+    padding: 0;
+    gap: 10px;
+  }
+  .beside .outcome strong b {
+    min-width: 36px;
+    font-size: 32px;
+  }
+  .beside .outcome > div {
+    gap: 2px;
+  }
+  .beside figure {
+    display: none;
+  }
+  .small-dice {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dicebox:not(.landed) .small-dice svg {
+    animation: shake 0.24s linear infinite;
+  }
+  .trade-done.high {
+    top: 8px;
+    padding: 8px 18px;
+  }
+  .trade-view.closed .composer,
+  .trade-view.closed .offers {
+    opacity: 0.4;
+    filter: grayscale(0.7);
+  }
+  .notice-bar {
+    grid-column: 1 / -1;
+    padding: 8px 12px;
+    border-radius: 9px;
+    background: #f3c4b4;
+    color: #8f1d14;
+    font-weight: 700;
+  }
+  .attack.window {
+    width: min(460px, calc(100vw - 40px));
+  }
+  .victims {
+    display: grid;
+    gap: 8px;
+  }
+  .victims button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    font-size: 17px;
+  }
+  .victims small {
+    margin-left: auto;
+    color: inherit;
+  }
   /* The bars have fixed heights, so the board never moves while someone plays. */
   & {
     height: 100dvh;
@@ -1486,6 +1627,13 @@
 
   /* iPad held upright: the free space is above and below the map, so the players move to a row at the top. */
   @media (max-aspect-ratio: 1/1) {
+    .beside,
+    .trade-done.high {
+      top: 122px;
+    }
+    .clock.large {
+      width: 104px;
+    }
     .flat,
     .with-log .flat {
       padding: 160px 10px 10px;
@@ -1724,6 +1872,20 @@
   }
 }
 
+@keyframes beat {
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 6px #b3261e40;
+  }
+}
+@keyframes shake {
+  25% {
+    transform: rotate(-14deg) translateY(-3px);
+  }
+  75% {
+    transform: rotate(14deg) translateY(2px);
+  }
+}
 @keyframes show {
   0% {
     opacity: 0;

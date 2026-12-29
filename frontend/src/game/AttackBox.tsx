@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { View } from '../api/types'
 import { Laurel, Shield } from '../art/icons'
 import { pace } from '../settings'
-import { closeMoment, useGame } from '../store/game'
+import { closeMoment, openDrawer, useGame } from '../store/game'
 import type { AttackMoment } from './moment'
 import { nameOf, seatColor } from './parts'
 
 const SUSPENSE = 2300 // ms until the result is shown
 
 /** The attack of the Raiders. It stays until the person goes on. */
-export function AttackBox({ moment, view }: { moment: AttackMoment; view: View }) {
+export function AttackBox({ moment }: { moment: AttackMoment }) {
   const { t } = useTranslation()
   const players = useGame((state) => state.players)
   const [shown, setShown] = useState(() => pace(SUSPENSE) === 0)
@@ -19,11 +18,11 @@ export function AttackBox({ moment, view }: { moment: AttackMoment; view: View }
     const next = window.setTimeout(() => setShown(true), pace(SUSPENSE))
     return () => window.clearTimeout(next)
   }, [shown])
-  const { strength, contributions, won, pillaged, rewarded, drawing } = moment
+  const { strength, contributions, won, losing, rewarded, drawing } = moment
   const defence = contributions.reduce((sum, count) => sum + count, 0)
   const most = Math.max(1, ...contributions)
   const lineOf = (seat: number) => {
-    if (pillaged.includes(seat)) return { look: 'low', text: t('attack.loses') }
+    if (losing.includes(seat)) return { look: 'low', text: t('attack.loses') }
     if (rewarded === seat) return { look: 'high', text: t('names:piece.defender_token') }
     if (drawing.includes(seat)) return { look: 'high', text: t('attack.card') }
     return { look: '', text: '' }
@@ -71,20 +70,33 @@ export function AttackBox({ moment, view }: { moment: AttackMoment; view: View }
           })}
         </ul>
         <div className="verdict" role="status">
-          {shown && <Verdict moment={moment} attacks={view.barbarians.attacks} />}
+          {shown && <Verdict moment={moment} />}
         </div>
       </section>
     </div>
   )
 }
 
-function Verdict({ moment, attacks }: { moment: AttackMoment; attacks: number }) {
+/** While a tab is open, the attack waits. Only this line says so, above the tab. */
+export function AttackWaits() {
+  const { t } = useTranslation()
+  return (
+    <section className="beside" data-moment="attack_waits" role="status">
+      <b>{t('dice.raiders_attack')}</b>
+      <button className="main" onClick={() => openDrawer(null)}>
+        {t('attack.skip')}
+      </button>
+    </section>
+  )
+}
+
+function Verdict({ moment }: { moment: AttackMoment }) {
   const { t } = useTranslation()
   const players = useGame((state) => state.players)
-  const { won, pillaged, rewarded, drawing } = moment
+  const { won, losing, rewarded, drawing } = moment
   const names = (seats: number[]) => ({ names: seats.map((seat) => nameOf(players, seat)).join(', ') })
   let result = t('attack.nobody')
-  if (!won) result = pillaged.length ? t('attack.lost_cities', names(pillaged)) : t('attack.no_city')
+  if (!won) result = losing.length ? t('attack.lost_cities', names(losing)) : t('attack.no_city')
   else if (rewarded !== null) result = t('attack.laurel', names([rewarded]))
   else if (drawing.length) result = t('attack.draws', names(drawing))
   return (
@@ -93,9 +105,9 @@ function Verdict({ moment, attacks }: { moment: AttackMoment; attacks: number })
         <b>{t(won ? 'attack.won' : 'attack.lost')}</b> {result}
       </p>
       <p>
-        {t('attack.rest')} {attacks === 1 && t('attack.first')}
+        {t('attack.rest')} {moment.first && t('attack.first')}
       </p>
-      <button className="main" data-action="close_moment" onClick={closeMoment}>
+      <button className="main" data-action="close_moment" onClick={() => closeMoment(moment.id)}>
         {t('game.go_on')}
       </button>
     </>

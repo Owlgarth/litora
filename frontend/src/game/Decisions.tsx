@@ -257,3 +257,32 @@ export function BackToSheet({ decision, onBack }: { decision: OpenDecision; onBa
     </section>
   )
 }
+
+/** The Bandit or the Corsair has moved. Now, in a window of its own: who loses a card? */
+export function StealWindow({ decision, view }: { decision: OpenDecision; view: View }) {
+  const { t } = useTranslation()
+  const { players, sending } = useGame()
+  const title = t('ask.choose_steal_victim')
+  return (
+    <div className="veil still">
+      <section className="attack window" role="dialog" aria-modal aria-label={title} data-decision={decision.kind}>
+        <h2>{title}</h2>
+        <div className="victims">
+          {(decision.payload.candidates as number[]).map((seat) => (
+            <button
+              key={seat}
+              className="main"
+              data-action="resolve_decision"
+              disabled={sending !== null}
+              onClick={() => answer({ seat })}
+            >
+              <i className="dot-seat" style={{ background: seatColor(seat) }} />
+              <b>{t('ask.steal_from', { name: nameOf(players, seat) })}</b>
+              <small>{t('game.cards', { count: view.players[seat]?.hand_count ?? 0 })}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+}

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
 import { Die, EventIcon } from '../art/icons'
 import { useGame } from '../store/game'
+import { Clock, watchedSeat } from './Clock'
 import { nameOf } from './parts'
 
 const LONG = 5 // seconds, then the time is shown too
@@ -40,6 +41,7 @@ export function TopBar({ view, onMenu, logOpen, news, onLog }: Props) {
         </b>
         <small className={why && 'why'}>{why || t('game.turn', { turn: meta.turn })}</small>
       </div>
+      <Clock seat={watchedSeat(view)} view={view} large />
       {game?.is_test && <b className="test-mark">{t('test.mark')}</b>}
       {meta.dice && (
         <div className="dice">

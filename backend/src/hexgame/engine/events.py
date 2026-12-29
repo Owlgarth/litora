@@ -481,6 +481,20 @@ class DefenderRewarded(Event):
 
 
 @dataclass(frozen=True, slots=True)
+class BarbarianAttackStarted(Event):
+    """How the attack ends. It comes before the choices that follow from it, so that everybody sees why they come."""
+
+    type: ClassVar[str] = "BarbarianAttackStarted"
+    strength: int
+    contributions: dict[int, int]
+    winner: Literal["barbarians", "players"]
+    losing: list[int]  # who loses a City
+    rewarded: int | None
+    drawing: list[int]
+    first: bool  # the first attack of the game
+
+
+@dataclass(frozen=True, slots=True)
 class BarbarianAttackResolved(Event):
     type: ClassVar[str] = "BarbarianAttackResolved"
     strength: int

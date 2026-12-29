@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { PlayerPublic, View } from '../api/types'
 import { EventIcon, Hands, Scroll, Shield } from '../art/icons'
 import { useGame } from '../store/game'
+import { Clock } from './Clock'
 import { nameOf, seatColor, TRACKS } from './parts'
 
 type Props = { view: View; focus: number | null; onFocus: (seat: number | null) => void }
@@ -53,6 +54,7 @@ export function Players({ view, focus, onFocus }: Props) {
                   </i>
                 ))}
               </span>
+              <Clock seat={seat} view={view} />
             </button>
             {focus === seat && <Detail player={player} />}
           </li>

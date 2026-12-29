@@ -1095,6 +1095,8 @@ export interface components {
              * @enum {string}
              */
             kind: "turn" | "decision";
+            /** Seconds Left */
+            seconds_left: number | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}

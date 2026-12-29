@@ -7,6 +7,8 @@ import type { Answers, Step } from '../game/question'
 import { rate } from '../settings'
 import { connect, type Connection } from './connection'
 
+/** What has a time limit. */
+export type TimeLimit = 'turn' | 'decision'
 export type Tab = 'cards' | 'build' | 'wardens' | 'improve' | 'trade' | 'info'
 /** The sheet at the bottom. `repliesTo`: the offer that the trade table changes. */
 export type Drawer = { tab: Tab; repliesTo?: string }
@@ -29,6 +31,8 @@ type State = {
   drawer: Drawer | null
   /** The ID of the command that waits for its answer. Until then, no other command can be sent. */
   sending: string | null
+  /** When the time is over, on the clock of `performance.now()`. Null: no limit. */
+  times: Record<TimeLimit, number | null>
   /** Answers to questions that the server has not asked yet: one tap can answer several of them. */
   prepared: Answers
   /** What is shown for a moment: the dice or a note. The first one is on the screen. */
@@ -37,6 +41,7 @@ type State = {
   problem: { code: string; details: Record<string, unknown> } | null
 }
 
+const NO_TIMES = { turn: null, decision: null }
 const EMPTY: State = {
   status: 'connecting',
   online: false,
@@ -51,6 +56,7 @@ const EMPTY: State = {
   chosen: null,
   drawer: null,
   sending: null,
+  times: NO_TIMES,
   prepared: {},
   moments: [],
   problem: null,
@@ -128,6 +134,7 @@ function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
         chosen: null,
         drawer: message.view.legal.decisions.length ? null : drawer,
         sending: null,
+        times: NO_TIMES,
         prepared: {},
         moments: [],
         problem: null,
@@ -161,8 +168,13 @@ function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
     case 'presence':
       useGame.setState({ players: message.players })
       break
+    case 'timer': {
+      const { kind, seconds_left: left } = message
+      const endsAt = left === null ? null : performance.now() + left * 1000
+      useGame.setState(({ times }) => ({ times: { ...times, [kind]: endsAt } }))
+      break
+    }
     case 'closed': // the connection ends right after it and says why
-    case 'timer':
       break
   }
 }
@@ -204,10 +216,10 @@ export function diceLanded() {
   showNext()
 }
 
-export function closeMoment() {
-  const first = useGame.getState().moments[0]
-  if (first?.kind === 'dice') diceLanded()
-  useGame.setState(({ moments }) => ({ moments: moments.filter((moment) => moment !== first) }))
+export function closeMoment(id: number) {
+  const { moments } = useGame.getState()
+  if (moments.find((moment) => moment.id === id)?.kind === 'dice') diceLanded()
+  useGame.setState((old) => ({ moments: old.moments.filter((moment) => moment.id !== id) }))
 }
 
 /** Show a new position. What the person was doing goes on, unless it does not fit any more. */
