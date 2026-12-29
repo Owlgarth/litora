@@ -113,6 +113,15 @@ def taken_by_opponent(state: GameState, seat: int, vertex: int) -> bool:
     return (building is not None and building.owner != seat) or (knight is not None and knight.owner != seat)
 
 
+def cities(state: GameState, seat: int, *, without_metropolis: bool = False) -> list[int]:
+    """Crossings with a City of the seat, sorted. A laid-down City counts as a settlement (BAR-12)."""
+    return sorted(
+        vertex
+        for vertex, building in state.board.buildings.items()
+        if building.owner == seat and building.kind == "city" and not (without_metropolis and building.metropolis)
+    )
+
+
 def own_building(state: GameState, seat: int, vertex: int) -> bool:
     """Whether the seat has a building on a Crossing."""
     building = state.board.buildings.get(vertex)

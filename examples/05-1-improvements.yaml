@@ -1,0 +1,202 @@
+# City improvements and Capitals. The words are explained in README.md.
+
+- id: CIT-03 a
+  says: Level 1 costs 1 Parchment, level 2 costs 2. Both in one turn.
+  also: [CIT-01, BLD-01i]
+  given: {cities: {0: ["c:0:0:N"]}, hands: {0: {paper: 4}}}
+  do: [{improve_city: {track: science}}, {improve_city: {track: science}}]
+  then: {gets: {0: {paper: -3}}, levels: {0: {science: 2, trade: 0, politics: 0}}}
+
+- id: CIT-03 b
+  says: Level 2 costs 2 cards, not 1.
+  given: {cities: {0: ["c:0:0:N"]}, levels: {0: {science: 1}}, hands: {0: {paper: 1}}}
+  do: [{improve_city: {track: science}}]
+  then: {refused: BLD-02}
+
+- id: CIT-01 a
+  says: Commerce is paid with Silk, Statecraft with Coin.
+  also: [CIT-07]
+  given: {cities: {0: ["c:0:0:N"]}, hands: {0: {cloth: 1, coin: 1}}}
+  do: [{improve_city: {track: trade}}, {improve_city: {track: politics}}]
+  then:
+    gets: {0: {cloth: -1, coin: -1}}
+    levels: {0: {trade: 1, politics: 1}}
+    sees: {2: {CityImproved: {seat: 0, track: trade, level: 1, cost: {cloth: 1}}}}
+
+- id: CIT-02 a
+  says: Nothing above level 5.
+  given:
+    cities: {0: ["c:0:0:N", "c:0:2:N"]}
+    levels: {0: {science: 5}}
+    metropolises: {science: {at: "c:0:0:N", permanent: true}}
+    hands: {0: {paper: 9}}
+  do: [{improve_city: {track: science}}]
+  then: {refused: CIT-02}
+
+- id: CIT-02 b
+  says: After level 4 comes level 5, for 5 cards.
+  given:
+    cities: {0: ["c:0:0:N"]}
+    levels: {0: {science: 4}}
+    metropolises: {science: {at: "c:0:0:N"}}
+  do: []
+  then:
+    legal:
+      0:
+        improve.science: {next_level: 5, cost: 5, allowed: true, problem: null, affordable: false, gives_metropolis: false, metropolis_vertices: []}
+
+- id: CIT-04 a
+  says: Without a City, no improvements. A laid-down City does not count.
+  given: {settlements: {0: ["c:0:0:N"]}, laid_down: {0: ["c:0:2:N"]}, hands: {0: {paper: 3}}}
+  do: [{improve_city: {track: science}}]
+  then: {refused: CIT-04}
+
+- id: CIT-05 a
+  says: Without a City, the ability of level 3 still works.
+  also: [CIT-06]
+  given: {settlements: {0: ["c:0:0:N"]}, levels: {0: {trade: 3}}, hands: {0: {coin: 2}}}
+  do: [{bank_trade: {give: {coin: 2}, receive: {brick: 1}}}]
+  then: {gets: {0: {coin: -2, brick: 1}}}
+
+- id: MET-02 a
+  says: The first player at level 4 gets the Capital, worth 2 points.
+  also: [MET-01, MET-09, MET-04]
+  given: {cities: {0: ["c:0:0:N", "c:0:2:N"]}, levels: {0: {trade: 3}}, hands: {0: {cloth: 4}}}
+  do: [{improve_city: {track: trade, metropolis_vertex: "c:0:2:N"}}]
+  then:
+    gets: {0: {cloth: -4}}
+    at: {"c:0:2:N": city 0 trade, "c:0:0:N": city 0}
+    vp: {0: 6}
+    sees: {1: {MetropolisAssigned: {seat: 0, track: trade, vertex: "c:0:2:N", permanent: false}}}
+
+- id: MET-02 b
+  says: The second player at level 4 gets nothing extra, but needs a free City.
+  given:
+    cities: {0: ["c:0:0:N"], 1: ["c:0:2:N"]}
+    levels: {0: {trade: 3}, 1: {trade: 4}}
+    metropolises: {trade: {at: "c:0:2:N"}}
+    hands: {0: {cloth: 4}}
+  do: [{improve_city: {track: trade}}]
+  then: {gets: {0: {cloth: -4}}, levels: {0: {trade: 4}}, at: {"c:0:2:N": city 1 trade}, vp: {0: 2, 1: 4}, never: [MetropolisAssigned]}
+
+- id: MET-09 a
+  says: The City has to be chosen when the purchase gives a Capital.
+  given: {cities: {0: ["c:0:0:N"]}, levels: {0: {trade: 3}}, hands: {0: {cloth: 4}}}
+  do: [{improve_city: {track: trade}}]
+  then: {refused: MET-09}
+
+- id: MET-09 b
+  says: Without a Capital to give, no City may be named.
+  given: {cities: {0: ["c:0:0:N"]}, hands: {0: {cloth: 4}}}
+  do: [{improve_city: {track: trade, metropolis_vertex: "c:0:0:N"}}]
+  then: {refused: MET-09}
+
+- id: MET-04 a
+  says: Not on a City that already has a Capital.
+  given:
+    cities: {0: ["c:0:0:N", "c:0:2:N"]}
+    levels: {0: {trade: 3, science: 4}}
+    metropolises: {science: {at: "c:0:0:N"}}
+    hands: {0: {cloth: 4}}
+  do: [{improve_city: {track: trade, metropolis_vertex: "c:0:0:N"}}]
+  then: {refused: MET-04}
+
+- id: MET-03 a
+  says: The first at level 5 takes the Capital from the player at level 4, for good.
+  given:
+    cities: {0: ["c:0:0:N"], 1: ["c:0:2:N"]}
+    levels: {0: {trade: 4}, 1: {trade: 4}}
+    metropolises: {trade: {at: "c:0:2:N"}}
+    hands: {0: {cloth: 5}}
+  do: [{improve_city: {track: trade, metropolis_vertex: "c:0:0:N"}}]
+  then:
+    gets: {0: {cloth: -5}}
+    at: {"c:0:2:N": city 1, "c:0:0:N": city 0 trade}
+    vp: {0: 4, 1: 2}
+    sees:
+      2: {MetropolisTransferred: {track: trade, from_seat: 1, from_vertex: "c:0:2:N", to_seat: 0, to_vertex: "c:0:0:N", permanent: true}}
+
+- id: MET-05 a
+  says: Level 4 needs a City without a Capital, even if it brings no Capital.
+  given:
+    cities: {0: ["c:0:0:N"], 1: ["c:0:2:N"]}
+    levels: {0: {trade: 3, science: 4}, 1: {trade: 4}}
+    metropolises: {trade: {at: "c:0:2:N"}, science: {at: "c:0:0:N"}}
+    hands: {0: {cloth: 4}}
+  do: [{improve_city: {track: trade}}]
+  then: {refused: MET-05}
+
+- id: MET-05 b
+  says: The holder at level 4 buys level 5 without another City. The Capital stays there.
+  given:
+    cities: {0: ["c:0:0:N"]}
+    levels: {0: {science: 4}}
+    metropolises: {science: {at: "c:0:0:N"}}
+    hands: {0: {paper: 5}}
+  do: [{improve_city: {track: science}}]
+  then:
+    gets: {0: {paper: -5}}
+    levels: {0: {science: 5}}
+    at: {"c:0:0:N": city 0 science}
+    sees: {1: {MetropolisAssigned: {seat: 0, track: science, vertex: "c:0:0:N", permanent: true}}}
+
+- id: MET-05 c
+  says: The holder of another player's Capital does not help. Level 5 needs a free City as well.
+  given:
+    cities: {0: ["c:0:0:N"], 1: ["c:0:2:N"]}
+    levels: {0: {trade: 4, science: 4}, 1: {trade: 5}}
+    metropolises: {trade: {at: "c:0:2:N", permanent: true}, science: {at: "c:0:0:N"}}
+    hands: {0: {cloth: 5}}
+  do: [{improve_city: {track: trade}}]
+  then: {refused: MET-05}
+
+- id: MET-05 d
+  says: Level 2 needs no City without a Capital.
+  given:
+    cities: {0: ["c:0:0:N"]}
+    levels: {0: {science: 4, trade: 1}}
+    metropolises: {science: {at: "c:0:0:N"}}
+    hands: {0: {cloth: 2}}
+  do: [{improve_city: {track: trade}}]
+  then: {gets: {0: {cloth: -2}}, levels: {0: {trade: 2}}}
+
+- id: MET-05 e
+  says: Someone else holds the Capital for good. Level 5 brings nothing and changes nothing about it.
+  given:
+    cities: {0: ["c:0:0:N"], 1: ["c:0:2:N"]}
+    levels: {0: {trade: 4}, 1: {trade: 5}}
+    metropolises: {trade: {at: "c:0:2:N", permanent: true}}
+    hands: {0: {cloth: 5}}
+  do: [{improve_city: {track: trade}}]
+  then: {gets: {0: {cloth: -5}}, events: [CityImproved], never: [MetropolisAssigned, MetropolisTransferred]}
+
+- id: MET-06 a
+  says: After level 5, the Capital never moves again.
+  given:
+    cities: {0: ["c:0:0:N"], 1: ["c:0:2:N"]}
+    levels: {0: {trade: 4}, 1: {trade: 5}}
+    metropolises: {trade: {at: "c:0:2:N", permanent: true}}
+    hands: {0: {cloth: 5}}
+  do: [{improve_city: {track: trade}}]
+  then: {gets: {0: {cloth: -5}}, levels: {0: {trade: 5}}, at: {"c:0:2:N": city 1 trade}, vp: {0: 2, 1: 4}}
+
+- id: CIT-11 a
+  says: Commerce level 3 trades 2 of the same commodity for 1 card. Resources still cost 4.
+  given: {cities: {0: ["c:0:0:N"]}, levels: {0: {trade: 3}}, hands: {0: {paper: 2}}}
+  do: [{bank_trade: {give: {paper: 2}, receive: {ore: 1}}}]
+  then: {gets: {0: {paper: -2, ore: 1}}, rates: {0: {paper: 2, ore: 4}}}
+
+- id: CIT-07 a
+  says: What the legal actions say about the three tracks.
+  given:
+    cities: {0: ["c:0:0:N", "c:0:2:N"]}
+    levels: {0: {trade: 3, science: 5}}
+    metropolises: {science: {at: "c:0:0:N", permanent: true}}
+    hands: {0: {cloth: 4}}
+  do: []
+  then:
+    legal:
+      0:
+        improve.trade: {next_level: 4, cost: 4, allowed: true, problem: null, affordable: true, gives_metropolis: true, metropolis_vertices: ["v:0:2:N"]}
+        improve.science: {next_level: null, cost: 6, allowed: false, problem: CIT-02, affordable: false, gives_metropolis: false, metropolis_vertices: []}
+        improve.politics: {next_level: 1, cost: 1, allowed: true, problem: null, affordable: false, gives_metropolis: false, metropolis_vertices: []}

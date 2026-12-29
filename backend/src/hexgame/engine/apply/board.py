@@ -6,14 +6,17 @@ from typing import Any
 from hexgame.engine.apply.tools import move, return_piece, take_piece
 from hexgame.engine.events import (
     CityBuilt,
+    CityImproved,
     CityWallBuilt,
     LongestRouteChanged,
+    MetropolisAssigned,
+    MetropolisTransferred,
     PirateMoved,
     RoadBuilt,
     RobberMoved,
     SettlementBuilt,
 )
-from hexgame.engine.state import Building, GameState, LongestRoute, RoutePiece
+from hexgame.engine.state import Building, GameState, LongestRoute, Metropolis, RoutePiece
 
 
 def road_built(state: GameState, event: RoadBuilt) -> None:
@@ -47,6 +50,26 @@ def city_wall_built(state: GameState, event: CityWallBuilt) -> None:
     state.board.buildings[vertex].wall = True
 
 
+def city_improved(state: GameState, event: CityImproved) -> None:
+    move(state, event.cost, event.seat, None)
+    state.players[event.seat].levels[event.track] = event.level
+
+
+def metropolis_assigned(state: GameState, event: MetropolisAssigned) -> None:
+    """Put a Capital on a City, or make it permanent where it stands (MET-02 and MET-03)."""
+    vertex = state.topo.vertex_index[event.vertex]
+    state.board.buildings[vertex].metropolis = event.track
+    state.metropolises[event.track] = Metropolis(event.seat, vertex, event.permanent)
+
+
+def metropolis_transferred(state: GameState, event: MetropolisTransferred) -> None:
+    """Move a Capital to its new owner. The old City stays where it is (MET-03)."""
+    state.board.buildings[state.topo.vertex_index[event.from_vertex]].metropolis = None
+    vertex = state.topo.vertex_index[event.to_vertex]
+    state.board.buildings[vertex].metropolis = event.track
+    state.metropolises[event.track] = Metropolis(event.to_seat, vertex, event.permanent)
+
+
 def robber_moved(state: GameState, event: RobberMoved) -> None:
     """Put the Bandit on its new land Tile (ROB-04)."""
     state.board.robber_hex = state.topo.hex_index[event.to_hex]
@@ -70,6 +93,9 @@ APPLY: dict[str, Callable[[GameState, Any], None]] = {
     "SettlementBuilt": settlement_built,
     "CityBuilt": city_built,
     "CityWallBuilt": city_wall_built,
+    "CityImproved": city_improved,
+    "MetropolisAssigned": metropolis_assigned,
+    "MetropolisTransferred": metropolis_transferred,
     "RobberMoved": robber_moved,
     "PirateMoved": pirate_moved,
     "LongestRouteChanged": longest_route_changed,
