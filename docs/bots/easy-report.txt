@@ -1,0 +1,22 @@
+Easy bot, 1000 games: ./dev.sh proof bots --games 1000
+
+finished within the limit       1000 of 1000 (100 %)
+turns until somebody won        half of the games within 94.0
+wins per seat                   [233, 245, 277, 245]
+points of the last player       5.3 on average
+raiders win                     21 % of the attacks
+cards played per game           55.5, 23 of 23 kinds
+offers accepted                 19379 of 49848
+time to choose                  95 % within 0.4 ms, longest 44 ms
+SettlementBuilt per game        9.8
+CityBuilt per game              6.7
+CityImproved per game           26.8
+MetropolisAssigned per game     2.5
+RoadBuilt per game              19.6
+ShipBuilt per game              6.8
+KnightRecruited per game        9.6
+HexDiscovered per game          4.2
+IslandBonusAwarded per game     1.5
+LongestRouteChanged per game    24.7
+BankTraded per game             49.0
+1000 games, 0 problems

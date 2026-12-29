@@ -1,0 +1,91 @@
+# What the Easy bot does in clear positions. The words of `given` and `do` are explained in ../README.md.
+# `seat` is the bot, 0 if it is missing. `does` is its next command, or `answers` its answer to the open decision.
+
+- id: easy 01
+  says: It rolls at the start of its turn.
+  given: {turn: {phase: TURN_START}}
+  does: {roll_dice: {}}
+
+- id: easy 02
+  says: Nothing to do, so it ends the turn.
+  given: {}
+  does: {end_turn: {}}
+
+- id: easy 03
+  says: It can pay for a Village and builds it.
+  given: {settlements: {0: ["c:0:0:N"]}, roads: {0: ["s:0:0:NE", "s:0:0:E"]}, hands: {0: {brick: 1, lumber: 1, wool: 1, grain: 1}}}
+  does: {build_settlement: {vertex: "v:0:1:N"}}
+
+- id: easy 04
+  says: One Clay is missing. It trades 4 Iron for it.
+  given: {settlements: {0: ["c:0:0:N"]}, roads: {0: ["s:0:0:NE", "s:0:0:E"]}, hands: {0: {ore: 4, lumber: 1, wool: 1, grain: 1}}}
+  does: {bank_trade: {give: {ore: 4}, receive: {brick: 1}}}
+
+- id: easy 05
+  says: It does not trade when that is not enough for anything.
+  given: {settlements: {0: ["c:0:0:N"]}, hands: {0: {wool: 4}}, bank: {brick: 0, lumber: 0, grain: 0, ore: 0}}
+  does: {end_turn: {}}
+
+- id: easy 06
+  says: A City is better than nothing.
+  given: {settlements: {0: ["c:0:0:N"]}, hands: {0: {grain: 2, ore: 3}}}
+  does: {build_city: {vertex: "v:0:0:N"}}
+
+- id: easy 07
+  says: The Raiders come soon and the defence is weak, so it wakes its Warden instead of building a City.
+  given: {settlements: {0: ["c:0:0:N"]}, cities: {0: ["c:-1:0:N"]}, roads: {0: ["s:0:0:NW"]}, knights: {0: {"c:0:0:NW": "1"}}, raiders: 6, hands: {0: {grain: 2, ore: 3}}}
+  does: {activate_knight: {vertex: "v:0:-1:S"}}
+
+- id: easy 08
+  says: The next level brings a Capital. Nothing is better.
+  given: {cities: {0: ["c:0:0:N"]}, levels: {0: {trade: 3}}, hands: {0: {cloth: 4, grain: 1}}}
+  does: {improve_city: {track: trade, metropolis_vertex: "v:0:0:N"}}
+
+- id: easy 09
+  says: Half of 9 cards has to go. It keeps the single cards and gives what it has most of.
+  given: {turn: {phase: TURN_START}, hands: {0: {wool: 6, ore: 1, grain: 1, brick: 1}}}
+  do: [{roll: [3, 4, science]}]
+  answers: {cards: {wool: 4}}
+
+- id: easy 10
+  says: It never puts the Bandit on its own Tiles, and takes the best Tile of an opponent.
+  given: {turn: {phase: TURN_START}, robber: "h:-1:1", settlements: {0: ["c:1:0:NE"]}, cities: {1: ["c:-1:-1:NW"]}}
+  do: [{roll: [3, 4, science]}, {seat: 0, answer: {target: robber}}]
+  answers: {hex: "h:-1:-1"}
+
+- id: easy 11
+  says: A good offer. It has 4 Fleece and gets the Iron that it does not have.
+  seat: 1
+  given: {hands: {0: {ore: 1}, 1: {wool: 4}}}
+  do: [{propose_trade: {give: {ore: 1}, receive: {wool: 1}}}]
+  does: {respond_trade: {offer_id: "t:1", response: accept}}
+
+- id: easy 12
+  says: A bad offer. It would lose its only Iron for a fourth Fleece.
+  seat: 1
+  given: {hands: {0: {wool: 1}, 1: {wool: 3, ore: 1}}}
+  do: [{propose_trade: {give: {wool: 1}, receive: {ore: 1}}}]
+  does: {respond_trade: {offer_id: "t:1", response: decline}}
+
+- id: easy 13
+  says: The same good offer, but the other player almost wins.
+  seat: 1
+  given: {config: {vp_target: 10}, laurels: {0: 8}, hands: {0: {ore: 1}, 1: {wool: 4}}}
+  do: [{propose_trade: {give: {ore: 1}, receive: {wool: 1}}}]
+  does: {respond_trade: {offer_id: "t:1", response: decline}}
+
+- id: easy 14
+  says: It plays a card that only helps.
+  given: {settlements: {0: ["c:-1:-1:NW"]}, progress: {0: [grain_harvest]}}
+  does: {play_progress_card: {params: {}}}
+
+- id: easy 15
+  says: It takes the free resource, and it takes what it does not have.
+  given: {turn: {phase: TURN_START}, levels: {0: {science: 3}}, hands: {0: {brick: 2, lumber: 2, wool: 2, grain: 2}}}
+  do: [{roll: [1, 1, politics]}]
+  answers: {resource: ore}
+
+- id: easy 16
+  says: Too many progress cards and nothing else to do. It throws away the least useful one.
+  given: {progress: {0: [free_wall, free_promotions, free_promotions, cheap_city, cheap_city]}}
+  does: {discard_progress_card: {}}
