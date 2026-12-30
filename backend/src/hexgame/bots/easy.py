@@ -129,8 +129,11 @@ def respond(game: Position, offer: OfferView) -> Command:
     return RespondTrade(offer["id"], "accept" if good else "decline")
 
 
-def play_card(game: Position) -> Command | None:
+def play_card(game: Position, but: str = "") -> Command | None:
+    """The first card that is worth playing now. `but` is a type that somebody else decides about."""
     for card in game.view["legal"]["playable_cards"]:
+        if card["card_type"] == but:
+            continue
         params = PLANS[card["card_type"]](game, card["param_options"])
         if params is not None:
             return PlayProgressCard(card["card_id"], params)

@@ -6,7 +6,7 @@ from dataclasses import replace
 from hexgame.bots.answers import answer, robber_value, usefulness
 from hexgame.bots.building import setup_road
 from hexgame.bots.easy import ALMOST_WON, play_card, waits_for
-from hexgame.bots.goals import WORTH, Goal, Outlook, all_goals, minus, plus
+from hexgame.bots.goals import WORTH, Goal, Outlook, all_goals, cheap_city, minus, plus
 from hexgame.bots.policy import BotInput
 from hexgame.bots.values import Position, hexes_at, position_of, vertices_of, yields
 from hexgame.engine.commands import (
@@ -28,6 +28,7 @@ from hexgame.engine.commands import (
 from hexgame.engine.constants import (
     CARD_TYPES,
     COMMODITIES,
+    COST_CHEAP_CITY,
     COST_CITY,
     COST_SETTLEMENT,
     MAX_LEVEL,
@@ -59,13 +60,18 @@ class MediumBot:
             return respond(look, offers[0])
         if legal["setup"]:
             return _set_up(look, legal["setup"])
-        if card := play_card(position):
+        if card := card_to_play(position):
             return card
         if legal["can_roll"]:
             return RollDice()
         if "build" in legal:
             return act(look, game.offers_left, game.wish.plan)
         return EndTurn()
+
+
+def card_to_play(game: Position) -> Command | None:
+    """A card that comes before everything else. The cheap city is not one of them: it is a goal, with its own price."""
+    return play_card(game, but="cheap_city")
 
 
 def setup_value(look: Outlook, vertex: str) -> float:
@@ -174,7 +180,7 @@ def hand_value(look: Outlook, hand: Cards) -> float:
     me = game.view["players"][game.seat]
     costs: list[Cards] = [COST_SETTLEMENT]
     if me["supply"]["city"] and set(game.my_buildings) - game.cities:
-        costs.append(COST_CITY)
+        costs.append(COST_CHEAP_CITY if cheap_city(game) else COST_CITY)
     if set(game.my_buildings) & game.cities:
         costs += [{TRACK_COMMODITY[track]: level + 1} for track, level in me["levels"].items() if level < MAX_LEVEL]
     near = sum(1 / (1 + look.eta(cost, hand)) ** 2 for cost in costs)

@@ -77,3 +77,13 @@
   says: Two places for a Village are one Road away. The one with the numbers 6, 4 and 11 is better than the one with 11, 4 and 3.
   given: {settlements: {0: ["c:0:0:N"]}, roads: {0: ["s:0:0:NE"]}, hands: {0: {brick: 2, lumber: 2, wool: 1, grain: 1}}}
   does: {build_road: {edge: "e:1:0:NW"}}
+
+- id: medium 13
+  says: It holds Civic Charter, so the City costs 1 Grain and 2 Iron. Only one Iron is missing, and it asks for it. It does not save for the full price.
+  given: {settlements: {0: ["c:0:0:N"]}, progress: {0: [cheap_city]}, hands: {0: {grain: 1, ore: 1, wool: 2}, 1: {ore: 1}, 2: {brick: 1}, 3: {lumber: 1}}}
+  does: {propose_trade: {give: {wool: 1}, receive: {ore: 1}, to: [1, 2, 3]}}
+
+- id: medium 14
+  says: With Civic Charter and enough cards for it, it plays the card and keeps the rest.
+  given: {settlements: {0: ["c:0:0:N"]}, progress: {0: [cheap_city]}, hands: {0: {grain: 2, ore: 3}}}
+  does: {play_progress_card: {params: {vertex: "v:0:0:N"}}}

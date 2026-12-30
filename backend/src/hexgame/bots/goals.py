@@ -18,6 +18,7 @@ from hexgame.engine.commands import (
     BuildShip,
     Command,
     ImproveCity,
+    PlayProgressCard,
     PromoteKnight,
     RecruitKnight,
 )
@@ -25,6 +26,7 @@ from hexgame.engine.constants import (
     ABILITY_LEVEL,
     CARD_TYPES,
     COST_ACTIVATE,
+    COST_CHEAP_CITY,
     COST_CITY,
     COST_CITY_WALL,
     COST_PROMOTE,
@@ -262,10 +264,19 @@ def _piece(kind: RouteKind, edge: str) -> Command:
     return BuildRoad(edge) if kind == "road" else BuildShip(edge)
 
 
+def cheap_city(game: Position) -> str | None:
+    """The ID of my card that makes a city cheaper."""
+    return next((card["card_id"] for card in game.view["me"]["progress"] if card["card_type"] == "cheap_city"), None)
+
+
 def _cities(look: Outlook) -> Iterator[Goal]:
+    card = cheap_city(look.game)
+    cost = COST_CHEAP_CITY if card else COST_CITY
     for vertex in look.game.view["legal"]["build"]["city"]["vertices"]:
         more = look.spot_flow(vertex, city=True) - look.spot_flow(vertex)
-        yield Goal("city", 1 + look.growth(more), COST_CITY, COST_CITY, BuildCity(vertex), 1, vertex)
+        # rule: PC-04. The card can be played as soon as I can pay, also in the turn in which I draw it.
+        command = PlayProgressCard(card, {"vertex": vertex}) if card else BuildCity(vertex)
+        yield Goal("city", 1 + look.growth(more), cost, cost, command, 1, vertex)
 
 
 def _improvements(look: Outlook) -> Iterator[Goal]:
