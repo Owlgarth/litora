@@ -174,7 +174,11 @@ function useKeys() {
       if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return
       if ((event.target as Element).closest('input, select, textarea, [role="dialog"]')) return
       if (document.querySelector('.veil')) return // a window lies over the bar
-      document.querySelector<HTMLButtonElement>(`.slot[data-key="${CSS.escape(event.key.toLowerCase())}"]`)?.click()
+      const button = (key: string) =>
+        document.querySelector<HTMLButtonElement>(`.slot[data-key="${CSS.escape(key.toLowerCase())}"]`)
+      // With Ukrainian letters, the key T writes another one. Then its place on the keyboard counts.
+      const pressed = button(event.key) ?? button(event.code.replace(/^(Key|Digit)/, ''))
+      pressed?.click()
     }
     window.addEventListener('keydown', press)
     return () => window.removeEventListener('keydown', press)

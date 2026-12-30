@@ -56,5 +56,6 @@ Not available yet.
 ## Rules for changes
 
 - Never commit `.env` files, API keys or other secrets.
-- Texts for players go into `frontend/src/i18n/en/`, never into a component.
+- Texts for players go into `frontend/src/i18n/`, never into a component. Every text is needed in all languages there:
+  English, Ukrainian and Polish. `./dev.sh proof translations` compares them.
 - The engine uses only Python's standard library.

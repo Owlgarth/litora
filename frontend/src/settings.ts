@@ -1,9 +1,17 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { STYLES, type Style } from './art/pictures'
+import { isLanguage, languageOfBrowser, type Language } from './i18n/languages'
 
 export type Motion = 'normal' | 'fast' | 'off'
-type Settings = { board: 'flat' | '3d'; style: Style; motion: Motion; confirm: boolean; talk: boolean }
+type Settings = {
+  language: Language
+  board: 'flat' | '3d'
+  style: Style
+  motion: Motion
+  confirm: boolean
+  talk: boolean
+}
 type Store = Settings & { change: (values: Partial<Settings>) => void }
 
 const matches = (query: string) => window.matchMedia(query).matches
@@ -12,6 +20,7 @@ const matches = (query: string) => window.matchMedia(query).matches
 export const useSettings = create<Store>()(
   persist(
     (set) => ({
+      language: languageOfBrowser(),
       board: 'flat',
       style: 'Engraved',
       motion: matches('(prefers-reduced-motion: reduce)') ? 'off' : 'normal',
@@ -31,13 +40,15 @@ export const useSettings = create<Store>()(
   ),
 )
 
-// ?board=3d&style=Blocks&motion=off&confirm=true: for pictures and tests. Later visits keep it.
+// ?lang=uk&board=3d&style=Blocks&motion=off&confirm=true: for pictures and tests. Later visits keep it.
 const wanted = new URLSearchParams(window.location.search)
+const language = wanted.get('lang')
 const board = wanted.get('board')
 const style = STYLES.find((name) => name === wanted.get('style'))
 const motion = wanted.get('motion')
 const confirm = wanted.get('confirm')
 useSettings.setState({
+  ...(isLanguage(language) ? { language } : {}),
   ...(board === 'flat' || board === '3d' ? { board } : {}),
   ...(style ? { style } : {}),
   ...(motion === 'normal' || motion === 'fast' || motion === 'off' ? { motion } : {}),

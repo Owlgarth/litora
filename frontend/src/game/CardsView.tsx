@@ -105,7 +105,10 @@ function Wizard({ card, view }: { card: PlayableCard; view: View }) {
         <button key={seat} data-action="choice" onClick={() => playCard(card, { target: seat })}>
           <i className="dot-seat" style={{ background: seatColor(seat) }} />
           <b>{nameOf(players, seat)}</b>{' '}
-          <small>{t('card.holds', { cards: player?.hand_count, progress: player?.progress_count })}</small>
+          <small>
+            {t('game.cards', { count: player?.hand_count ?? 0 })},{' '}
+            {t('card.progress', { count: player?.progress_count ?? 0 })}
+          </small>
         </button>
       )
     })

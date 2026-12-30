@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
 import type { GlyphName } from '../art/glyphs'
 import { Die, EventIcon, Glyph } from '../art/icons'
@@ -71,8 +71,13 @@ function Raiders({ view }: { view: View }) {
         <Glyph name="island" size={28} />
       </div>
       <small>
-        {t('raiders.steps', { count: steps })} · {t('raiders.they')} <b>{strength}</b> {t('raiders.we')}{' '}
-        <b className={safe ? 'good' : 'bad'}>{defence}</b>
+        {t('raiders.steps', { count: steps })} ·{' '}
+        <Trans
+          t={t}
+          i18nKey="raiders.balance"
+          values={{ strength, defence }}
+          components={{ they: <b />, we: <b className={safe ? 'good' : 'bad'} /> }}
+        />
       </small>
     </section>
   )

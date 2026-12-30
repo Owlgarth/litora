@@ -1,0 +1,134 @@
+{
+  "board": {
+    "player": "Гравець",
+    "vp": "Переможне очко",
+    "hex": "Плитка",
+    "undiscovered": "Незвідана плитка",
+    "vertex": "Перехрестя",
+    "edge": "Стежка",
+    "number_token": "Числова мітка",
+    "harbor": "Гавань"
+  },
+  "terrain": {
+    "hills": "Глинище",
+    "forest": "Гай",
+    "pasture": "Лука",
+    "fields": "Нива",
+    "mountains": "Нагір’я",
+    "desert": "Пустище",
+    "gold": "Золоте поле",
+    "sea": "Море"
+  },
+  "resource": {
+    "brick": "Глина",
+    "lumber": "Деревина",
+    "wool": "Руно",
+    "grain": "Зерно",
+    "ore": "Залізо"
+  },
+  "commodity": {
+    "paper": "Пергамент",
+    "cloth": "Шовк",
+    "coin": "Монета"
+  },
+  "piece": {
+    "road": "Дорога",
+    "ship": "Корабель",
+    "settlement": "Село",
+    "city": "Місто",
+    "city_wall": "Вал",
+    "knight": "Вартовий",
+    "metropolis": "Столиця",
+    "robber": "Бандит",
+    "pirate": "Корсар",
+    "merchant": "Крамар",
+    "barbarians": "Флот нападників",
+    "defender_token": "Лавр героя",
+    "island_bonus": "Знак дослідника",
+    "longest_route": "Великий шлях",
+    "knight_1": "Ополченець",
+    "knight_2": "Ветеран",
+    "knight_3": "Звитяжець",
+    "metropolis_science": "Столиця вчених",
+    "metropolis_trade": "Столиця купців",
+    "metropolis_politics": "Столиця володаря"
+  },
+  "dice": {
+    "marked_die": "Кубик знамень",
+    "plain_die": "Звичайний кубик",
+    "event_die": "Кубик подій",
+    "ship": "Вітрило нападників",
+    "science": "Брама вченості",
+    "trade": "Брама комерції",
+    "politics": "Брама врядування"
+  },
+  "track": {
+    "science": "Вченість",
+    "trade": "Комерція",
+    "politics": "Врядування"
+  },
+  "level": {
+    "science": {
+      "0": "Просте місто",
+      "1": "Скрипторій",
+      "2": "Архів",
+      "3": "Майстерня",
+      "4": "Обсерваторія",
+      "5": "Академія"
+    },
+    "trade": {
+      "0": "Просте місто",
+      "1": "Базар",
+      "2": "Склад",
+      "3": "Караван-сарай",
+      "4": "Контора",
+      "5": "Біржова зала"
+    },
+    "politics": {
+      "0": "Просте місто",
+      "1": "Хата ради",
+      "2": "Дім послів",
+      "3": "Цитадель",
+      "4": "Трибунал",
+      "5": "Сенат"
+    }
+  },
+  "card": {
+    "set_dice": "Підкручена доля",
+    "discount_improvement": "Майстер-будівничий",
+    "free_wall": "Муляри",
+    "swap_numbers": "Мапа землеміра",
+    "grain_harvest": "Щедрий урожай",
+    "cheap_city": "Міська грамота",
+    "ore_harvest": "Глибокі жили",
+    "vp_science": "Великий трактат",
+    "free_roads": "Першопрохідці",
+    "free_promotions": "Майстри кузні",
+    "commodity_exchange": "Мінова флотилія",
+    "take_from_leader": "Побір",
+    "place_merchant": "Крамар",
+    "trade_rate_boost": "Пасати",
+    "take_resource_type": "Скупка ринку",
+    "take_commodity_type": "Ембарго гільдії",
+    "remove_route": "Прикордонна угода",
+    "steal_progress_card": "Мережа шпигунів",
+    "activate_all_knights": "Бойовий клич",
+    "force_displace": "Змова",
+    "robber_tax": "Збирач податків",
+    "vp_politics": "Хартія прав",
+    "defect_knight": "Перебіжчик",
+    "leader_gifts": "Королівська учта",
+    "leaders_discard": "Заворушення"
+  },
+  "map": {
+    "four_corners": {
+      "name": "Чотири кути"
+    },
+    "the_bay": {
+      "name": "Затока"
+    },
+    "three_large_islands": {
+      "name": "Три великі острови"
+    }
+  }
+}

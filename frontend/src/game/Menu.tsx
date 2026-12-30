@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router'
 import { api } from '../api/client'
 import type { Game, View } from '../api/types'
 import { BotSettings } from '../app/BotSettings'
+import { LanguageChoice } from '../app/LanguageChoice'
 import { Problem } from '../app/Page'
 import { STYLES } from '../art/pictures'
 import { canShow3D, chooseBoard, useShown, useSolid } from '../board/solid'
@@ -26,6 +27,8 @@ export function Menu({ game, view, onClose }: { game: Game; view: View; onClose:
           ✕
         </button>
       </h2>
+      <h3>{t('menu.language')}</h3>
+      <LanguageChoice />
       <ChooseMap />
       <h3>{t('menu.style')}</h3>
       <div className="row">

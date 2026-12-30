@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApiError } from '../api/client'
 import { AUTHORS } from '../art/glyphs'
+import { LanguageChoice } from './LanguageChoice'
 
 /** The frame of all pages outside of a game. `ready` means that everything on the page is there. */
 export function Page({ ready, title, children }: { ready: boolean; title?: string; children: ReactNode }) {
@@ -14,6 +15,9 @@ export function Page({ ready, title, children }: { ready: boolean; title?: strin
           {t('app.name')}
         </Link>
         {title ? <h1 className="font-title text-2xl font-bold">{title}</h1> : <p>{t('app.tagline')}</p>}
+        <div className="ml-auto self-center text-ink">
+          <LanguageChoice />
+        </div>
       </header>
       <main className="flex flex-col gap-5">{children}</main>
       <footer className="mt-auto text-center">

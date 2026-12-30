@@ -1,0 +1,134 @@
+{
+  "board": {
+    "player": "Gracz",
+    "vp": "Punkt zwycięstwa",
+    "hex": "Kafelek",
+    "undiscovered": "Nieznany kafelek",
+    "vertex": "Skrzyżowanie",
+    "edge": "Ścieżka",
+    "number_token": "Znacznik liczby",
+    "harbor": "Przystań"
+  },
+  "terrain": {
+    "hills": "Glinianki",
+    "forest": "Bór",
+    "pasture": "Łąka",
+    "fields": "Niwa",
+    "mountains": "Wyżyna",
+    "desert": "Pustkowie",
+    "gold": "Złote pole",
+    "sea": "Morze"
+  },
+  "resource": {
+    "brick": "Glina",
+    "lumber": "Drewno",
+    "wool": "Runo",
+    "grain": "Ziarno",
+    "ore": "Żelazo"
+  },
+  "commodity": {
+    "paper": "Pergamin",
+    "cloth": "Jedwab",
+    "coin": "Moneta"
+  },
+  "piece": {
+    "road": "Droga",
+    "ship": "Statek",
+    "settlement": "Wioska",
+    "city": "Miasto",
+    "city_wall": "Wał",
+    "knight": "Strażnik",
+    "metropolis": "Stolica",
+    "robber": "Bandyta",
+    "pirate": "Korsarz",
+    "merchant": "Kramarz",
+    "barbarians": "Flota najeźdźców",
+    "defender_token": "Wawrzyn bohatera",
+    "island_bonus": "Znak odkrywcy",
+    "longest_route": "Wielki szlak",
+    "knight_1": "Ochotnik",
+    "knight_2": "Weteran",
+    "knight_3": "Czempion",
+    "metropolis_science": "Stolica uczonych",
+    "metropolis_trade": "Stolica kupców",
+    "metropolis_politics": "Stolica władcy"
+  },
+  "dice": {
+    "marked_die": "Kość omenów",
+    "plain_die": "Zwykła kość",
+    "event_die": "Kość wydarzeń",
+    "ship": "Żagiel najeźdźców",
+    "science": "Brama uczoności",
+    "trade": "Brama kupiectwa",
+    "politics": "Brama rządów"
+  },
+  "track": {
+    "science": "Uczoność",
+    "trade": "Kupiectwo",
+    "politics": "Rządy"
+  },
+  "level": {
+    "science": {
+      "0": "Zwykłe miasto",
+      "1": "Skryptorium",
+      "2": "Archiwum",
+      "3": "Warsztat",
+      "4": "Obserwatorium",
+      "5": "Akademia"
+    },
+    "trade": {
+      "0": "Zwykłe miasto",
+      "1": "Bazar",
+      "2": "Magazyn",
+      "3": "Karawanseraj",
+      "4": "Kantor",
+      "5": "Sala giełdowa"
+    },
+    "politics": {
+      "0": "Zwykłe miasto",
+      "1": "Chata rady",
+      "2": "Dom posłów",
+      "3": "Cytadela",
+      "4": "Trybunał",
+      "5": "Senat"
+    }
+  },
+  "card": {
+    "set_dice": "Podkręcony los",
+    "discount_improvement": "Mistrz budowlany",
+    "free_wall": "Kamieniarze",
+    "swap_numbers": "Mapa mierniczego",
+    "grain_harvest": "Obfite żniwa",
+    "cheap_city": "Przywilej miejski",
+    "ore_harvest": "Głębokie złoża",
+    "vp_science": "Wielki traktat",
+    "free_roads": "Przecieracze szlaków",
+    "free_promotions": "Mistrzowie kuźni",
+    "commodity_exchange": "Flota wymienna",
+    "take_from_leader": "Danina",
+    "place_merchant": "Kramarz",
+    "trade_rate_boost": "Pasaty",
+    "take_resource_type": "Opanowany rynek",
+    "take_commodity_type": "Embargo gildii",
+    "remove_route": "Traktat graniczny",
+    "steal_progress_card": "Siatka szpiegów",
+    "activate_all_knights": "Okrzyk bojowy",
+    "force_displace": "Spisek",
+    "robber_tax": "Poborca podatków",
+    "vp_politics": "Karta praw",
+    "defect_knight": "Renegat",
+    "leader_gifts": "Królewska uczta",
+    "leaders_discard": "Zamieszki"
+  },
+  "map": {
+    "four_corners": {
+      "name": "Cztery narożniki"
+    },
+    "the_bay": {
+      "name": "Zatoka"
+    },
+    "three_large_islands": {
+      "name": "Trzy wielkie wyspy"
+    }
+  }
+}
