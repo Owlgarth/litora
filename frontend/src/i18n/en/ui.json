@@ -43,13 +43,13 @@
     "sit_here": "Sit here",
     "add_bot": "Add a bot",
     "remove_bot": "Remove the bot",
+    "level": "Level of {{name}}",
     "color": "Your colour",
     "settings": "Settings",
     "host_only": "Only the host can change the settings.",
     "map": "Map",
     "count": "Players",
     "target": "Victory Points to win",
-    "trade_wait": "Bots wait for your offer",
     "turn_timeout_s": "Time for a turn",
     "decision_timeout_s": "Time for a decision",
     "no_limit": "No limit",
@@ -60,6 +60,21 @@
     "ready": "Everything is ready.",
     "fill_seats": "Every seat needs a player or a bot.",
     "wait": "The host starts the game."
+  },
+  "bots": {
+    "title": "Bot settings",
+    "offers": "Trade offers per turn",
+    "offers_help": "Only Medium bots make offers.",
+    "none": "None",
+    "speed": "Speed of the bots",
+    "fast": "Fast",
+    "normal": "Normal",
+    "slow": "Slow",
+    "trade_wait": "Bots wait for your offer"
+  },
+  "level": {
+    "easy": "Easy",
+    "medium": "Medium"
   },
   "color": {
     "yellow": "Yellow",
@@ -88,6 +103,7 @@
   "game": {
     "you": "You",
     "bot": "Bot",
+    "bot_level": "Bot, {{level}}",
     "offline": "Away",
     "vp": "VP",
     "turn": "Turn {{turn}}",

@@ -19,8 +19,11 @@ export function Players({ view, focus, onFocus }: Props) {
         const live = players.find((entry) => entry.seat === seat)
         let state = ''
         if (seat === view.me.seat) state = t('game.you')
-        else if (player.controller === 'bot') state = t('game.bot')
-        else if (!live?.online) state = t('game.offline')
+        else if (player.controller === 'bot') {
+          // Without a level, a bot plays for a person. A level without a text is no reason to show its key.
+          const level = player.difficulty && t(`level.${player.difficulty}`, { defaultValue: '' })
+          state = level ? t('game.bot_level', { level }) : t('game.bot')
+        } else if (!live?.online) state = t('game.offline')
         return (
           <li key={seat} data-panel={seat}>
             <button

@@ -1,0 +1,79 @@
+# What the Medium bot does in clear positions. The words of `given` and `do` are explained in ../README.md.
+# `seat` is the bot, 0 if it is missing. `offers_left` is how many offers it may still make in this turn, 1 if it is missing.
+# `does` is its next command, or `answers` its answer to the open decision.
+
+- id: medium 01
+  says: Only one Grain is missing for the City, and nobody can trade. The Raiders are far away. It keeps its Grain instead of waking the Warden.
+  given: {settlements: {0: ["c:0:0:N"]}, roads: {0: ["s:0:0:NW"]}, knights: {0: {"c:0:0:NW": "1"}}, hands: {0: {grain: 1, ore: 3}}}
+  does: {end_turn: {}}
+
+- id: medium 02
+  says: The Raiders are one step away, and it would lose its City. The Warden is worth more than the next City.
+  given: {settlements: {0: ["c:0:0:N"]}, cities: {0: ["c:-1:0:N"]}, roads: {0: ["s:0:0:NW"]}, knights: {0: {"c:0:0:NW": "1"}}, raiders: 6, hands: {0: {grain: 2, ore: 2}}}
+  does: {activate_knight: {vertex: "v:0:-1:S"}}
+
+- id: medium 03
+  says: Half of 9 cards has to go. It keeps all five cards for a City.
+  given: {turn: {phase: TURN_START}, settlements: {0: ["c:0:0:N"]}, hands: {0: {wool: 4, ore: 3, grain: 2}}}
+  do: [{roll: [3, 4, science]}]
+  answers: {cards: {wool: 4}}
+
+- id: medium 04
+  says: One Iron is missing for the City, and it has Fleece to spare. It asks the others.
+  given: {settlements: {0: ["c:0:0:N"]}, hands: {0: {grain: 2, ore: 2, wool: 2}, 1: {ore: 1}, 2: {brick: 1}, 3: {lumber: 1}}}
+  does: {propose_trade: {give: {wool: 1}, receive: {ore: 1}, to: [1, 2, 3]}}
+
+- id: medium 05
+  says: The same, but player 1 needs only two more points. That player is not asked.
+  given: {config: {vp_target: 10}, laurels: {1: 8}, settlements: {0: ["c:0:0:N"]}, hands: {0: {grain: 2, ore: 2, wool: 2}, 1: {ore: 1}, 2: {brick: 1}, 3: {lumber: 1}}}
+  does: {propose_trade: {give: {wool: 1}, receive: {ore: 1}, to: [2, 3]}}
+
+- id: medium 06
+  says: Two players accept. It trades with the one who has fewer points.
+  given: {laurels: {1: 3}, settlements: {0: ["c:0:0:N"]}, hands: {0: {grain: 2, ore: 2, wool: 2}, 1: {ore: 1}, 2: {ore: 1}, 3: {lumber: 1}}}
+  do:
+    - {propose_trade: {give: {wool: 1}, receive: {ore: 1}, to: [1, 2, 3]}}
+    - {seat: 1, respond_trade: {offer_id: "t:1", response: accept}}
+    - {seat: 2, respond_trade: {offer_id: "t:1", response: accept}}
+    - {seat: 3, respond_trade: {offer_id: "t:1", response: decline}}
+  does: {confirm_trade: {offer_id: "t:1", with_seat: 2}}
+
+- id: medium 07
+  says: Everybody said no to its only spare card. No offer is left in this turn, so the turn ends.
+  offers_left: 0
+  given: {settlements: {0: ["c:0:0:N"]}, hands: {0: {grain: 2, ore: 2, wool: 1}, 1: {brick: 1}, 2: {brick: 1}, 3: {lumber: 1}}}
+  do:
+    - {propose_trade: {give: {wool: 1}, receive: {ore: 1}, to: [1, 2, 3]}}
+    - {seat: 1, respond_trade: {offer_id: "t:1", response: decline}}
+    - {seat: 2, respond_trade: {offer_id: "t:1", response: decline}}
+    - {seat: 3, respond_trade: {offer_id: "t:1", response: decline}}
+  does: {end_turn: {}}
+
+- id: medium 08
+  says: Somebody makes a good offer in its own turn. It answers, and the trade happens at once.
+  given: {settlements: {0: ["c:0:0:N"]}, hands: {0: {grain: 2, ore: 2, wool: 3}, 1: {ore: 1}}}
+  do: [{seat: 1, propose_trade: {give: {ore: 1}, receive: {wool: 1}}}]
+  does: {respond_trade: {offer_id: "t:1", response: accept}}
+
+- id: medium 09
+  says: Clay for Iron sounds fair, but the Iron is for its City. It says no.
+  seat: 1
+  given: {settlements: {1: ["c:0:0:N"]}, hands: {0: {brick: 1}, 1: {grain: 2, ore: 3}}}
+  do: [{propose_trade: {give: {brick: 1}, receive: {ore: 1}}}]
+  does: {respond_trade: {offer_id: "t:1", response: decline}}
+
+- id: medium 10
+  says: One point is missing. The City wins now, whatever else it could buy.
+  given: {config: {vp_target: 10}, laurels: {0: 6}, settlements: {0: ["c:0:0:N"]}, cities: {0: ["c:-1:0:N"]}, levels: {0: {trade: 2}}, hands: {0: {grain: 2, ore: 3, cloth: 3}}}
+  does: {build_city: {vertex: "v:0:0:N"}}
+
+- id: medium 11
+  says: Two Tiles are equally good for the Bandit. It takes the one of the player who leads.
+  given: {turn: {phase: TURN_START}, robber: "h:-1:1", settlements: {1: ["c:1:0:SE"], 2: ["c:-1:-1:NW"]}, laurels: {1: 5}, numbers: {"h:1:0": 6}}
+  do: [{roll: [3, 4, science]}, {seat: 0, answer: {target: robber}}]
+  answers: {hex: "h:1:0"}
+
+- id: medium 12
+  says: Two places for a Village are one Road away. The one with the numbers 6, 4 and 11 is better than the one with 11, 4 and 3.
+  given: {settlements: {0: ["c:0:0:N"]}, roads: {0: ["s:0:0:NE"]}, hands: {0: {brick: 2, lumber: 2, wool: 1, grain: 1}}}
+  does: {build_road: {edge: "e:1:0:NW"}}

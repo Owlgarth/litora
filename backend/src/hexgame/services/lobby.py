@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from hexgame.bots.runner import OFFERS_PER_TURN
 from hexgame.db.tables import Game, GameSeat, User
 from hexgame.engine.scenario import Scenario, load_scenario
 from hexgame.engine.version import ENGINE_VERSION
@@ -37,6 +38,7 @@ COLORS = (
 )
 BOT_NAMES = ("Ida", "Bo", "Nils", "Mara")  # by seat
 NO_LIMITS: dict[str, Any] = {"turn_timeout_s": None, "decision_timeout_s": None, "trade_wait_s": 30}
+BOT_OPTIONS: dict[str, Any] = {"offers_per_turn": OFFERS_PER_TURN, "speed": "normal"}  # until the host changes them
 GAMES_IN_LIST = 50
 
 type Seats = list[GameSeat]
@@ -53,7 +55,10 @@ def scenario(name: str) -> Scenario:
 async def load(db: AsyncSession, game_id: uuid.UUID, *, change: bool = True) -> tuple[Game, Seats]:
     """The game and its seats. With change=True, nobody else can change them until the end of the transaction."""
     query = select(Game).where(Game.id == game_id)
-    game = await db.scalar(query.with_for_update() if change else query)
+    if change:
+        # The same request may have read the game before. What others have saved since then must not be lost.
+        query = query.with_for_update().execution_options(populate_existing=True)
+    game = await db.scalar(query)
     if game is None:
         raise ServiceError("NOT_FOUND")
     if change:
@@ -86,6 +91,11 @@ def seat_of(seats: Seats, user: User) -> GameSeat:
         if seat.user_id == user.id:
             return seat
     raise ServiceError("NOT_IN_GAME")
+
+
+def bot_options(game: Game) -> dict[str, Any]:
+    """How the bots play. Games from before these settings have the defaults."""
+    return BOT_OPTIONS | game.bot_options
 
 
 def can_start(game: Game, seats: Seats) -> bool:
@@ -202,6 +212,13 @@ async def change_options(
     return game, seats
 
 
+async def change_bots(db: AsyncSession, user: User, game_id: uuid.UUID, changes: dict[str, Any]) -> None:
+    """Only in the waiting room. A running game changes its own settings, see LiveGame.change_bots."""
+    game, _ = await load_as_host(db, user, game_id)
+    use_bot_options(game, changes)
+    await _saved(db, game)
+
+
 async def leave(db: AsyncSession, user: User, game_id: uuid.UUID) -> None:
     """The seat is open again. Without people, the waiting room disappears."""
     game, seats = await load(db, game_id)
@@ -248,6 +265,14 @@ def _use_map(game: Game, name: str) -> None:
     data: dict[str, Any] = scenario(name).data
     game.scenario_id, game.scenario_version, game.scenario_def = name, data["version"], data
     game.rules_config = {key: data[key] for key in ("vp_target", "barbarian_track_length", "island_bonus_vp")}
+
+
+def use_bot_options(game: Game, changes: dict[str, Any]) -> None:
+    """How long bots wait for people belongs to the timers. Only a new dictionary is saved."""
+    changes = dict(changes)
+    if "trade_wait_s" in changes:
+        game.timers = game.timers | {"trade_wait_s": changes.pop("trade_wait_s")}
+    game.bot_options = game.bot_options | changes
 
 
 def _open_seat(game: Game, number: int) -> GameSeat:

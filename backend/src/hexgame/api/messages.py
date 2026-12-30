@@ -12,7 +12,9 @@ from hexgame.engine.view import MapShape, SeenEvent, View
 from hexgame.engine.words import Controller, ErrorCode, Json
 
 type Nickname = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=24)]
-type BotLevel = Literal["easy"]  # medium and hard come with their bots
+type BotLevel = Literal["easy", "medium"]  # hard comes with its bot
+type BotSpeed = Literal["fast", "normal", "slow"]
+type TradeWait = Literal[15, 30, 45, 60]  # seconds
 type MapName = Literal["the_bay", "four_corners", "three_large_islands"]
 type Seconds = Annotated[int, Field(ge=120, le=3600)] | None
 type ColorKey = Literal[
@@ -67,7 +69,7 @@ class MySeatChange(Strict):
 class Timers(Strict):
     turn_timeout_s: Seconds = None
     decision_timeout_s: Seconds = None
-    trade_wait_s: Literal[15, 30, 45, 60] = 30
+    trade_wait_s: TradeWait = 30
 
 
 class GameChange(Strict):
@@ -79,8 +81,16 @@ class GameChange(Strict):
     timers: Timers | None = None
 
 
+class BotChange(Strict):
+    """How all bots of a game play. Only the fields that are there are changed."""
+
+    offers_per_turn: Literal[0, 1, 2] | None = None
+    speed: BotSpeed | None = None
+    trade_wait_s: TradeWait | None = None
+
+
 class GiveToBot(Strict):
-    difficulty: BotLevel = "easy"
+    difficulty: Literal["easy"] = "easy"  # whoever stands in for a person is Easy
 
 
 class DiceOut(BaseModel):
@@ -130,6 +140,11 @@ class TimersOut(BaseModel):
     trade_wait_s: int
 
 
+class BotsOut(BaseModel):
+    offers_per_turn: Literal[0, 1, 2]
+    speed: BotSpeed
+
+
 class GameOut(BaseModel):
     """A lobby, or a line in the list of my games."""
 
@@ -142,6 +157,7 @@ class GameOut(BaseModel):
     scenario_id: str
     vp_target: int
     timers: TimersOut
+    bots: BotsOut
     seats: list[SeatOut]
     can_start: bool
     updated_at: datetime

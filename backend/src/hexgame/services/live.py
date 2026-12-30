@@ -17,7 +17,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from hexgame.bots.runner import choose_command, safe_default, seats_to_ask
 from hexgame.db.database import Database
-from hexgame.engine.commands import Command, EndGame, ForceEndTurn, ResignSeat, RollDice, SetController, SystemCommand
+from hexgame.db.tables import Game
+from hexgame.engine.commands import (
+    Command,
+    EndGame,
+    ForceEndTurn,
+    ProposeTrade,
+    ResignSeat,
+    RollDice,
+    SetController,
+    SystemCommand,
+)
 from hexgame.engine.context import Rng
 from hexgame.engine.engine import Done, Rejected, handle_command, handle_system_command
 from hexgame.engine.events import Event
@@ -39,6 +49,7 @@ ANSWERS_TO_KEEP = 400
 RESYNC_LIMIT = 200  # events. With more, a page gets everything new
 FORGET_AFTER = 600  # seconds without anybody
 TRY_AGAIN_AFTER = 1  # seconds, if the database does not answer
+SPEEDS = {"fast": 0.3, "normal": 1.0, "slow": 2.0}  # times the usual time to think
 LATE_LIMIT = 3  # times in a row, then a bot takes over (TRN-11)
 DECISION_FIRST = timedelta(seconds=5)  # a turn that is over waits so long for an open decision
 
@@ -109,6 +120,7 @@ class LiveGame:
         self._bots_stopped = False  # only in test games
         self._late: Counter[int] = Counter()  # how often in a row a seat was too late
         self._wait_turn, self._wait_left = 0, 0.0  # how long the bots still wait for people in this turn
+        self._offer_turn, self._offers_made = 0, 0  # by the active bot in this turn
 
     async def load(self, db: AsyncSession) -> None:
         game, seats = await lobby.load(db, self.id, change=False)
@@ -125,6 +137,7 @@ class LiveGame:
         self._bot_seed = game.bot_seed
         self._host = game.host_user_id
         self._timers = game.timers
+        self._bot_options = lobby.bot_options(game)
         self._deadlines: Deadlines = {"turn": game.turn_deadline, "decision": game.decision_deadline}
         self._users = [seat.user_id for seat in seats]
         self._names = [seat.display_name or "" for seat in seats]
@@ -339,6 +352,23 @@ class LiveGame:
                 raise ServiceError("FORBIDDEN")
             await self._system(user_id, EndGame("ended_by_host"))
 
+    async def change_bots(self, user_id: UUID, changes: Json) -> None:
+        """The host sets how the bots play. This is not a move: it is not among the saved commands."""
+        saved: list[Game] = []
+
+        async def save(db: AsyncSession) -> None:
+            game, _ = await lobby.load(db, self.id)
+            lobby.use_bot_options(game, changes)
+            saved.append(game)
+
+        async with self._lock:
+            self.seat_of(user_id)
+            if user_id != self._host or self.state.turn.phase == "GAME_OVER":
+                raise ServiceError("FORBIDDEN")
+            if not await self._with_database(save):
+                raise ServiceError("INTERNAL")
+            self._timers, self._bot_options = saved[0].timers, lobby.bot_options(saved[0])
+
     def report(self, user_id: UUID, text: str) -> None:
         """Somebody found a mistake. The game and the step are enough to look at the position again."""
         log.warning(
@@ -464,7 +494,8 @@ class LiveGame:
                 await self._wait_for_people()
                 continue
             seq = self.state.seq
-            await asyncio.sleep(random.uniform(*self._think_ms) / 1000)
+            speed = SPEEDS[self._bot_options["speed"]]
+            await asyncio.sleep(random.uniform(*self._think_ms) / 1000 * speed)
             async with self._lock:
                 if self._bots_rest or self.state.seq != seq or self._waits_for_people(seat):
                     continue  # something else has happened in the meantime
@@ -478,14 +509,24 @@ class LiveGame:
         """The bot of this seat moves, or the Easy bot for a person who was too late."""
         view, topo = project_view(self.state, seat), self.state.topo
         level = self.state.players[seat].difficulty or "easy"
-        command, problem = choose_command(level, view, topo, f"{self._bot_seed}|{seat}|{self.state.seq}")
+        seed = f"{self._bot_seed}|{seat}|{self.state.seq}"
+        command, problem = choose_command(level, view, topo, seed, self._offers_left())
         if problem is None:
             outcome = await self._apply(Actor(kind, seat), command)
+            if outcome.ok and isinstance(command, ProposeTrade):
+                self._offers_made += 1
             if outcome.ok or self._stale:
                 return outcome
             problem = f"{command.kind} is refused: {outcome.code} {outcome.details}"
         log.error("bot failed in game %s, step %s, seat %s: %s", self.id, self._step, seat, problem)
         return await self._apply(Actor(kind, seat, meta={"fallback": True}), safe_default(view, topo))
+
+    def _offers_left(self) -> int:
+        """The view shows only open offers, so somebody has to count them. After a restart, the count begins again."""
+        if self._offer_turn != self.state.turn.number:
+            self._offer_turn, self._offers_made = self.state.turn.number, 0
+        allowed: int = self._bot_options["offers_per_turn"]
+        return allowed - self._offers_made
 
     # --- Bots wait for people who trade ---
 
@@ -498,12 +539,15 @@ class LiveGame:
         turn = self.state.turn
         if seat != turn.active or turn.phase != "ACTION" or self.state.pending:
             return False
+        offers = self.state.trade_offers.values()
+        if any(seat in set(offer.to) - set(offer.accepted) - set(offer.declined) for offer in offers):
+            return False  # somebody waits for an answer of this bot, and their trade table stays open
         if self._wait_turn != turn.number:
             self._wait_turn, self._wait_left = turn.number, float(self._timers["trade_wait_s"])
         here = {connection.seat for connection in self.connections}
         thinking = any(
             offer.seat == seat and here & (set(offer.to) - set(offer.accepted) - set(offer.declined))
-            for offer in self.state.trade_offers.values()
+            for offer in offers
         )
         return self._wait_left > 0 and (thinking or any(connection.table_open for connection in self.connections))
 

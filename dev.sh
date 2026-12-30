@@ -33,7 +33,7 @@ Quality
                       random [--games 200]       whole games with random and forbidden moves
                       rules                      which rules have no example yet
                       secrets                    nobody sees what the rules keep secret
-                      bots [--games 100]         bots play whole games, with a report
+                      bots [--games 100]         bots play whole games. --bots medium,easy,easy,easy is a tournament
                       bot-examples               what the bot does in clear positions
                       lobby [2 3]                signing in and waiting rooms, all checks or some
                       live [1 4]                 whole games over real connections, with crashes

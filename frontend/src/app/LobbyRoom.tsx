@@ -2,11 +2,13 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { api, type GameChanges } from '../api/client'
+import { api, type BotLevel, type GameChanges } from '../api/client'
 import type { ColorKey, Game, Scenario, Seat } from '../api/types'
 import { boardMap } from '../board/geometry'
 import { FlatBoard } from '../board/FlatBoard'
 import { useSettings } from '../settings'
+import { BotSettings } from './BotSettings'
+import { Choice } from './Choice'
 import { Page, Panel, Problem } from './Page'
 
 const COLORS: ColorKey[] = [
@@ -14,8 +16,8 @@ const COLORS: ColorKey[] = [
   ...(['periwinkle', 'navy', 'plum', 'orchid', 'rose', 'coral', 'burgundy', 'olive'] as const),
 ]
 const POINTS = Array.from({ length: 16 }, (_, i) => 10 + i)
-const WAITS = [15, 30, 45, 60] as const // seconds
 const MINUTES = [2, 3, 5, 10]
+const LEVELS: BotLevel[] = ['easy', 'medium']
 
 /** Does one change at a time. The new room arrives over the live connection, not as the answer. */
 type Work = { busy: boolean; run: (request: () => Promise<unknown>) => void }
@@ -43,6 +45,7 @@ export function LobbyRoom({ game }: { game: Game }) {
             </p>
           </Panel>
           <Players game={game} work={work} />
+          <BotSettings game={game} disabled={busy} />
           <div className="flex flex-col gap-3 rounded-2xl bg-paper p-5 shadow-lg">
             <p className="font-semibold">{t(game.can_start ? `lobby.${wait}` : 'lobby.fill_seats')}</p>
             <div className="flex gap-3">
@@ -105,6 +108,8 @@ function Players({ game, work }: { game: Game; work: Work }) {
 
 function SeatLine({ game, seat, work }: { game: Game; seat: Seat; work: Work }) {
   const { t } = useTranslation()
+  // A level without a text is no reason to show its key.
+  const level = seat.difficulty && t(`level.${seat.difficulty}`, { defaultValue: '' })
   const button = (action: string, text: string, request: () => Promise<unknown>) => (
     <button data-action={action} disabled={work.busy} onClick={() => work.run(request)}>
       {text}
@@ -122,54 +127,39 @@ function SeatLine({ game, seat, work }: { game: Game; seat: Seat; work: Work }) 
       />
       <b className={seat.controller === 'open' ? 'text-muted' : ''}>{seat.name ?? t('lobby.open')}</b>
       {seat.you && <span className="text-good">{t('game.you')}</span>}
-      {seat.controller === 'bot' && <small>{t('game.bot')}</small>}
+      {seat.controller === 'bot' && (
+        <small>{level && !game.you_are_host ? t('game.bot_level', { level }) : t('game.bot')}</small>
+      )}
       {seat.controller === 'human' && !seat.online && !seat.you && <small>{t('game.offline')}</small>}
-      <span className="ml-auto flex gap-2">
+      <span className="ml-auto flex flex-wrap justify-end gap-2">
         {seat.controller === 'open' &&
           button('take_seat', t('lobby.sit_here'), () => api.changeMine(game.id, { seat: seat.seat }))}
         {seat.controller === 'open' &&
           game.you_are_host &&
           button('add_bot', t('lobby.add_bot'), () => api.setSeat(game.id, seat.seat, 'bot'))}
+        {seat.controller === 'bot' && game.you_are_host && (
+          <select
+            data-level={seat.seat}
+            aria-label={t('lobby.level', { name: seat.name })}
+            value={seat.difficulty ?? ''}
+            disabled={work.busy}
+            onChange={(event) => {
+              const chosen = event.target.value as BotLevel
+              work.run(() => api.setSeat(game.id, seat.seat, 'bot', chosen))
+            }}
+          >
+            {LEVELS.map((name) => (
+              <option key={name} value={name}>
+                {t(`level.${name}`)}
+              </option>
+            ))}
+          </select>
+        )}
         {seat.controller === 'bot' &&
           game.you_are_host &&
           button('remove_bot', t('lobby.remove_bot'), () => api.setSeat(game.id, seat.seat, 'open'))}
       </span>
     </li>
-  )
-}
-
-/** A label with a list to choose from. The values are numbers or names, and null means "none". */
-function Choice<T extends string | number | null>({
-  label,
-  value,
-  options,
-  disabled,
-  onChoose,
-}: {
-  label: string
-  value: T
-  options: { value: T; text: string }[]
-  disabled: boolean
-  onChoose: (value: T) => void
-}) {
-  return (
-    <label className="flex flex-col gap-1">
-      <small>{label}</small>
-      <select
-        value={options.findIndex((option) => option.value === value)}
-        disabled={disabled}
-        onChange={(event) => {
-          const chosen = options[Number(event.target.value)]
-          if (chosen) onChoose(chosen.value)
-        }}
-      >
-        {options.map((option, i) => (
-          <option key={option.text} value={i}>
-            {option.text}
-          </option>
-        ))}
-      </select>
-    </label>
   )
 }
 
@@ -215,13 +205,6 @@ function Options({ game, work, scenarios }: { game: Game; work: Work; scenarios:
           options={POINTS.map((value) => ({ value, text: String(value) }))}
           disabled={disabled}
           onChoose={(vp_target) => change({ vp_target })}
-        />
-        <Choice
-          label={t('lobby.trade_wait')}
-          value={game.timers.trade_wait_s}
-          options={WAITS.map((count) => ({ value: count as number, text: t('game.seconds', { count }) }))}
-          disabled={disabled}
-          onChoose={(trade_wait_s) => change({ timers: { trade_wait_s } })}
         />
         {limit('turn_timeout_s')}
         {limit('decision_timeout_s')}

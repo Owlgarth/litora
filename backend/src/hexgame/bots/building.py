@@ -107,3 +107,30 @@ def setup_road(game: Position, edges: dict[RouteKind, list[str]]) -> tuple[Route
         return best
 
     return max(((kind, edge) for kind, places in edges.items() for edge in places), key=value)
+
+
+def route_length(game: Position, extra: tuple[str, RouteKind] | None = None) -> int:
+    """The length of my longest route (LR-01 to LR-03), perhaps with one more road or ship."""
+    mine: dict[str, RouteKind] = {edge: kind for edge, (owner, kind) in game.routes.items() if owner == game.seat}
+    if extra:
+        mine[extra[0]] = extra[1]
+    at: dict[str, list[tuple[str, str]]] = {}  # crossing -> my edges there, and their other ends
+    for edge in mine:
+        one, two = ends_of(game.topo, edge)
+        at.setdefault(one, []).append((edge, two))
+        at.setdefault(two, []).append((edge, one))
+    used: set[str] = set()
+
+    def longest_from(vertex: str, arrived_by: RouteKind | None) -> int:
+        if arrived_by and _taken_by_other(game, vertex):
+            return 0
+        may_change = arrived_by is None or game.buildings.get(vertex) == game.seat
+        best = 0
+        for edge, far in at[vertex]:
+            if edge not in used and (may_change or mine[edge] == arrived_by):
+                used.add(edge)
+                best = max(best, 1 + longest_from(far, mine[edge]))
+                used.remove(edge)
+        return best
+
+    return max((longest_from(vertex, None) for vertex in at), default=0)

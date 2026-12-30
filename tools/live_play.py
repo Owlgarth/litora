@@ -93,14 +93,16 @@ class Player:
                 await self.receive()
 
 
-async def new_game(server: Server, people: int = 2, **options: object) -> list[Player]:
-    """A started game with this many people on the first seats and Easy bots on the others."""
+async def new_game(server: Server, people: int = 2, level: str = "easy", **options: object) -> list[Player]:
+    """A started game with this many people on the first seats and Easy bots on the others. `level` is for seat 3."""
     names = ["Anna", "Ben", "Cleo"][:people]
     persons = [await Person(server, name).sign_in() for name in names]
     game = await persons[0].do("POST", "/games")
     path = f"/games/{game['id']}"
     if options:
         await persons[0].do("PATCH", path, options)
+    if level != "easy":
+        await persons[0].do("PUT", f"{path}/seats/3", {"type": "bot", "difficulty": level})
     if people == 1:
         await persons[0].do("PUT", f"{path}/seats/1", {"type": "bot"})
     for person in persons[1:]:
@@ -143,7 +145,7 @@ async def start_is_saved(server: Server) -> None:
 
 
 async def whole_game(server: Server) -> None:
-    anna, ben = await new_game(server)
+    anna, ben = await new_game(server, level="medium")
     await anna.connect()
     await ben.connect()
     crashes = 0
@@ -356,6 +358,114 @@ async def trade_table(server: Server) -> None:
     await asyncio.wait_for(anna.play(lambda: anna.view["meta"]["turn"] > turn + 1), 5)
 
 
+async def offer_in_its_turn(server: Server) -> None:
+    """Both levels. The trade table stays open, as on the screen, and the answer comes without waiting for it."""
+    for level in ("easy", "medium"):
+        anna = await Person(server, "Anna").sign_in()
+        game = await anna.do("POST", "/games")
+        path = f"/games/{game['id']}"
+        for seat in (1, 2, 3):
+            room = await anna.do("PUT", f"{path}/seats/{seat}", {"type": "bot", "difficulty": level})
+            expect("the level of the bot", room["seats"][seat]["difficulty"], level)
+        await anna.do("POST", f"{path}/start")
+        player = await Player(anna, game["id"], 0).connect()
+        assert player.page
+        await player.page.send(json.dumps({"type": "trade_table", "open": True}))
+
+        def can_offer(player: Player = player) -> bool:
+            view = player.view
+            others_turn = view["meta"]["phase"] == "ACTION" and view["meta"]["active"] != 0 and not view["pending"]
+            return others_turn and bool(view["me"]["hand"])
+
+        await player.play(can_offer)
+        hand, turn = player.view["me"]["hand"], player.view["meta"]["turn"]
+        give = max(hand, key=lambda card: hand[card])
+        want = next(card for card in ("wool", "brick") if card != give)
+        command = {
+            "kind": "propose_trade",
+            "give": {give: 1},
+            "receive": {want: 1},
+            "to": [player.view["meta"]["active"]],
+        }
+        expect("I make an offer", (await player.send(command))["ok"], True)
+        with suppress(TimeoutError):
+            async with asyncio.timeout(5):
+                while not any(event["type"] == "TradeResponded" for event in player.events):
+                    await player.receive()
+        answers = [event for event in player.events if event["type"] == "TradeResponded"]
+        expect(
+            f"the {level} bot answers within 5 seconds, in the same turn",
+            (len(answers) > 0, player.view["meta"]["turn"]),
+            (True, turn),
+        )
+
+
+async def bot_settings(server: Server) -> None:
+    """The host sets how many offers a bot makes: in the waiting room, in the running game, and it survives a crash."""
+    anna, ben = await Person(server, "Anna").sign_in(), await Person(server, "Ben").sign_in()
+    game = await anna.do("POST", "/games")
+    path = f"/games/{game['id']}"
+    expect("the start", game["bots"], {"offers_per_turn": 1, "speed": "normal"})
+    await anna.do("PATCH", path, {"vp_target": 25})  # so that nobody wins during this check
+    await ben.do("POST", f"/games/code/{game['invite_code']}/join", {})
+    for seat in (2, 3):
+        await anna.do("PUT", f"{path}/seats/{seat}", {"type": "bot", "difficulty": "medium"})
+
+    async def change(options: Json) -> Json:
+        await anna.do("PATCH", f"{path}/bots", options, status=204)
+        changed: Json = await anna.do("GET", path)
+        return changed
+
+    await ben.refused("PATCH", f"{path}/bots", {"offers_per_turn": 0}, 403, "FORBIDDEN")
+    for bad in (
+        {"offers_per_turn": 3},
+        {"offers_per_turn": -1},
+        {"speed": "now"},
+        {"trade_wait_s": 0},
+        {"level": "easy"},
+    ):
+        await anna.do("PATCH", f"{path}/bots", bad, status=422)
+    room = await change({"offers_per_turn": 0, "speed": "fast"})
+    expect("in the waiting room", room["bots"], {"offers_per_turn": 0, "speed": "fast"})
+    room = await change({"trade_wait_s": 15})
+    expect(
+        "the rest stays", (room["bots"], room["timers"]["trade_wait_s"]), ({"offers_per_turn": 0, "speed": "fast"}, 15)
+    )
+    await anna.do("POST", f"{path}/start")
+    players = [await Player(person, game["id"], seat).connect() for seat, person in enumerate((anna, ben))]
+
+    def turn() -> int:
+        return int(players[0].view["meta"]["turn"])
+
+    async def play(turns: int) -> list[int]:
+        """The number of offers of each turn of a bot. Nobody else makes offers."""
+        for player in players:
+            player.events.clear()
+        end = turn() + turns
+        await asyncio.gather(*(p.play(lambda p=p: p.view["meta"]["turn"] >= end) for p in players))  # type: ignore[misc]
+        offers, number = {}, 0
+        for event in players[0].events:
+            if event["type"] == "TurnStarted":
+                number += 1
+                offers[number] = 0
+            elif event["type"] == "TradeOffered":
+                offers[number] = offers.get(number, 0) + 1
+        return list(offers.values())
+
+    expect("no offers with 0", sum(await play(24)), 0)
+    await ben.refused("PATCH", f"{path}/bots", {"offers_per_turn": 1}, 403, "FORBIDDEN")
+    changed = await change({"offers_per_turn": 1})
+    expect("in the running game", changed["bots"], {"offers_per_turn": 1, "speed": "fast"})
+    expect("the most offers in one turn with 1", max(await play(24)), 1)
+    server.kill()
+    await server.start()
+    expect("after a crash", (await anna.do("GET", path))["bots"], {"offers_per_turn": 1, "speed": "fast"})
+    players = [await player.connect() for player in players]
+    expect("and the bots still make offers", max(await play(24)), 1)
+    checked = await asyncio.to_thread(server.run, "check-game", game["id"])
+    expect("the settings change nothing in the saved moves", checked.returncode, 0)
+
+
 async def nothing_leaks(server: Server) -> None:
     """Everything that Anna receives, searched for what she must not know."""
     anna, ben = await new_game(server)
@@ -397,6 +507,8 @@ CHECKS: list[tuple[str, Callable[[Server], Awaitable[None]], Json]] = [
     ("6 everybody leaves", everybody_leaves, {}),
     ("7 bots wait for the trade table", trade_table, {}),
     ("8 time limits", time_limits, {}),
+    ("9 a bot answers an offer in its own turn", offer_in_its_turn, {}),
+    ("10 the settings of the bots", bot_settings, {}),
 ]
 
 

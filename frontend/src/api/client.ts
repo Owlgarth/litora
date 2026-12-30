@@ -1,3 +1,4 @@
+import type { components } from './generated/openapi'
 import type { ColorKey, Features, Game, Scenario, Situation, User } from './types'
 
 /** The server refused a request, or did not answer at all. `t('errors:' + code)` has a sentence for the code. */
@@ -36,6 +37,9 @@ export type GameChanges = Partial<Pick<Game, 'scenario_id' | 'player_count' | 'v
   timers?: Partial<Game['timers']>
 }
 
+export type BotChanges = Partial<components['schemas']['BotChange']>
+export type BotLevel = components['schemas']['BotLevel']
+
 /** One function for each path of the server. */
 export const api = {
   features: () => request<Features>('GET', '/features'),
@@ -53,8 +57,9 @@ export const api = {
   joinGame: (code: string, seat?: number) =>
     request<Game>('POST', `/games/code/${encodeURIComponent(code)}/join`, { seat: seat ?? null }),
   changeGame: (id: string, changes: GameChanges) => request<Game>('PATCH', `/games/${id}`, changes),
-  setSeat: (id: string, seat: number, type: 'open' | 'bot') =>
-    request<Game>('PUT', `/games/${id}/seats/${seat}`, { type }),
+  setSeat: (id: string, seat: number, type: 'open' | 'bot', difficulty?: BotLevel) =>
+    request<Game>('PUT', `/games/${id}/seats/${seat}`, { type, difficulty }),
+  changeBots: (id: string, changes: BotChanges) => request<undefined>('PATCH', `/games/${id}/bots`, changes),
   changeMine: (id: string, changes: { seat?: number; color_key?: ColorKey }) =>
     request<Game>('PATCH', `/games/${id}/seats/me`, changes),
   startGame: (id: string) => request<Game>('POST', `/games/${id}/start`),

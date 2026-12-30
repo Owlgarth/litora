@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api/client'
 import type { Game, View } from '../api/types'
+import { BotSettings } from '../app/BotSettings'
 import { Problem } from '../app/Page'
 import { STYLES } from '../art/pictures'
 import { canShow3D, chooseBoard, useShown, useSolid } from '../board/solid'
@@ -49,6 +50,7 @@ export function Menu({ game, view, onClose }: { game: Game; view: View; onClose:
       <Link to="/" className="py-2 underline">
         {t('menu.home')}
       </Link>
+      <Bots game={game} view={view} />
       <Report game={game} />
       <Leaving game={game} view={view} />
       {game.is_test && <Testing game={game} view={view} />}
@@ -85,6 +87,16 @@ function ChooseMap() {
       )}
     </>
   )
+}
+
+/** The host and the settings can change while the game runs. */
+const useFreshGame = (game: Game) =>
+  useQuery({ queryKey: ['game', game.id], queryFn: () => api.game(game.id), staleTime: 0 }).data ?? game
+
+function Bots({ game, view }: { game: Game; view: View }) {
+  const now = useFreshGame(game)
+  const none = !view.players.some((player) => player.controller === 'bot')
+  return none || view.meta.phase === 'GAME_OVER' ? null : <BotSettings game={now} disabled={false} />
 }
 
 function Report({ game }: { game: Game }) {
@@ -127,8 +139,7 @@ function Leaving({ game, view }: { game: Game; view: View }) {
   const navigate = useNavigate()
   const players = useGame((state) => state.players)
   const [asked, setAsked] = useState<'leave' | 'end' | null>(null)
-  // The host can change while the game runs.
-  const { data: now = game } = useQuery({ queryKey: ['game', game.id], queryFn: () => api.game(game.id), staleTime: 0 })
+  const now = useFreshGame(game)
   const work = useMutation({ mutationFn: (request: () => Promise<unknown>) => request() })
   const leave = useMutation({ mutationFn: () => api.leaveGame(game.id), onSuccess: () => navigate('/') })
   const busy = work.isPending || leave.isPending

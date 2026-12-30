@@ -74,6 +74,26 @@ export interface paths {
         patch: operations["change_options_api_v1_games__game_id__patch"];
         trace?: never;
     };
+    "/api/v1/games/{game_id}/bots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Bots
+         * @description How the bots play. The host can change it in the waiting room and in the running game.
+         */
+        patch: operations["change_bots_api_v1_games__game_id__bots_patch"];
+        trace?: never;
+    };
     "/api/v1/games/{game_id}/dice": {
         parameters: {
             query?: never;
@@ -431,8 +451,29 @@ export interface components {
             /** Routes */
             routes: components["schemas"]["RouteView"][];
         };
-        /** @constant */
-        BotLevel: "easy";
+        /**
+         * BotChange
+         * @description How all bots of a game play. Only the fields that are there are changed.
+         */
+        BotChange: {
+            /** Offers Per Turn */
+            offers_per_turn?: (0 | 1 | 2) | null;
+            speed?: components["schemas"]["BotSpeed"] | null;
+            trade_wait_s?: components["schemas"]["TradeWait"] | null;
+        };
+        /** @enum {string} */
+        BotLevel: "easy" | "medium";
+        /** @enum {string} */
+        BotSpeed: "fast" | "normal" | "slow";
+        /** BotsOut */
+        BotsOut: {
+            /**
+             * Offers Per Turn
+             * @enum {integer}
+             */
+            offers_per_turn: 0 | 1 | 2;
+            speed: components["schemas"]["BotSpeed"];
+        };
         /** BuildActions */
         BuildActions: {
             city: components["schemas"]["PlacesByVertex"];
@@ -580,6 +621,7 @@ export interface components {
          * @description A lobby, or a line in the list of my games.
          */
         GameOut: {
+            bots: components["schemas"]["BotsOut"];
             /** Can Start */
             can_start: boolean;
             /**
@@ -617,8 +659,12 @@ export interface components {
         };
         /** GiveToBot */
         GiveToBot: {
-            /** @default easy */
-            difficulty: components["schemas"]["BotLevel"];
+            /**
+             * Difficulty
+             * @default easy
+             * @constant
+             */
+            difficulty: "easy";
         };
         /** @enum {string} */
         HarborType: "generic" | "brick" | "lumber" | "wool" | "grain" | "ore";
@@ -1130,12 +1176,8 @@ export interface components {
         /** Timers */
         Timers: {
             decision_timeout_s?: components["schemas"]["Seconds"];
-            /**
-             * Trade Wait S
-             * @default 30
-             * @enum {integer}
-             */
-            trade_wait_s: 15 | 30 | 45 | 60;
+            /** @default 30 */
+            trade_wait_s: components["schemas"]["TradeWait"];
             turn_timeout_s?: components["schemas"]["Seconds"];
         };
         /** TimersOut */
@@ -1169,6 +1211,8 @@ export interface components {
              */
             type: "trade_table";
         };
+        /** @enum {integer} */
+        TradeWait: 15 | 30 | 45 | 60;
         /** UpdateMessage */
         UpdateMessage: {
             /** Events */
@@ -1416,6 +1460,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GameOut"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    change_bots_api_v1_games__game_id__bots_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BotChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {

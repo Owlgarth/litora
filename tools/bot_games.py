@@ -1,4 +1,8 @@
-"""Let bots play whole games against each other and report what happened."""
+"""Let bots play whole games against each other and report what happened.
+
+A tournament: ./dev.sh proof bots --games 1000 --bots medium,easy,easy,easy --at-least 37 --offers 0
+The bots change seats from game to game, so that no level always begins. --at-least is for the first level.
+"""
 
 import argparse
 import json
@@ -13,7 +17,7 @@ from typing import Any
 
 from check_secrets import MAPS, change_secrets
 
-from hexgame.bots.runner import choose_command, safe_default, seats_to_ask
+from hexgame.bots.runner import OFFERS_PER_TURN, choose_command, safe_default, seats_to_ask
 from hexgame.engine.commands import ProposeTrade
 from hexgame.engine.constants import RESOURCES
 from hexgame.engine.engine import Rejected, handle_command
@@ -30,6 +34,8 @@ LIMIT_MS = 50
 @dataclass
 class Report:
     problems: list[str] = field(default_factory=list)
+    levels: list[str] = field(default_factory=list)  # by seat
+    offers: Counter[str] = field(default_factory=Counter)  # by level
     winner: int | None = None
     points: list[int] = field(default_factory=list)
     turns: int = 0
@@ -54,17 +60,21 @@ def random_offer(state: GameState, rng: random.Random) -> ProposeTrade | None:
 def play(number: int, args: argparse.Namespace) -> Report:
     rng, seed, report = random.Random(number), GameRng(seed_from(number)), Report()
     scenario = load_scenario(MAPS[number % 3] if args.map == "all" else args.map)
-    seats = [SeatInfo("bot", "easy") for _ in range(args.players)]
+    levels = line_up(args)
+    shift = number % len(levels)
+    levels = report.levels = levels[shift:] + levels[:shift]
+    seats = [SeatInfo("bot", level) for level in levels]
     names = ("vp_target", "barbarian_track_length", "island_bonus_vp")
     config = RulesConfig(**{name: scenario.data[name] for name in names})
     state, _ = new_game(config, scenario, seats, seed_from(number))
-    moves = 0
+    moves, offers = 0, Counter[int]()  # offers by turn
     while state.turn.phase != "GAME_OVER" and state.turn.number <= args.turns:
         moves += 1
         seat = seats_to_ask(project_view(state, 0))[0]
         view = project_view(state, seat)
+        offers_left = args.offers - offers[state.turn.number]
         started = time.perf_counter()
-        command, error = choose_command("easy", view, scenario.topo, f"{number}|{seat}|{state.seq}")
+        command, error = choose_command(levels[seat], view, scenario.topo, f"{number}|{seat}|{state.seq}", offers_left)
         report.times.append((time.perf_counter() - started) * 1000)
         text = f"game {number}, move {moves}, seat {seat}"
         if error:
@@ -77,7 +87,13 @@ def play(number: int, args: argparse.Namespace) -> Report:
             if isinstance(default, Rejected):
                 report.problems.append(f"{text}: the safe default is refused: {default.code} {default.rule}")
         trade = view["legal"]["trade"]
-        if seat == state.turn.active and trade and trade["can_propose"] and rng.random() < 0.05:
+        if command.kind == "propose_trade":
+            report.offers[levels[seat]] += 1
+            offers[state.turn.number] += 1
+            if offers_left <= 0:
+                report.problems.append(f"{text}: an offer although none is left in this turn")
+        may_offer = seat == state.turn.active and trade and trade["can_propose"]
+        if not args.bots and may_offer and rng.random() < 0.05:
             command = random_offer(state, rng) or command
         result = handle_command(state, seat, command, seed)
         if isinstance(result, Rejected):
@@ -104,6 +120,10 @@ def play(number: int, args: argparse.Namespace) -> Report:
     return report
 
 
+def line_up(args: argparse.Namespace) -> list[str]:
+    return args.bots.split(",") if args.bots else ["easy"] * args.players
+
+
 def percent(part: int, whole: int) -> str:
     return f"{100 * part / whole:.0f} %" if whole else "-"
 
@@ -115,6 +135,9 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--turns", type=int, default=400)
     parser.add_argument("--players", type=int, default=4)
+    parser.add_argument("--bots", default="", help="the level of each player: medium,easy,easy,easy")
+    parser.add_argument("--offers", type=int, default=OFFERS_PER_TURN, help="how many offers a bot makes in its turn")
+    parser.add_argument("--at-least", type=float, default=0, help="so many percent the first level has to win")
     parser.add_argument("--json", action="store_true", help="also print the points of each game")
     args = parser.parse_args()
     with ProcessPoolExecutor() as pool:
@@ -129,7 +152,7 @@ def main() -> int:
     lines: list[tuple[str, Any]] = [
         ("finished within the limit", f"{len(won)} of {games} ({percent(len(won), games)})"),
         ("turns until somebody won", f"half of the games within {median([r.turns for r in won]) if won else '-'}"),
-        ("wins per seat", [sum(1 for r in won if r.winner == seat) for seat in range(args.players)]),
+        ("wins per seat", [sum(1 for r in won if r.winner == seat) for seat in range(len(line_up(args)))]),
         ("points of the last player", f"{sum(min(r.points) for r in reports) / games:.1f} on average"),
         (
             "raiders win",
@@ -145,6 +168,21 @@ def main() -> int:
         lines.append((f"{name} per game", f"{events[name] / games:.1f}"))
     for name, value in lines:
         print(f"{name:32}{value}")
+    for level in dict.fromkeys(line_up(args)) if args.bots else ():
+        wins = [r.winner is not None and r.levels[r.winner] == level for r in reports]
+        points = [p for r in reports for p, other in zip(r.points, r.levels, strict=True) if other == level]
+        share = 100 * sum(wins) / games
+        asked = sum(r.offers[level] for r in reports) / len(points)
+        print(
+            f"{level:32}wins {share:.1f} % of the games, {sum(points) / len(points):.1f} points, {asked:.0f} offers per game"
+        )
+        for place, name in enumerate(MAPS):
+            here = [win for n, win in enumerate(wins, start=args.seed) if n % 3 == place]
+            if args.map == "all" and here:
+                print(f"  {name:30}{percent(sum(here), len(here))}")
+        if level == line_up(args)[0] and share < args.at_least:
+            problems.append("too weak")
+            print(f"{level} has to win at least {args.at_least:.0f} %")
     if args.json:
         print(json.dumps([report.points for report in reports]))
     if times[int(len(times) * 0.95)] > LIMIT_MS:

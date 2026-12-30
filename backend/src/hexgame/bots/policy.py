@@ -14,6 +14,7 @@ class BotInput:
     view: View
     topo: Topology  # the shape of the map, which everybody knows
     rng: random.Random  # the bot's own chance. It has nothing to do with the dice
+    offers_left: int = 0  # how many trade offers it may still make in this turn
 
 
 class BotPolicy(Protocol):

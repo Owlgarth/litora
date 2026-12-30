@@ -89,3 +89,9 @@
   says: Too many progress cards and nothing else to do. It throws away the least useful one.
   given: {progress: {0: [free_wall, free_promotions, free_promotions, cheap_city, cheap_city]}}
   does: {discard_progress_card: {}}
+
+- id: easy 17
+  says: The same good offer as in 11, but in its own turn. It answers too, and the trade happens at once.
+  given: {hands: {0: {wool: 4}, 1: {ore: 1}}}
+  do: [{seat: 1, propose_trade: {give: {ore: 1}, receive: {wool: 1}}}]
+  does: {respond_trade: {offer_id: "t:1", response: accept}}

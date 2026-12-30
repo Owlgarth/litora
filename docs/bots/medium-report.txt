@@ -1,0 +1,121 @@
+Medium bot. The commands and their results, one after another.
+
+./dev.sh proof bots --games 1000 --bots medium,easy,easy,easy --at-least 55
+
+finished within the limit       1000 of 1000 (100 %)
+turns until somebody won        half of the games within 84.0
+wins per seat                   [265, 234, 244, 257]
+points of the last player       5.2 on average
+raiders win                     21 % of the attacks
+cards played per game           49.0, 23 of 23 kinds
+offers accepted                 8463 of 36933
+time to choose                  95 % within 0.7 ms, longest 81 ms
+SettlementBuilt per game        9.1
+CityBuilt per game              6.3
+CityImproved per game           27.1
+MetropolisAssigned per game     2.5
+RoadBuilt per game              18.0
+ShipBuilt per game              5.4
+KnightRecruited per game        9.1
+HexDiscovered per game          3.3
+IslandBonusAwarded per game     1.2
+LongestRouteChanged per game    22.4
+BankTraded per game             40.1
+medium                          wins 60.0 % of the games, 13.3 points, 13 offers per game
+  the_bay                       61 %
+  four_corners                  60 %
+  three_large_islands           59 %
+easy                            wins 40.0 % of the games, 8.4 points, 0 offers per game
+  the_bay                       39 %
+  four_corners                  40 %
+  three_large_islands           41 %
+1000 games, 0 problems
+
+./dev.sh proof bots --games 1000 --bots medium,easy,easy,easy --offers 0 --at-least 37
+
+finished within the limit       1000 of 1000 (100 %)
+turns until somebody won        half of the games within 90.0
+wins per seat                   [246, 243, 247, 264]
+points of the last player       5.3 on average
+raiders win                     22 % of the attacks
+cards played per game           52.0, 23 of 23 kinds
+offers accepted                 0 of 0
+time to choose                  95 % within 0.7 ms, longest 40 ms
+SettlementBuilt per game        9.5
+CityBuilt per game              6.7
+CityImproved per game           26.7
+MetropolisAssigned per game     2.4
+RoadBuilt per game              18.7
+ShipBuilt per game              6.2
+KnightRecruited per game        9.2
+HexDiscovered per game          3.8
+IslandBonusAwarded per game     1.4
+LongestRouteChanged per game    23.4
+BankTraded per game             46.1
+medium                          wins 39.9 % of the games, 11.4 points, 0 offers per game
+  the_bay                       39 %
+  four_corners                  40 %
+  three_large_islands           41 %
+easy                            wins 60.1 % of the games, 9.2 points, 0 offers per game
+  the_bay                       61 %
+  four_corners                  60 %
+  three_large_islands           59 %
+1000 games, 0 problems
+
+./dev.sh proof bots --games 500 --bots easy,medium,medium,medium --at-least 5
+
+finished within the limit       500 of 500 (100 %)
+turns until somebody won        half of the games within 80.0
+wins per seat                   [129, 128, 124, 119]
+points of the last player       6.3 on average
+raiders win                     22 % of the attacks
+cards played per game           51.6, 23 of 23 kinds
+offers accepted                 8074 of 53519
+time to choose                  95 % within 1.1 ms, longest 63 ms
+SettlementBuilt per game        9.6
+CityBuilt per game              7.5
+CityImproved per game           29.7
+MetropolisAssigned per game     2.7
+RoadBuilt per game              17.8
+ShipBuilt per game              5.3
+KnightRecruited per game        8.9
+HexDiscovered per game          2.7
+IslandBonusAwarded per game     1.3
+LongestRouteChanged per game    22.4
+BankTraded per game             35.8
+easy                            wins 7.2 % of the games, 7.7 points, 0 offers per game
+  the_bay                       7 %
+  four_corners                  7 %
+  three_large_islands           8 %
+medium                          wins 92.8 % of the games, 11.2 points, 12 offers per game
+  the_bay                       93 %
+  four_corners                  93 %
+  three_large_islands           92 %
+500 games, 0 problems
+
+./dev.sh proof bots --games 200 --bots medium,medium,medium,medium
+
+finished within the limit       200 of 200 (100 %)
+turns until somebody won        half of the games within 80.0
+wins per seat                   [60, 52, 47, 41]
+points of the last player       6.9 on average
+raiders win                     28 % of the attacks
+cards played per game           53.3, 23 of 23 kinds
+offers accepted                 3359 of 29000
+time to choose                  95 % within 1.2 ms, longest 50 ms
+SettlementBuilt per game        10.3
+CityBuilt per game              8.5
+CityImproved per game           30.2
+MetropolisAssigned per game     2.6
+RoadBuilt per game              17.9
+ShipBuilt per game              5.9
+KnightRecruited per game        8.8
+HexDiscovered per game          2.8
+IslandBonusAwarded per game     1.5
+LongestRouteChanged per game    23.0
+BankTraded per game             34.4
+medium                          wins 100.0 % of the games, 10.6 points, 13 offers per game
+  the_bay                       100 %
+  four_corners                  100 %
+  three_large_islands           100 %
+200 games, 0 problems

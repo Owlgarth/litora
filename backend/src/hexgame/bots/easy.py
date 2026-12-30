@@ -76,7 +76,8 @@ class EasyBot:
             decision = legal["decisions"][0]
             return ResolveDecision(decision["id"], answer(game, decision))
         position = position_of(view, game.topo)
-        if position.seat != view["meta"]["active"] and (offers := waits_for(view, position.seat)):
+        # Also in its own turn: the trade happens at once then (TRD-13).
+        if offers := waits_for(view, position.seat):
             return respond(position, offers[0])
         if legal["setup"]:
             return self._set_up(position, legal["setup"], game.rng)

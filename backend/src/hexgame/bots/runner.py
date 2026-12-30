@@ -3,6 +3,7 @@
 import random
 
 from hexgame.bots.easy import EasyBot, waits_for
+from hexgame.bots.medium import MediumBot
 from hexgame.bots.policy import BotInput, BotPolicy
 from hexgame.engine.commands import (
     Command,
@@ -20,7 +21,8 @@ from hexgame.engine.state import Topology
 from hexgame.engine.view import OpenDecision, View
 from hexgame.engine.words import Cards, CardType, Json
 
-POLICIES: dict[str, BotPolicy] = {"easy": EasyBot()}
+OFFERS_PER_TURN = 1  # how many trade offers a bot makes in its turn, if nobody says otherwise
+POLICIES: dict[str, BotPolicy] = {"easy": EasyBot(), "medium": MediumBot()}
 
 
 def seats_to_ask(view: View) -> list[int]:
@@ -34,10 +36,12 @@ def seats_to_ask(view: View) -> list[int]:
     return [*(seat for seat in waiting if seat != active), active]
 
 
-def choose_command(difficulty: str, view: View, topo: Topology, seed: str) -> tuple[Command, str | None]:
+def choose_command(
+    difficulty: str, view: View, topo: Topology, seed: str, offers_left: int = 0
+) -> tuple[Command, str | None]:
     """The command of a bot. If the bot fails, the safe default and what went wrong."""
     try:
-        return POLICIES[difficulty].choose(BotInput(view, topo, random.Random(seed))), None
+        return POLICIES[difficulty].choose(BotInput(view, topo, random.Random(seed), offers_left)), None
     except Exception as problem:
         # The only place where every error is caught: a bot with a mistake must not stop the game of the others.
         return safe_default(view, topo), f"{type(problem).__name__}: {problem}"

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Path
 
 from hexgame.api.deps import Db, Me, Services, Shared
 from hexgame.api.messages import (
+    BotChange,
     DiceOut,
     GameChange,
     GameOut,
@@ -42,6 +43,7 @@ def game_out(game: Game, seats: list[GameSeat], user: User, online: set[UUID]) -
             "scenario_id": game.scenario_id,
             "vp_target": game.rules_config["vp_target"],
             "timers": game.timers,
+            "bots": lobby.bot_options(game),
             "seats": [
                 {
                     "seat": seat.seat,
@@ -140,6 +142,19 @@ async def change_mine(game_id: UUID, body: MySeatChange, user: Me, db: Db, servi
 async def set_seat(game_id: UUID, number: SeatNumber, body: SeatChange, user: Me, db: Db, services: Shared) -> GameOut:
     difficulty = body.difficulty if body.type == "bot" else None
     return await _changed(db, services, user, await lobby.set_seat(db, user, game_id, number, difficulty))
+
+
+@router.patch("/games/{game_id}/bots", status_code=204)
+async def change_bots(game_id: UUID, body: BotChange, user: Me, db: Db, services: Shared) -> None:
+    """How the bots play. The host can change it in the waiting room and in the running game."""
+    changes = body.model_dump(exclude_none=True)
+    game, _ = await lobby.load_mine(db, user, game_id)
+    if game.status == "lobby":
+        await lobby.change_bots(db, user, game_id, changes)
+        await db.commit()
+        await services.rooms.tell(game_id)
+    else:
+        await (await _running(db, services, game_id)).change_bots(user.id, changes)
 
 
 @router.post("/games/{game_id}/start")
