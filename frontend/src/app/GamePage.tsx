@@ -21,6 +21,7 @@ import { actingAt, IDLE } from '../game/mode'
 import { Moments } from '../game/Moments'
 import { Players } from '../game/Players'
 import { questionOf } from '../game/question'
+import { useTidyOffers } from '../game/offers'
 import { offersByPlace } from '../game/quick'
 import { Summary } from '../game/Summary'
 import { Tools, Top, type Side } from '../game/TopBar'
@@ -76,6 +77,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
   const { style, confirm } = useSettings()
   const shown = useShown()
   const loading = useSolid((solid) => solid.state === 'loading')
+  useTidyOffers(view)
   const [focus, setFocus] = useState<number | null>(null)
   const [menu, setMenu] = useState(false)
   const [side, setSide] = useState<Side | null>(null)
@@ -274,7 +276,9 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
             {drawer.tab === 'info' && <InfoView view={view} />}
           </section>
         )}
-        {!over && !drawer && !question && !sheet && mode.kind !== 'warden' && <OfferTray view={view} />}
+        {!over && (!drawer || drawer.tab === 'trade') && !question && !sheet && mode.kind !== 'warden' && (
+          <OfferTray view={view} />
+        )}
         {menu && game && <Menu game={game} view={view} onClose={() => setMenu(false)} />}
         <Moments view={view} />
         {over && !closed && !moments.length && <Summary view={view} onClose={() => setClosed(true)} />}

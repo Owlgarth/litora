@@ -24,7 +24,9 @@ async function situation(name, goals) {
   let from = 0
   for (const goal of goals) {
     const until = Date.now() + 25_000
-    while (!robot.sent.slice(from).includes(goal)) {
+    const [how, what] = goal.split(':')
+    const reached = () => robot.sent.slice(from).includes(how === 'auto' ? what : goal)
+    while (!reached()) {
       if (Date.now() > until || robot.problems.length) {
         const saw = robot.sent.slice(from).join(', ') || 'nothing'
         robot.problems.unshift(`${goal} was not reached. The robot did: ${saw}`)
@@ -33,11 +35,18 @@ async function situation(name, goals) {
       }
       await robot.ready().catch(() => undefined)
       if (await robot.answer()) continue
-      if (!goal.startsWith('decision:') && (await robot.start(goal))) continue
+      if (how === 'tap' && (await robot.tap(what))) break
+      if (!['decision', 'tap', 'auto'].includes(how) && (await robot.start(goal))) continue
       if (await robot.any('[data-action="roll_dice"]:enabled')) await robot.tapOne('[data-action="roll_dice"]:enabled')
       else await robot.page.waitForTimeout(100)
     }
-    from = robot.sent.indexOf(goal, from) + 1
+    if (how === 'tap') continue
+    if (how === 'auto') {
+      const left = robot.all('[data-offer]')
+      for (let i = 0; i < 30 && (await left.count()); i++) await robot.page.waitForTimeout(100)
+      if (await left.count()) robot.problems.push(`after ${goal}, an offer is still on the screen`)
+    }
+    from = robot.sent.indexOf(how === 'auto' ? what : goal, from) + 1
   }
   await robot.ready().catch(() => robot.answer())
   await robot.page.waitForTimeout(200) // the answer of the server to the last command

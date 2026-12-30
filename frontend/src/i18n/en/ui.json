@@ -149,7 +149,9 @@
     "trade_with": "All, bank",
     "setup": "First buildings",
     "others": "{{name}} plays",
-    "others_trade": "You can trade"
+    "others_trade": "You can trade",
+    "refuse": "Refuse all offers",
+    "refusing": "Offers are refused"
   },
   "task": {
     "setup": "Place your first buildings",
@@ -343,6 +345,7 @@
     "send": "Send the offer",
     "send_change": "Send your change",
     "your_offer": "Your offer",
+    "refused": "Everybody said no",
     "wants_change": "{{name}} suggests a change",
     "offers": "{{name}} offers a trade",
     "take_back": "Take it back",
@@ -355,8 +358,6 @@
     "accept": "Accept",
     "change": "Change it",
     "you_lack": "You still need",
-    "open_offers": "Open offers",
-    "no_offers": "There are no open offers.",
     "offer_to": "Offer it to {{name}}",
     "closed": "Trading is closed until the active player has rolled."
   },

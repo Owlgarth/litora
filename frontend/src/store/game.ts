@@ -40,6 +40,8 @@ type State = {
   moments: Moment[]
   /** Why the server refused the last command, or the whole connection: a code for t('errors:…'). */
   problem: { code: string; details: Record<string, unknown> } | null
+  /** The person wants no trade offers: the page says no to all of them. Only in this game, and not after a reload. */
+  refusing: boolean
 }
 
 const NO_TIMES = { turn: null, decision: null }
@@ -61,6 +63,7 @@ const EMPTY: State = {
   prepared: {},
   moments: [],
   problem: null,
+  refusing: false,
 }
 
 /** The game that is open at the moment. Only this file changes it. */
@@ -265,6 +268,11 @@ export function send(command: Command, answers: Answers = {}) {
   const id = connection?.command(command)
   if (id) useGame.setState({ sending: id, prepared: answers, mode: IDLE, chosen: null, problem: null })
 }
+
+/** What the page does without a tap. Nobody waits for it, and nobody hears about it if it was too late. */
+export const sendQuietly = (command: Command) => Boolean(connection?.command(command))
+
+export const refuseOffers = (refusing: boolean) => useGame.setState({ refusing })
 
 /** Answer my first open decision. */
 export function answer(payload: Record<string, unknown>, answers: Answers = {}) {

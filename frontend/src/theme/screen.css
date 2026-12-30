@@ -863,6 +863,11 @@
   .reminder:hover {
     background: #39545e;
   }
+  .reminder[aria-pressed='true'] {
+    border-color: transparent;
+    background: var(--color-gold);
+    color: #1c2d34;
+  }
 
   /* Without a mouse there are no keys, and a tap on a lit button already starts it. */
   @media (hover: none) {

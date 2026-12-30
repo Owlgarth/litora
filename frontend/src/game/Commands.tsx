@@ -9,7 +9,7 @@ import { openDrawer, useGame } from '../store/game'
 import { LEVELS, whyNotBuild, whyNotImprove, whyNotWarden } from './Build'
 import type { Now } from './now'
 import { CardList, CARDS, PRICES, Price, TRACK_CARD, TRACKS, type Pile } from './parts'
-import { waitingOffers } from './Trade'
+import { useOffers } from './offers'
 
 type Entry = {
   /** The same as in the list of what is possible now. */
@@ -75,7 +75,8 @@ function entriesOf(view: View): Entry[][] {
 export function Commands({ view, now, busy }: { view: View; now: Now[]; busy: boolean }) {
   const { t } = useTranslation()
   const { drawer, sending } = useGame()
-  const waiting = waitingOffers(view)
+  const { seat } = view.me
+  const waiting = useOffers(view).filter((offer) => offer.seat !== seat && !offer.accepted.includes(seat)).length
   useKeys()
   const groups = entriesOf(view)
   const all = groups.flat()

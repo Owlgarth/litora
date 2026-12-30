@@ -3,16 +3,10 @@ import { useTranslation } from 'react-i18next'
 import type { Offer, View } from '../api/types'
 import { CardIcon, type Card } from '../art/icons'
 import { openDrawer, send, useGame } from '../store/game'
+import { isRefused, useOffers } from './offers'
 import { CardList, CardPicker, CARDS, nameOf, RESOURCES, seatColor, total, useCardName, type Pile } from './parts'
 
 const GOOD_RATE = 3 // everybody has 4:1
-
-/** The offers that I made, and those that I can still answer. */
-export const offersOf = ({ offers, me }: View) =>
-  offers.filter((offer) => offer.seat === me.seat || (offer.to.includes(me.seat) && !offer.declined.includes(me.seat)))
-/** How many offers wait for my answer. */
-export const waitingOffers = (view: View) =>
-  offersOf(view).filter((offer) => offer.seat !== view.me.seat && !offer.accepted.includes(view.me.seat)).length
 
 const without = (pile: Pile, other: Pile): Pile =>
   Object.fromEntries(Object.entries(pile).filter(([card]) => !other[card as Card]))
@@ -26,7 +20,6 @@ export function TradeTable({ view, repliesTo }: { view: View; repliesTo?: string
   const [get, setGet] = useState<Pile>(original?.give ?? {})
   const mine = meta.active === me.seat
   const rates = legal.bank_rates
-  const offers = offersOf(view)
   const closed = !legal.trade
   const clear = () => {
     setGive({})
@@ -66,14 +59,6 @@ export function TradeTable({ view, repliesTo }: { view: View; repliesTo?: string
           <ToPlayers view={view} give={give} get={get} original={original} onSent={clear} />
           {mine && <ToBank view={view} give={give} get={get} onSent={clear} />}
         </div>
-      </div>
-      <div className="offers" inert={closed}>
-        <h3>{t('trade.open_offers')}</h3>
-        {offers.length ? (
-          offers.map((offer) => <OfferCard key={offer.id} offer={offer} view={view} />)
-        ) : (
-          <p>{t('trade.no_offers')}</p>
-        )}
       </div>
     </div>
   )
@@ -164,9 +149,9 @@ function ToBank({ view, give, get, onSent }: Sides) {
   )
 }
 
-/** My open offers above the bottom bar. */
+/** The open offers, next to the map or next to the trade window. So nobody has to scroll to see an answer. */
 export function OfferTray({ view }: { view: View }) {
-  const offers = offersOf(view)
+  const offers = useOffers(view)
   const targets = view.legal.exchange_targets ?? []
   if (!offers.length && !targets.length) return null
   return (
@@ -233,7 +218,7 @@ function OfferCard({ offer, view }: { offer: Offer; view: View }) {
   // An offer names what its maker gives. Everything here is seen from my side.
   const [iGive, iGet] = mine ? [offer.give, offer.receive] : [offer.receive, offer.give]
   let title = t('trade.offers', { name })
-  if (mine) title = t('trade.your_offer')
+  if (mine) title = t(isRefused(offer) ? 'trade.refused' : 'trade.your_offer')
   else if (offer.replies_to) title = t('trade.wants_change', { name })
   return (
     <article

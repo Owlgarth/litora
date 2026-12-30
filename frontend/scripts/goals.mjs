@@ -1,5 +1,6 @@
 // What a person must be able to do in each situation, only with the screen.
 // A command by its name, "decision:<kind>" for an answer, "card:<type>" for a progress card.
+// "tap:<what>" is something that sends nothing by itself, and "auto:<command>" is what the page has to send without a tap.
 export const GOALS = {
   setup: {
     setup_first_village: ['place_setup_settlement', 'place_setup_route'],
@@ -28,6 +29,8 @@ export const GOALS = {
     harbor_rates: ['bank_trade'],
     offer_received: ['respond_trade'],
     offer_with_counter: ['respond_trade'],
+    'offer_received refuse_all': ['tap:refuse', 'auto:respond_trade'],
+    'many_cards refused': ['tap:greedy_offer', 'auto:cancel_trade'],
   },
   wardens: {
     many_cards: ['recruit_knight', 'activate_knight', 'promote_knight'],

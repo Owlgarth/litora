@@ -117,6 +117,8 @@ export class Robot {
       await chosen.click({ timeout: 1500 })
     } catch (error) {
       if (!(await chosen.count())) return false // gone in the meantime
+      // The dice of somebody can roll over it between the look and the tap. They go away, or they are tapped next.
+      if (await this.any('[data-moment="dice"]')) return false
       const about = error.message.match(/<[^>]+>[^\n]*intercepts pointer events/)?.[0]
       this.problems.push(`cannot tap ${selector}: ${about ?? error.message.split('\n')[0]}`)
       return false
@@ -236,6 +238,19 @@ export class Robot {
       await this.tapOne(`[data-side="give"] [data-pick="${give}"] button:first-of-type`)
     await this.tapOne(`[data-side="get"] [data-pick="${get}"]`)
     return this.tapOne(`[data-action="${command}"]:enabled`)
+  }
+
+  /** Something that sends nothing by itself. Returns false if it is not possible now. */
+  async tap(what) {
+    if (what === 'refuse') return this.tapOne('[data-refuse][aria-pressed="false"]')
+    // An offer that nobody accepts: 1 card for many.
+    await this.openTab('trade')
+    const { hand } = this.view.me
+    const [give, get] = Object.keys(hand).sort((a, b) => hand[b] - hand[a])
+    await this.tapOne(`[data-side="give"] [data-pick="${give}"]`)
+    await this.tapOne(`[data-side="get"] [data-pick="${get}"]`)
+    for (let i = 1; i < 9; i++) await this.tapOne(`[data-side="get"] [data-pick="${get}"] button:first-of-type`)
+    return this.tapOne('[data-action="propose_trade"]:enabled')
   }
 
   /** What a person could press now, in all tabs. */

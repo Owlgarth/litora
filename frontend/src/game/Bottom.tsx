@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
 import { Art, type ArtName } from '../art/Art'
 import { CardIcon, Die, Glyph, type Card } from '../art/icons'
-import { openDrawer, send, useGame, type Tab } from '../store/game'
+import { openDrawer, refuseOffers, send, useGame, type Tab } from '../store/game'
 import { deckOf } from './CardsView'
 import { Commands } from './Commands'
 import { possibleNow, type Now } from './now'
@@ -95,7 +95,7 @@ const REMINDERS = ['activate_knight', 'promote_knight', 'move_ship']
 
 function GoOn({ view, busy, now, asks, onCancel }: GoOnProps) {
   const { t } = useTranslation()
-  const { sending, players } = useGame()
+  const { sending, players, refusing } = useGame()
   const { phase, active } = view.meta
   const { can_roll: canRoll, can_end_turn: canEnd, end_turn_blockers: blockers } = view.legal
   const setup = phase.startsWith('SETUP')
@@ -104,8 +104,16 @@ function GoOn({ view, busy, now, asks, onCancel }: GoOnProps) {
   let quiet = t('now.others', { name: nameOf(players, active) })
   if (phase === 'GAME_OVER') quiet = t('task.game_over')
   else if (active === view.me.seat) quiet = t('now.setup')
+  const playing = !setup && phase !== 'GAME_OVER'
   return (
     <div className="go">
+      {/* In my own turn, people can make offers too. But then there is little space, so it is only there if it is on. */}
+      {playing && !asks && (refusing || !mine) && (
+        <button className="reminder panel" data-refuse aria-pressed={refusing} onClick={() => refuseOffers(!refusing)}>
+          <Glyph name="trade" size={24} />
+          {t(refusing ? 'now.refusing' : 'now.refuse')}
+        </button>
+      )}
       {!asks &&
         now
           .filter(({ id }) => REMINDERS.includes(id))
