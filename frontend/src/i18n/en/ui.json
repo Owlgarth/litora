@@ -159,7 +159,9 @@
     "of_limit": "{{count}}, safe up to {{limit}}",
     "pieces_left": "Pieces left:",
     "roads_left": "Roads left",
-    "ships_left": "Ships left"
+    "ships_left": "Ships left",
+    "route": "Longest road, made of roads and ships: {{count}}",
+    "great_road": "Longest road: {{count}}. This player has the Great Road"
   },
   "points": {
     "settlements": "Villages",

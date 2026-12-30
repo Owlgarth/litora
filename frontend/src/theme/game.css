@@ -348,8 +348,21 @@
   .levels {
     justify-content: space-between;
   }
+  .left .route {
+    margin-left: auto;
+    padding: 1px 3px;
+    border-radius: 6px;
+  }
+  .left i {
+    gap: 2px;
+  }
+  .left .great {
+    background: #ffd23f;
+    color: #2b2520;
+    font-weight: 700;
+  }
   .left {
-    gap: 12px;
+    gap: 5px;
     padding-top: 3px;
     border-top: 1px solid #e4d5ba;
   }

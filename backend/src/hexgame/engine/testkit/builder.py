@@ -13,6 +13,7 @@ from hexgame.engine.apply.tools import knight_kind
 from hexgame.engine.invariants import check_invariants
 from hexgame.engine.new_game import empty_state
 from hexgame.engine.scenario import Scenario, load_scenario, scenario_from
+from hexgame.engine.scoring import route_length
 from hexgame.engine.state import (
     Building,
     Dice,
@@ -149,6 +150,8 @@ def _pieces(state: GameState, given: Json) -> None:
     holder = given.get("longest_route")
     if holder:
         state.longest_route = LongestRoute(holder.get("holder"), list(holder["lengths"]))
+    else:
+        state.longest_route.lengths = [route_length(state, seat) for seat in range(len(players))]
 
 
 def _players(state: GameState, given: Json) -> None:

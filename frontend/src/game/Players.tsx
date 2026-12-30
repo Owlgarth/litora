@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { PlayerPublic, View } from '../api/types'
-import { EventIcon, Hands, Scroll, Shield } from '../art/icons'
+import { EventIcon, Hands, Route, Scroll, Shield } from '../art/icons'
 import { useGame } from '../store/game'
 import { Clock } from './Clock'
 import { nameOf, PieceIcon, seatColor, TRACKS } from './parts'
@@ -11,6 +11,7 @@ type Props = { view: View; focus: number | null; onFocus: (seat: number | null) 
 export function Players({ view, focus, onFocus }: Props) {
   const { t } = useTranslation()
   const players = useGame((state) => state.players)
+  const { holder } = view.longest_route
   return (
     <ul className="players">
       {view.players.map((player) => {
@@ -70,6 +71,14 @@ export function Players({ view, focus, onFocus }: Props) {
                     </i>
                   )
                 })}
+                <i
+                  className={`route not-italic${holder === seat ? ' great' : ''}`}
+                  title={t(holder === seat ? 'player.great_road' : 'player.route', { count: player.route_length })}
+                  data-route={player.route_length}
+                >
+                  <Route />
+                  {player.route_length}
+                </i>
               </span>
               <Clock seat={seat} view={view} />
             </button>

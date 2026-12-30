@@ -113,6 +113,17 @@ export const EventIcon = ({ event, size = 26 }: { event: EventFace; size?: numbe
 export const Shield = ({ size = 18 }: { size?: number }) =>
   svg(<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z" fill="#b9c7cf" />, size)
 export const Bars = () => svg(<path d="M3 13h4.5v8H3zM9.75 4h4.5v17h-4.5zM16.5 9H21v12h-4.5z" fill="#f2b21f" />, 24)
+/** A winding road: its length, not a single piece. */
+export const Route = () =>
+  svg(
+    <>
+      <path d="M4 19 10 13 7 8 13 4 20 8" strokeWidth="5.5" />
+      <path d="M4 19 10 13 7 8 13 4 20 8" stroke="#f2b21f" strokeWidth="3" />
+      <circle cx="4" cy="19" r="2.2" fill="#fffaf0" />
+      <circle cx="20" cy="8" r="2.2" fill="#fffaf0" />
+    </>,
+    18,
+  )
 export const Hands = () => svg(<path d="M4 7l9-3 5 13-9 3zM13 4l6 1-1 12" fill="#fffaf0" />, 18)
 export const Scroll = () => svg(<path d="M6 4h12v13a3 3 0 0 1-3 3H6z" fill="#f6e3b4" />, 18)
 /** The Bandit and the Corsair, on the unit grid of the flat board (1 = side of a tile). */
