@@ -122,13 +122,16 @@ class Server:
 
 
 async def run_checks(name: str, checks: list[tuple[str, Callable[[Server], Awaitable[None]], Json]]) -> int:
-    """All checks at the same time, each with its own server and database. Numbers after the command choose some."""
+    """Many checks at the same time, each with its own server and database. Numbers after the command choose some."""
     wanted = sys.argv[1:]
     chosen = [check for number, check in enumerate(checks, 1) if not wanted or str(number) in wanted]
 
+    # One for each core. With more, the computer is so busy that the checks of times become wrong.
+    free = asyncio.Semaphore(os.cpu_count() or 4)
+
     async def one(title: str, check: Callable[[Server], Awaitable[None]], settings: Json) -> bool:
         try:
-            async with Server(**settings) as server:
+            async with free, Server(**settings) as server:
                 await check(server)
         except (Failed, httpx.HTTPError, TimeoutError, ConnectionClosed, KeyError, IndexError) as problem:
             print(f"WRONG  {title}\n         {type(problem).__name__}: {problem}")

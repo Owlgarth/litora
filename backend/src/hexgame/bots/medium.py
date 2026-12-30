@@ -131,9 +131,9 @@ def _offer(look: Outlook, goal: Goal) -> Command | None:
     asked = [offer for offer in game.view["offers"] if offer["seat"] == game.seat and want in offer["receive"]]
     refused = {card for offer in asked for card in offer["give"]}
     spare = {
-        card: number - goal.cost.get(card, 0) - WORTH[card]
-        for card, number in game.hand.items()
-        if number > goal.cost.get(card, 0) and card not in refused
+        card: game.hand.get(card, 0) - goal.cost.get(card, 0) - WORTH[card]
+        for card in CARD_TYPES  # not in the order of the hand: a restart can change it
+        if game.hand.get(card, 0) > goal.cost.get(card, 0) and card not in refused
     }
     seats = [seat for seat in game.others if game.view["players"][seat]["hand_count"] and may_help(game, seat)]
     if not spare or not seats:
