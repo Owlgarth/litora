@@ -243,6 +243,7 @@ export class Robot {
   /** Something that sends nothing by itself. Returns false if it is not possible now. */
   async tap(what) {
     if (what === 'talk') return this.#talk()
+    if (what === 'stats') return this.#stats()
     if (what === 'refuse') return this.tapOne('[data-refuse][aria-pressed="false"]')
     // An offer that nobody accepts: 1 card for many.
     await this.openTab('trade')
@@ -252,6 +253,29 @@ export class Robot {
     await this.tapOne(`[data-side="get"] [data-pick="${get}"]`)
     for (let i = 1; i < 9; i++) await this.tapOne(`[data-side="get"] [data-pick="${get}"] button:first-of-type`)
     return this.tapOne('[data-action="propose_trade"]:enabled')
+  }
+
+  /** Open the dice window after a roll, and close it. It has its own place, and the roll is counted. */
+  async #stats() {
+    await this.tapOne('[data-stats]')
+    const window = this.page.locator('[data-dice-stats]')
+    await window.locator('li.last:not([data-count="0"])').waitFor()
+    const box = await window.boundingBox()
+    const screen = this.page.viewportSize()
+    if (box.x < 0 || box.y < 0 || box.x + box.width > screen.width || box.y + box.height > screen.height)
+      this.problems.push('the dice window does not fit on the screen')
+    for (const other of ['.map > header', '.players', '.tools']) {
+      const taken = await this.page.locator(other).boundingBox()
+      const apart =
+        box.x >= taken.x + taken.width ||
+        taken.x >= box.x + box.width ||
+        box.y >= taken.y + taken.height ||
+        taken.y >= box.y + box.height
+      if (!apart) this.problems.push(`the dice window covers ${other}`)
+    }
+    await this.tapOne('[data-stats]')
+    await window.waitFor({ state: 'detached' })
+    return true
   }
 
   /** Give an emoji to an event, take it back, and look at the messages. Alone with bots, there is nobody to write to. */

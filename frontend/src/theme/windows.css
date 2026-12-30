@@ -87,6 +87,7 @@
   /* --- Windows in the middle, right above my things --- */
   .drawer,
   .table-talk,
+  .dice-stats,
   .sheet,
   .attack {
     width: min(calc(820 * var(--u)), 100vw - calc(24 * var(--u)));
@@ -346,6 +347,7 @@
   /* --- Beside the map: trade, the log, the dice, the menu --- */
   .drawer.beside-map,
   .table-talk,
+  .dice-stats,
   .sheet {
     position: absolute;
     z-index: 2;
@@ -888,6 +890,7 @@
     gap: calc(8 * var(--u));
     padding: calc(3 * var(--u)) calc(5 * var(--u));
     border-radius: calc(5 * var(--u));
+    line-height: 1.3;
     text-align: right;
   }
   .dice-stats .last {
@@ -1500,6 +1503,7 @@
       max-height: calc(100dvh - var(--low) - calc(180 * var(--u)) - var(--safe-top) - var(--safe-bottom));
     }
     .table-talk,
+    .dice-stats,
     .offer-tray,
     .sheet {
       top: calc(calc(162 * var(--u)) + var(--safe-top));

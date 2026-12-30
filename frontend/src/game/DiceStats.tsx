@@ -22,7 +22,7 @@ export function DiceStats({ game, view }: { game: Game; view: View }) {
   const longest = Math.max(1, usual(7), ...counts)
   const last = dice && dice.marked + dice.plain
   return (
-    <section className="log dice-stats panel" aria-label={t('stats.title')} data-dice-stats>
+    <section className="dice-stats panel" aria-label={t('stats.title')} data-dice-stats>
       <h3>{t('stats.title')}</h3>
       <p>{t('stats.rolls', { count: all })}</p>
       <ol>

@@ -15,6 +15,7 @@ export const GOALS = {
   },
   dice: {
     big_harvest: ['roll_dice', 'end_turn'],
+    'big_harvest stats': ['roll_dice', 'tap:stats'],
     gold_choice: ['roll_dice', 'decision:choose_gold_resources'],
     scholarship_free_resource: ['roll_dice', 'decision:choose_free_resource'],
   },

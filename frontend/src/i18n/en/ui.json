@@ -464,7 +464,7 @@
     "open": "How often each number was rolled",
     "rolls_one": "{{count}} roll so far",
     "rolls_other": "{{count}} rolls so far",
-    "usual": "The dark line shows how often a number comes on average.",
+    "usual": "The white line shows how often a number comes on average.",
     "last": "The last roll"
   },
   "menu": {
