@@ -52,6 +52,7 @@ async function situation(name, goals) {
   await robot.ready().catch(() => robot.answer())
   await robot.page.waitForTimeout(200) // the answer of the server to the last command
   robot.checkPlaces(true)
+  await robot.checkCardOrder()
   if (!(await robot.any(`[data-board="${SOLID ? '3d' : 'flat'}"]`)))
     robot.problems.push('the wrong board is on the screen')
   await robot.page.context().close()

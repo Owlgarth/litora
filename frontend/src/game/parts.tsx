@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import type { LivePlayer } from '../api/types'
 import { CardIcon, type Card } from '../art/icons'
 
-export const RESOURCES: Card[] = ['brick', 'lumber', 'wool', 'grain', 'ore']
+/** The order in which players see cards, in every row of them. The order in the engine is another one. */
+export const RESOURCES: Card[] = ['lumber', 'brick', 'wool', 'grain', 'ore']
 export const COMMODITIES: Card[] = ['paper', 'cloth', 'coin']
 export const CARDS: Card[] = [...RESOURCES, ...COMMODITIES]
 export const TRACKS = ['science', 'trade', 'politics'] as const

@@ -34,6 +34,9 @@ export const GOALS = {
     'many_cards talk': ['tap:talk', 'end_turn'],
     'many_cards refused': ['tap:greedy_offer', 'auto:cancel_trade'],
   },
+  cards_order: {
+    'many_cards order': ['tap:card_order', 'end_turn'],
+  },
   harbors: {
     'many_cards look': ['tap:harbors', 'end_turn'],
   },

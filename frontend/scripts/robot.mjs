@@ -8,6 +8,8 @@
 import { chromium } from '@playwright/test'
 
 const BASE = `http://localhost:${process.env.UI_PORT}`
+// The order in which players see their cards. Written down here on purpose, not taken from the page.
+const CARD_ORDER = ['lumber', 'brick', 'wool', 'grain', 'ore', 'paper', 'cloth', 'coin']
 const TAB = {
   build_road: 'build',
   build_ship: 'build',
@@ -140,6 +142,23 @@ export class Robot {
     this.said = ''
   }
 
+  /** Every row of cards on the screen is in the usual order. */
+  async checkCardOrder() {
+    const rows = await this.page.evaluate(() =>
+      [...document.querySelectorAll('.hand ul, .picks, .price, .cost, .deal-cards, .amount, .wizard .grid')].map(
+        (row) =>
+          [...row.querySelectorAll('[data-slot], [data-pick], [data-icon]')].map(
+            ({ dataset }) => dataset.slot ?? dataset.pick ?? dataset.icon,
+          ),
+      ),
+    )
+    for (const row of rows) {
+      const places = row.map((card) => CARD_ORDER.indexOf(card))
+      if (places.some((place, i) => place < 0 || place < places[i - 1]))
+        this.problems.push(`cards are not in the usual order: ${row.join(', ')}`)
+    }
+  }
+
   /** Choose cards until the main button can be pressed. */
   async sheet() {
     const kind = await this.all('[data-decision]').first().getAttribute('data-decision')
@@ -247,6 +266,7 @@ export class Robot {
     if (what === 'talk') return this.#talk()
     if (what === 'stats') return this.#stats()
     if (what === 'harbors') return this.#harbors()
+    if (what === 'card_order') return this.#cardOrder()
     if (what === 'refuse') return this.tapOne('[data-refuse][aria-pressed="false"]')
     // An offer that nobody accepts: 1 card for many.
     await this.openTab('trade')
@@ -323,6 +343,22 @@ export class Robot {
       this.problems.push('a tap on a harbor ended the question about a place')
     await this.tapOne('.go [data-action="cancel"]')
     await page.locator('[data-target]').first().waitFor({ state: 'detached' })
+    return true
+  }
+
+  /** My hand, both sides of the trade table and the list of costs: everywhere the same order of cards. */
+  async #cardOrder() {
+    const hand = await this.all('.hand [data-slot]').evaluateAll((slots) => slots.map((slot) => slot.dataset.slot))
+    if (hand.join() !== CARD_ORDER.join()) this.problems.push(`my cards are in this order: ${hand.join(', ')}`)
+    await this.openTab('trade')
+    await this.page.locator('[data-side="get"] [data-pick]').first().waitFor()
+    await this.checkCardOrder()
+    await this.tapOne('[data-tab="trade"]')
+    await this.openTab('info')
+    await this.page.locator('.info .price').first().waitFor()
+    await this.checkCardOrder()
+    await this.tapOne('.drawer h2 .round')
+    await this.page.locator('.drawer').waitFor({ state: 'detached' })
     return true
   }
 

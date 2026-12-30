@@ -6,7 +6,7 @@ import { CardIcon, Die, EventIcon, type Card } from '../art/icons'
 import { openDrawer, send, useGame } from '../store/game'
 import { begin, playCard, startCard } from './actions'
 import type { Track } from './mode'
-import { nameOf, seatColor, useCardName } from './parts'
+import { CARDS, nameOf, seatColor, useCardName } from './parts'
 
 const DECKS: Record<Track, string[]> = {
   science: [
@@ -131,10 +131,11 @@ function Wizard({ card, view }: { card: PlayableCard; view: View }) {
       )
     })
   }
-  const [name = '', types = []] = Object.entries(options)[0] ?? []
+  const [name = '', offered = []] = Object.entries(options)[0] ?? []
+  const types = CARDS.filter((card) => (offered as Card[]).includes(card))
   return (
     <div className="grid grid-cols-2 gap-2">
-      {(types as Card[]).map((type) => (
+      {types.map((type) => (
         <button
           key={type}
           data-action="choice"

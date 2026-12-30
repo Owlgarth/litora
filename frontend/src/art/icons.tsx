@@ -46,6 +46,7 @@ export const Seal = ({ name, color, size = 24 }: { name: GlyphName; color: strin
     style={{ ...units(size), '--seal': color } as React.CSSProperties}
     fill="#fff"
     aria-hidden
+    data-icon={name}
   >
     <path d={GLYPHS[name]} />
   </svg>
