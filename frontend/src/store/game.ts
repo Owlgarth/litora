@@ -11,7 +11,8 @@ import { connect, type Connection } from './connection'
 export type TimeLimit = 'turn' | 'decision'
 export type Tab = 'cards' | 'build' | 'wardens' | 'improve' | 'trade' | 'info'
 /** The sheet at the bottom. `repliesTo`: the offer that the trade table changes. */
-export type Drawer = { tab: Tab; repliesTo?: string }
+/** `card`: the progress card that asks something before it is played. */
+export type Drawer = { tab: Tab; repliesTo?: string; card?: string }
 
 type State = {
   status: 'connecting' | 'lobby' | 'playing' | 'refused'

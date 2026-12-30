@@ -71,7 +71,7 @@ export function Log({ onShow }: Props) {
     atEnd.current = scrollHeight - scrollTop - clientHeight < 30
   }
   return (
-    <ol className="log" ref={list} onScroll={scrolled} aria-label={t('log.title')}>
+    <ol className="log panel" ref={list} onScroll={scrolled} aria-label={t('log.title')}>
       {logged(events).map((event) => (
         <Line key={event.seq} event={event} onShow={onShow} />
       ))}

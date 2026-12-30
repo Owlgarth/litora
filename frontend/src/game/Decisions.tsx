@@ -33,7 +33,7 @@ export function DecisionSheet({ decision, view, hidden, onLook }: Props) {
   const { t } = useTranslation()
   const { kind } = decision
   return (
-    <section className="drawer" data-decision={kind} hidden={hidden}>
+    <section className="drawer panel" data-decision={kind} hidden={hidden}>
       <h2>{t(`task.${kind}`)}</h2>
       <div className="discard">
         {CARDS_SHEETS.includes(kind) && <ChooseCards decision={decision} view={view} onLook={onLook} />}
@@ -247,7 +247,7 @@ function ChooseCards({ decision, view, onLook }: Inside) {
 export function BackToSheet({ decision, onBack }: { decision: OpenDecision; onBack: () => void }) {
   const { t } = useTranslation()
   return (
-    <section className="ask">
+    <section className="ask panel">
       <p>
         <b>{t(`task.${decision.kind}`)}</b>
       </p>
@@ -265,7 +265,13 @@ export function StealWindow({ decision, view }: { decision: OpenDecision; view: 
   const title = t('ask.choose_steal_victim')
   return (
     <div className="veil still">
-      <section className="attack window" role="dialog" aria-modal aria-label={title} data-decision={decision.kind}>
+      <section
+        className="attack window panel"
+        role="dialog"
+        aria-modal
+        aria-label={title}
+        data-decision={decision.kind}
+      >
         <h2>{title}</h2>
         <div className="victims">
           {(decision.payload.candidates as number[]).map((seat) => (

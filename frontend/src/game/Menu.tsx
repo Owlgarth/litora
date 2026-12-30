@@ -19,7 +19,7 @@ export function Menu({ game, view, onClose }: { game: Game; view: View; onClose:
   const { t } = useTranslation()
   const { style, motion, confirm, change } = useSettings()
   return (
-    <section className="sheet menu" data-open-menu>
+    <section className="sheet menu panel" data-open-menu>
       <h2>
         {t('menu.title')}
         <button className="round" aria-label={t('game.close')} onClick={onClose}>
@@ -314,7 +314,7 @@ export function AwayBar({ game }: { game: Game }) {
   const { t } = useTranslation()
   const back = useMutation({ mutationFn: () => api.takeBack(game.id) })
   return (
-    <section className="ask" data-away>
+    <section className="ask panel" data-away>
       <p>
         <b>{t('game.bot_plays')}</b>
       </p>

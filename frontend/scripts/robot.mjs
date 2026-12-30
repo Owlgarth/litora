@@ -1,5 +1,6 @@
 // A player that sees only the screen. It finds controls by their data attributes, never by their text:
 //   data-action="<command>"   a control that sends this command, or starts it
+//   data-now="<command>"      the same, in the bar at the bottom. Only what is possible now has it
 //   data-target="<place>"     a place on the map that can be tapped now
 //   data-decision="<kind>"    a sheet that asks for cards
 //   data-pick, data-choose    something to choose in a sheet
@@ -177,6 +178,11 @@ export class Robot {
 
   /** Start one command. Returns false if the screen does not offer it now. */
   async start(command) {
+    // The same can be started with a picture at the bottom. Both ways have to work.
+    if (this.random() < 0.5 && (await this.tapOne(`[data-now="${command}"]:enabled`))) {
+      if (command.startsWith('card:')) await this.#wizard()
+      return true
+    }
     if (command.startsWith('card:')) {
       await this.openTab('cards')
       if (
@@ -185,8 +191,7 @@ export class Robot {
         ))
       )
         return false
-      await this.tapOne('.wizard [data-die]')
-      await this.tapOne('.wizard [data-action="choice"]')
+      await this.#wizard()
       return true
     }
     if (command === 'bank_trade' || command === 'propose_trade') return this.trade(command)
@@ -203,8 +208,17 @@ export class Robot {
     return this.tapOne(`[data-action="${command}"]:not([aria-disabled="true"]):enabled`)
   }
 
+  /** Some cards ask for something before they are played. */
+  async #wizard() {
+    await this.tapOne('.wizard [data-die]')
+    await this.tapOne('.wizard [data-action="choice"]')
+  }
+
   async openTab(tab) {
-    if (!(await this.any(`[data-drawer="${tab}"]`))) await this.tapOne(`[data-tab="${tab}"]`)
+    if (await this.any(`[data-drawer="${tab}"]`)) return
+    if (!(await this.any(`[data-tab="${tab}"]`))) await this.tapOne('[data-everything]')
+    // A window can open at the same moment and lock the buttons behind it. Then the game asks something else first.
+    await this.tapOne(`[data-tab="${tab}"]:enabled`)
   }
 
   async trade(command) {

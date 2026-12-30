@@ -1,6 +1,8 @@
 // All shapes are made in code, so the 3D board loads no files. Each one is made once and kept for the whole visit.
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { GLYPHS, SIDE } from '../../art/glyphs'
+import { CARD_COLOR, type Card } from '../../art/icons'
 import { ART, picture, type Ground, type Style } from '../../art/pictures'
 import { blockParts } from './blocks'
 
@@ -24,19 +26,19 @@ export const TILE_TOP = 0.23
 export const SAND_TOP = 0.2
 const RIM_TOP = 0.16
 /** The sea, from open water to the beach. The flat board has the same colours. */
-export const SEA = { deep: '#2a6673', shallow: '#3f8c94', shore: '#84bfb4' }
+export const SEA = { deep: '#1d4a5a', shallow: '#2b6473', shore: '#4a8a92' }
 /** Signs stand a little upright, so that they can be read from the camera. */
 export const SIGN_TILT = -1.05
 
 const GROUND_COLOR: Record<Ground, string> = {
-  hills: '#cc5630',
-  forest: '#2f5f3a',
-  pasture: '#a9d468',
-  fields: '#f2b21f',
-  mountains: '#959097',
-  desert: '#f3e4c1',
-  gold: '#8a5418',
-  uncharted: '#5f505b',
+  hills: '#96492f',
+  forest: '#3d5b37',
+  pasture: '#8a9c55',
+  fields: '#bf9138',
+  mountains: '#7b7f87',
+  desert: '#c9b27f',
+  gold: '#634a18',
+  uncharted: '#39444e',
 }
 
 type V3 = [number, number, number]
@@ -94,13 +96,13 @@ function slab(radius: number, height: number, bevel: number) {
   return new THREE.ExtrudeGeometry(shape, { depth: height - bevel, ...edge }).rotateX(-Math.PI / 2)
 }
 
-export const rimGeometry = once<'rim', THREE.BufferGeometry>(() => part(slab(1.1, RIM_TOP, 0.03), '#dfc48c'))
+export const rimGeometry = once<'rim', THREE.BufferGeometry>(() => part(slab(1.1, RIM_TOP, 0.03), '#b7a275'))
 
 export const tileGeometry = once((key: `${Style}:${Ground}`) => {
   const [style, ground] = key.split(':') as [Style, Ground]
   const parts = [
-    part(slab(0.988, SAND_TOP, 0.012), '#f3dfb3'), // sand
-    part(slab(ART + 0.024, TILE_TOP - 0.012, 0.005), '#3f2817'), // a thin dark border
+    part(slab(0.988, SAND_TOP, 0.012), '#d6c397'), // sand
+    part(slab(ART + 0.024, TILE_TOP - 0.012, 0.005), '#241b12'), // a thin dark border
     part(slab(ART, TILE_TOP, 0.02), GROUND_COLOR[ground]),
   ]
   if (style === 'Blocks') {
@@ -110,7 +112,7 @@ export const tileGeometry = once((key: `${Style}:${Ground}`) => {
   return merge(parts)
 })
 
-/** The painted top of a Tile in the Drawn style. */
+/** The painted top of a Tile. Only the Blocks style has none. */
 export const pictureGeometry = once<'top', THREE.BufferGeometry>(() => {
   const geometry = new THREE.CircleGeometry(ART - 0.012, 6, Math.PI / 6)
   const uv = geometry.getAttribute('uv')
@@ -119,10 +121,10 @@ export const pictureGeometry = once<'top', THREE.BufferGeometry>(() => {
 })
 /** A Tile under the Bandit is dark. */
 const DARK = '#6d6672'
-export const pictureMaterial = once((key: Ground | `${Ground}|dark`) => {
-  const [ground, dark] = key.split('|') as [Ground, string?]
-  const map = texture(picture('Drawn', ground), 8)
-  return new THREE.MeshStandardMaterial({ map, roughness: 0.95, color: dark ? DARK : '#ffffff' })
+export const pictureMaterial = once((key: `${Style}:${Ground}:${'light' | 'dark'}`) => {
+  const [style, ground, light] = key.split(':') as [Style, Ground, string]
+  const map = texture(picture(style, ground), 8)
+  return new THREE.MeshStandardMaterial({ map, roughness: 0.95, color: light === 'dark' ? DARK : '#ffffff' })
 })
 
 /** Two lines of posts from the beach to the sign of a harbor. */
@@ -160,10 +162,10 @@ export const circle = (c: CanvasRenderingContext2D, x: number, y: number, radius
 const disc = (paint: Paint) =>
   sign((c) => {
     circle(c, 128, 128, 122)
-    c.fillStyle = '#fffaf0'
+    c.fillStyle = '#f6edd8'
     c.fill()
-    c.lineWidth = 10
-    c.strokeStyle = '#5d4a3c'
+    c.lineWidth = 8
+    c.strokeStyle = '#3a2d1e'
     c.stroke()
     paint(c)
   })
@@ -194,45 +196,28 @@ export const unknownMaterial = once<'?', THREE.Material>(() =>
     }),
   ),
 )
-/** The same small drawings as on the flat board: a path, its fill, its border and how wide that is. */
-type Stroke = [path: string, fill: string, border: string, width: number]
-const CARD_SIGN: Record<string, Stroke[]> = {
-  brick: [['M-.22.01h.2v.12h-.2ZM.02.01h.2v.12h-.2ZM-.1-.14h.2v.12h-.2Z', '#ffc79a', '#6e2410', 0.03]],
-  lumber: [
-    ['M-.03.14h.06v.12h-.06Z', '#4a2f1e', '', 0],
-    ['M0-.34.17-.04.09-.05.22.17H-.22L-.09-.05-.17-.04Z', '#79b35c', '#16381f', 0.03],
-  ],
-  wool: [
-    ['M-.08.07v.1M.07.07v.1', '', '#3a2c22', 0.04],
-    ['M-.17 0a.17.115 0 1 0 .34 0a.17.115 0 1 0-.34 0', '#fffaf0', '#3a2c22', 0.026],
-    ['M.108-.04a.062.062 0 1 0 .124 0a.062.062 0 1 0-.124 0', '#3a2c22', '', 0],
-  ],
-  grain: [['M0 .22V-.2M0-.12l.1-.1M0-.12l-.1-.1M0 0l.1-.1M0 0l-.1-.1M0 .12l.1-.1M0 .12l-.1-.1', '', '#8a4f08', 0.06]],
-  ore: [
-    ['M-.32.2 0-.34.32.2Z', '#4a4650', '', 0],
-    ['M-.12-.14 0-.34.12-.14.04-.08-.04-.14Z', '#fff', '', 0],
-  ],
-}
-/** What a harbor takes: 3:1 for every card, or 2:1 for the card that is drawn on it. */
+/** What a harbor takes: 3:1 for every card, or 2:1 for the card whose symbol stands on it. */
 export const harborMaterial = once((type: string) =>
   signMaterial(
-    disc((c) => {
-      const drawing = CARD_SIGN[type]
-      c.fillStyle = '#5a3310'
-      c.font = '800 96px system-ui, sans-serif'
-      if (!drawing) return c.fillText('3:1', 128, 160)
-      c.fillText('2:1', 128, 118)
-      c.translate(128, 174)
-      c.scale(190, 190)
-      c.lineCap = 'round'
-      for (const [path, fill, border, width] of drawing) {
-        const shape = new Path2D(path)
-        c.fillStyle = fill
-        c.strokeStyle = border
-        c.lineWidth = width
-        if (fill) c.fill(shape)
-        if (border) c.stroke(shape)
-      }
+    sign((c) => {
+      const color = CARD_COLOR[type as Card] // undefined: a harbor for all cards
+      circle(c, 128, 128, 120)
+      c.fillStyle = '#14222a'
+      c.fill()
+      c.lineWidth = 11
+      c.strokeStyle = '#d9b264'
+      c.stroke()
+      c.fillStyle = '#f3e6c8'
+      c.font = '800 92px system-ui, sans-serif'
+      if (!color) return c.fillText('3:1', 128, 160)
+      c.fillText('2:1', 128, 116)
+      circle(c, 128, 174, 50)
+      c.fillStyle = color
+      c.fill()
+      c.translate(94, 140)
+      c.scale(68 / SIDE, 68 / SIDE)
+      c.fillStyle = '#fff'
+      c.fill(new Path2D(GLYPHS[type as Card]))
     }),
   ),
 )

@@ -3,7 +3,7 @@
 import { useLayoutEffect, useMemo, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
-import { ART } from '../art/pictures'
+import { ART, type Style } from '../art/pictures'
 import { placeOf, type BoardMap, type Point } from './geometry'
 import { pose, type Piece, type PieceKind } from './pieces'
 
@@ -19,7 +19,7 @@ export type BoardProps = {
   map: BoardMap
   hexes: Hex[]
   harbors: { edge: string; type: string | null }[]
-  style: 'Drawn' | 'Blocks'
+  style: Style
   pieces?: Piece[]
   robber?: string | null
   pirate?: string | null

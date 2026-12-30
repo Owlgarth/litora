@@ -1,18 +1,36 @@
 @import 'tailwindcss';
+@import '@fontsource/alegreya-sans/500.css';
+@import '@fontsource/alegreya-sans/700.css';
+@import '@fontsource/alegreya-sans/800.css';
+@import '@fontsource/alegreya-sc/700.css';
 
 @theme {
-  --color-ink: #2b2520;
-  --color-muted: #6a5c4e;
-  --color-paper: #fffaf0;
-  --color-sand: #efe4d0;
-  --color-sand-deep: #e4d5ba;
-  --color-line: #dccbaa;
-  --color-sea: #2a6673;
-  --color-main: #0b7a6e;
-  --color-main-deep: #096358;
-  --color-good: #0b6b3a;
-  --color-bad: #b3261e;
-  --font-sans: system-ui, sans-serif;
+  --color-ink: #ece6d8;
+  --color-muted: #a9b2b5;
+  --color-gold: #e9cf95;
+  --color-paper: #18252c;
+  --color-sand: #26383f;
+  --color-sand-deep: #314850;
+  --color-line: #a98a5580;
+  --color-sea: #17394a;
+  --color-main: #d3a94f;
+  --color-main-deep: #e4bd68;
+  --color-good: #8fd08a;
+  --color-bad: #ff9d7a;
+  --color-alarm: #a5313c;
+  --font-sans: 'Alegreya Sans', system-ui, sans-serif;
+  --font-title: 'Alegreya SC', Georgia, serif;
+}
+
+/* One unit of the screen. Everything in the game is measured in it, so a large screen shows the same picture in large and
+   a small one in small. It is 1 pixel on a screen of 1920 x 1080. */
+:root {
+  --u: min(max(0.86px, min(100vw / 1920, 100dvh / 1080)), 100vw / 1440, 100dvh / 800, 2px);
+}
+@media (max-aspect-ratio: 1/1) {
+  :root {
+    --u: min(100vw / 940, 100dvh / 1100, 1.6px);
+  }
 }
 
 /* The 16 colours that players choose from. The mark is the colour of a sign on top of it. */
@@ -42,17 +60,23 @@
     height: 100%;
     overscroll-behavior: none;
   }
+  html {
+    font-size: max(16px, 17 * var(--u));
+  }
   body {
-    background: var(--color-sea);
+    background: radial-gradient(circle at 50% 30%, #245a6b, #12303d 75%) fixed;
     color: var(--color-ink);
-    font: 500 15px/1.3 var(--font-sans);
+    font: 500 1rem/1.3 var(--font-sans);
+    font-variant-numeric: lining-nums;
   }
   button {
     min-width: 44px;
     min-height: 44px;
-    padding: 0 12px;
-    border-radius: 8px;
+    padding: 0 0.8em;
+    border-radius: 6px;
     background: var(--color-sand);
+    box-shadow: inset 0 0 0 1px #ffffff1f;
+    font-weight: 700;
     cursor: pointer;
     touch-action: manipulation;
   }
@@ -64,20 +88,25 @@
     cursor: default;
   }
   :focus-visible {
-    outline: 3px solid var(--color-main);
+    outline: 3px solid var(--color-gold);
     outline-offset: 2px;
   }
-  button.main,
+  /* Gold is only for what matters most. */
+  button.main {
+    background: linear-gradient(#f3d48c, #c4933a);
+    box-shadow:
+      inset 0 1px #fff9,
+      inset 0 0 0 1px #7a571a;
+    color: #2a1c05;
+  }
+  button.main:hover:not(:disabled) {
+    background: linear-gradient(#f9dfa0, #d3a24a);
+  }
   button[aria-pressed='true'],
   button[aria-selected='true'] {
-    background: var(--color-main);
+    background: #3f5f69;
+    box-shadow: inset 0 0 0 2px var(--color-gold);
     color: #fff;
-  }
-  button.main:hover {
-    background: var(--color-main-deep);
-  }
-  button[aria-pressed='true'] small {
-    color: inherit;
   }
   input,
   select,
@@ -85,8 +114,9 @@
     min-height: 44px;
     padding: 0 12px;
     border: 1px solid var(--color-line);
-    border-radius: 8px;
-    background: #fffdf8;
+    border-radius: 6px;
+    background: #0f1a20;
+    color: var(--color-ink);
     user-select: text;
   }
   input:disabled,
@@ -101,6 +131,13 @@
   }
   small {
     color: var(--color-muted);
-    font-size: 12.5px;
+    font-size: 0.86em;
+  }
+  .panel {
+    border: 1px solid var(--color-line);
+    background: linear-gradient(#1a2830f5, #111b21f5);
+    box-shadow:
+      0 6px 22px #0007,
+      inset 0 1px #ffffff1a;
   }
 }

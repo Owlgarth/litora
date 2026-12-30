@@ -1,0 +1,334 @@
+/* The marks on the map, and all animations. */
+.game {
+  [data-motion='off'] & * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* The margins keep the whole map free of the panels. The sea goes on under them. */
+  .flat {
+    width: 100%;
+    height: 100%;
+    display: block;
+    box-sizing: border-box;
+    overflow: visible;
+    font-family: system-ui, sans-serif;
+    text-anchor: middle;
+  }
+  /* The 3D board fills everything. Its padding only tells the camera which part is free. */
+  .solid {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    touch-action: none;
+  }
+  .solid canvas {
+    display: block;
+  }
+  .solid > div:first-child {
+    position: absolute !important;
+    inset: 0;
+  }
+  /* What can be tapped lies over the canvas. Only the marks themselves take a pointer. */
+  .marks {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .marks [role='button'] {
+    pointer-events: auto;
+  }
+  .free {
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .flat-piece.dim {
+    opacity: 0.22;
+  }
+  .flat-piece.glide,
+  .flat-figure {
+    transition: transform 0.55s ease-in-out;
+  }
+  .flat-path {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 0.1;
+    stroke-dasharray: 0.001 0.2;
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+  .flat-path.under {
+    stroke: #1d2b36;
+    stroke-width: 0.16;
+  }
+  .flat-chosen {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 0.06;
+    pointer-events: none;
+  }
+  .flat-figure {
+    pointer-events: none;
+  }
+  .flat-target {
+    cursor: pointer;
+    outline: none;
+    fill: #fff;
+    stroke: #1d2b36;
+    stroke-width: 0.05;
+  }
+  .flat-target .hit {
+    fill: transparent;
+    stroke: none;
+  }
+  .flat-target.push .ring {
+    fill: transparent;
+    stroke: #ff6a3a;
+    stroke-width: 0.08;
+  }
+  .flat-target.hex path {
+    fill: #fff;
+    fill-opacity: 0.08;
+    stroke: #fff;
+    stroke-width: 0.045;
+    stroke-dasharray: 0.14 0.09;
+  }
+  .flat-target.faint path {
+    stroke-opacity: 0.35;
+    fill-opacity: 0.03;
+  }
+  .flat-target .seat {
+    stroke: #fff;
+    stroke-width: 0.035;
+  }
+  .flat-target:hover,
+  .flat-target:focus-visible {
+    fill: #ff9d2e;
+  }
+  .flat-target.push:hover .ring,
+  .flat-target.push:focus-visible .ring {
+    fill: #ff9d2e66;
+  }
+  .flat-target.hex:hover path,
+  .flat-target.hex:focus-visible path {
+    fill: #ff9d2e;
+    fill-opacity: 0.45;
+  }
+  .flat-target:focus-visible .hit {
+    stroke: #fff;
+    stroke-width: 0.05;
+  }
+  /* Places that can be tapped without a question. */
+  .flat-spot {
+    cursor: pointer;
+    outline: none;
+    fill: #fff;
+    stroke: #1d2b36;
+    stroke-width: 0.05;
+  }
+  .flat-spot .hit {
+    fill: transparent;
+    stroke: none;
+  }
+  .flat-spot .hint {
+    opacity: 0;
+  }
+  .flat-spot .around {
+    r: 0.36px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 0.06;
+  }
+  .flat-spot:hover .hint {
+    opacity: 0.75;
+  }
+
+  .flat-glow {
+    fill: #fff3b0;
+    pointer-events: none;
+    opacity: 0.5;
+    animation: glow 1.3s both;
+  }
+  .flat-fresh {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 0.09;
+    pointer-events: none;
+    animation: ring 0.8s ease-out infinite;
+  }
+}
+
+@keyframes beat {
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 6px #f0523c30;
+  }
+}
+@keyframes shake {
+  25% {
+    transform: rotate(-14deg) translateY(-3px);
+  }
+  75% {
+    transform: rotate(14deg) translateY(2px);
+  }
+}
+@keyframes show {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  10%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+}
+@keyframes from-right {
+  from {
+    transform: translateX(170px);
+  }
+}
+@keyframes from-left {
+  from {
+    transform: translateX(-170px);
+  }
+}
+@keyframes sail {
+  from {
+    transform: translateX(-280px);
+  }
+}
+@keyframes fill {
+  from {
+    width: 0;
+  }
+}
+@keyframes drop {
+  0% {
+    transform: translate3d(var(--from), calc(-330 * var(--u)), calc(160 * var(--u)));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  42% {
+    transform: translate3d(calc(var(--from) * 0.35), 0, 0);
+    animation-timing-function: cubic-bezier(0.1, 0.6, 0.5, 1);
+  }
+  58% {
+    transform: translate3d(calc(var(--from) * 0.2), calc(-62 * var(--u)), calc(30 * var(--u)));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  73% {
+    transform: translate3d(calc(var(--from) * 0.08), 0, 0);
+    animation-timing-function: cubic-bezier(0.1, 0.6, 0.5, 1);
+  }
+  82% {
+    transform: translate3d(calc(var(--from) * 0.03), calc(-16 * var(--u)), calc(8 * var(--u)));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  91%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes spin {
+  from {
+    transform: rotateX(calc(var(--x) - 900deg)) rotateY(calc(var(--y) + 720deg));
+  }
+  to {
+    transform: rotateX(var(--x)) rotateY(var(--y));
+  }
+}
+@keyframes look {
+  0%,
+  55% {
+    transform: rotateX(-30deg) rotateY(22deg) rotateZ(0deg) scale(1);
+  }
+}
+@keyframes shade {
+  0% {
+    opacity: 0;
+    transform: translateX(var(--from)) scale(0.4);
+  }
+  42% {
+    opacity: 1;
+    transform: translateX(calc(var(--from) * 0.35));
+  }
+  58% {
+    opacity: 0.5;
+    transform: translateX(calc(var(--from) * 0.2)) scale(0.75);
+  }
+  73%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(60px);
+    opacity: 0;
+  }
+}
+@keyframes deal {
+  from {
+    transform: translateY(70px) rotate(-7deg);
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+  }
+  55% {
+    transform: scale(1.35);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes glow {
+  0%,
+  50%,
+  100% {
+    opacity: 0;
+  }
+  25%,
+  75% {
+    opacity: 0.72;
+  }
+}
+@keyframes ring {
+  from {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+@keyframes call {
+  50% {
+    box-shadow: 0 0 0 7px #e9cf9555;
+  }
+}
+@keyframes think {
+  0%,
+  60%,
+  100% {
+    transform: none;
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}

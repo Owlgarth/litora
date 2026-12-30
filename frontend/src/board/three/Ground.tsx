@@ -25,9 +25,9 @@ import { useMovement } from './movement'
 
 const lineMaterial = keep(
   new THREE.MeshBasicMaterial({
-    color: '#f3e6c8',
+    color: '#a9d0d6',
     transparent: true,
-    opacity: 0.45,
+    opacity: 0.2,
     side: THREE.DoubleSide,
     depthWrite: false,
   }),
@@ -77,10 +77,10 @@ const Tile = memo(function Tile({ hex: now, x, y, style, blocked }: TileProps) {
           castShadow
           receiveShadow
         />
-        {style === 'Drawn' && (
+        {style !== 'Blocks' && (
           <mesh
             geometry={pictureGeometry('top')}
-            material={pictureMaterial(blocked ? `${ground}|dark` : ground)}
+            material={pictureMaterial(`${style}:${ground}:${blocked ? 'dark' : 'light'}`)}
             position-y={TILE_TOP + 0.004}
             receiveShadow
           />

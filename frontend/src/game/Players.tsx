@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import type { PlayerPublic, View } from '../api/types'
-import { EventIcon, Hands, Route, Scroll, Shield } from '../art/icons'
+import { Glyph } from '../art/icons'
 import { useGame } from '../store/game'
 import { Clock } from './Clock'
-import { nameOf, PieceIcon, seatColor, TRACKS } from './parts'
+import { nameOf, seatColor, TRACKS } from './parts'
 
-const FEW = 2 // so many pieces left are worth a warning
 type Props = { view: View; focus: number | null; onFocus: (seat: number | null) => void }
 
 export function Players({ view, focus, onFocus }: Props) {
@@ -29,60 +28,39 @@ export function Players({ view, focus, onFocus }: Props) {
             <button
               aria-pressed={focus === seat}
               data-active={view.meta.active === seat}
-              style={{ borderColor: seatColor(seat) }}
+              style={{ '--seat': seatColor(seat), '--mark': `var(--mark-${seat})` } as React.CSSProperties}
               onClick={() => onFocus(focus === seat ? null : seat)}
             >
+              <strong key={vp} data-vp={vp} title={t('game.points', { count: vp })}>
+                {vp}
+              </strong>
               <span className="who">
-                <b className="min-w-0 truncate">{nameOf(players, seat)}</b>
+                <b>{nameOf(players, seat)}</b>
                 <small>{state}</small>
-                <strong key={vp} data-vp={vp}>{`${vp} ${t('game.vp')}`}</strong>
               </span>
-              <span className="counts">
-                <i className="not-italic" title={t('player.hand')}>
-                  <Hands />
-                  {player.hand_count}
-                </i>
-                <i className="not-italic" title={t('player.progress')}>
-                  <Scroll />
-                  {player.progress_count}
-                </i>
-                <i className="not-italic" title={t('player.wardens')}>
-                  <Shield />
-                  {player.knights_active}
-                </i>
-              </span>
-              <span className="levels">
-                {TRACKS.map((track) => (
-                  <i key={track} className="not-italic" title={t(`names:track.${track}`)}>
-                    <EventIcon event={track} size={18} />
-                    {player.levels[track] ?? 0}
-                  </i>
-                ))}
-              </span>
-              <span className="left">
-                {(['road', 'ship'] as const).map((piece) => {
-                  const left = player.supply[piece] ?? 0
-                  return (
-                    <i
-                      key={piece}
-                      className={left > FEW ? 'not-italic' : 'bad not-italic'}
-                      title={t(`player.${piece}s_left`)}
-                      data-left={piece}
-                    >
-                      <PieceIcon piece={piece} seat={seat} />
-                      {left}
-                    </i>
-                  )
-                })}
-                <i
-                  className={`route not-italic${holder === seat ? ' great' : ''}`}
-                  title={t(holder === seat ? 'player.great_road' : 'player.route', { count: player.route_length })}
-                  data-route={player.route_length}
-                >
-                  <Route />
-                  {player.route_length}
-                </i>
-              </span>
+              <i
+                className={`not-italic${player.hand_count > player.hand_limit ? ' over' : ''}`}
+                title={t('player.hand_safe', { limit: player.hand_limit })}
+              >
+                <Glyph name="hand" size={18} />
+                {player.hand_count}
+              </i>
+              <i className="not-italic" title={t('player.progress')}>
+                <Glyph name="progress" size={18} />
+                {player.progress_count}
+              </i>
+              <i className="not-italic" title={t('player.wardens')}>
+                <Glyph name="shield" size={18} />
+                {player.knights_active}
+              </i>
+              <i
+                className={`route not-italic${holder === seat ? ' great' : ''}`}
+                title={t(holder === seat ? 'player.great_road' : 'player.route', { count: player.route_length })}
+                data-route={player.route_length}
+              >
+                <Glyph name="route" size={18} />
+                {player.route_length}
+              </i>
               <Clock seat={seat} view={view} />
             </button>
             {focus === seat && <Detail player={player} />}
@@ -112,6 +90,8 @@ function Detail({ player }: { player: PlayerPublic }) {
           {`${t('player.hand')}: ${t('player.of_limit', { count: player.hand_count, limit: player.hand_limit })}`}
         </dt>
       </div>
+      {line(t('player.progress'), player.progress_count)}
+      {TRACKS.map((track) => line(t(`names:track.${track}`), player.levels[track] ?? 0))}
       <div className="contents">
         <dt className="col-span-2 text-muted">{t('player.pieces_left')}</dt>
       </div>

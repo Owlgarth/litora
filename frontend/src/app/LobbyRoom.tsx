@@ -37,7 +37,10 @@ export function LobbyRoom({ game }: { game: Game }) {
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-5">
           <Panel title={t('lobby.invite')}>
-            <output data-invite={game.invite_code} className="text-4xl font-bold tracking-[0.2em] select-text">
+            <output
+              data-invite={game.invite_code}
+              className="text-4xl font-bold tracking-[0.2em] text-gold select-text"
+            >
               {game.invite_code}
             </output>
             <p className="wrap-anywhere text-muted">
@@ -46,7 +49,7 @@ export function LobbyRoom({ game }: { game: Game }) {
           </Panel>
           <Players game={game} work={work} />
           <BotSettings game={game} disabled={busy} />
-          <div className="flex flex-col gap-3 rounded-2xl bg-paper p-5 shadow-lg">
+          <div className="flex flex-col gap-3 panel rounded-lg p-5">
             <p className="font-semibold">{t(game.can_start ? `lobby.${wait}` : 'lobby.fill_seats')}</p>
             <div className="flex gap-3">
               {game.you_are_host && (
@@ -97,7 +100,7 @@ function Players({ game, work }: { game: Game; work: Work }) {
             data-color={color}
             disabled={work.busy || taken.includes(color)}
             style={colorOf(color)}
-            className="border-4 border-paper aria-pressed:border-ink disabled:opacity-25"
+            className="border-4 border-transparent aria-pressed:border-gold disabled:opacity-25"
             onClick={() => work.run(() => api.changeMine(game.id, { color_key: color }))}
           />
         ))}

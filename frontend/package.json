@@ -12,6 +12,8 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@fontsource/alegreya-sans": "^6.0.1",
+    "@fontsource/alegreya-sc": "^6.0.1",
     "@react-three/fiber": "^9.8.2",
     "@tanstack/react-query": "^5.109.0",
     "i18next": "^27.2.17",

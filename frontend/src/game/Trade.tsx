@@ -190,7 +190,7 @@ function Exchange({ view, targets }: { view: View; targets: number[] }) {
   const resource = wanted && hand[wanted] ? wanted : mine[0]
   if (!resource) return null
   return (
-    <article className="offer" data-exchange style={{ borderColor: seatColor(seat) }}>
+    <article className="offer panel" data-exchange style={{ borderColor: seatColor(seat) }}>
       <h3>{t('names:card.commodity_exchange')}</h3>
       <div className="row" role="group" aria-label={t('trade.give')}>
         {mine.map((card) => (
@@ -237,7 +237,7 @@ function OfferCard({ offer, view }: { offer: Offer; view: View }) {
   else if (offer.replies_to) title = t('trade.wants_change', { name })
   return (
     <article
-      className={`offer${mine ? '' : ' incoming'}`}
+      className={`offer panel${mine ? '' : ' incoming'}`}
       data-offer={offer.id}
       style={{ borderColor: seatColor(offer.seat) }}
     >

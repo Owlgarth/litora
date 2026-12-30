@@ -1,90 +1,118 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
-import { Bars, Die, EventIcon } from '../art/icons'
-import { useGame } from '../store/game'
+import type { GlyphName } from '../art/glyphs'
+import { Die, EventIcon, Glyph } from '../art/icons'
+import { openDrawer, useGame } from '../store/game'
 import { Clock, watchedSeat } from './Clock'
-import { nameOf } from './parts'
+import { nameOf, total } from './parts'
 
 const LONG = 5 // seconds, then the time is shown too
 const NEAR = 1 // step before the coast
+const LONG_TEXT = 18 // letters; more need smaller ones
 
-type Props = {
-  view: View
-  onMenu: () => void
-  /** What is open at the right side of the map. */
-  side: Side | null
-  /** How many lines are new since the log was closed. */
-  news: number
-  onSide: (side: Side) => void
-}
-export type Side = 'log' | 'dice'
-
-export function TopBar({ view, onMenu, side, news, onSide }: Props) {
+/** What concerns everybody: whose turn it is, how much time is left, the last roll, and the Raiders. */
+export function Top({ view }: { view: View }) {
   const { t } = useTranslation()
   const { online, problem, game } = useGame()
-  const { meta, legal, barbarians } = view
+  const { meta, legal, me } = view
   const { text, busy } = useTask(view)
-  const { position, length, strength, defence } = barbarians
   const blocker = legal.end_turn_blockers[0]
   let why = ''
   if (!online) why = t('game.reconnecting')
   else if (problem) why = t(`errors:${problem.code}`)
   else if (blocker) why = t(`blocker.${blocker}`)
+  const mine = meta.active === me.seat && meta.phase !== 'GAME_OVER'
   return (
-    <header>
-      <button className="round" data-menu aria-label={t('menu.title')} title={t('menu.title')} onClick={onMenu}>
-        ☰
-      </button>
+    <header className={`panel${mine || legal.decisions.length ? ' mine' : ''}`}>
       <div className="task" role="status">
-        <b data-task>
+        <b data-task className={text.length > LONG_TEXT ? 'long' : ''}>
           {text}
           {busy && <Thinking key={meta.seq} />}
         </b>
         <small className={why && 'why'}>{why || t('game.turn', { turn: meta.turn })}</small>
       </div>
       <Clock seat={watchedSeat(view)} view={view} large />
-      {game?.is_test && <b className="test-mark">{t('test.mark')}</b>}
       {meta.dice && (
         <div className="dice">
-          <Die n={meta.dice.marked} omen />
-          <Die n={meta.dice.plain} />
+          <Die n={meta.dice.marked} omen size={36} />
+          <Die n={meta.dice.plain} size={36} />
+          <b title={t('stats.last')}>{total({ ...meta.dice, event: 0 })}</b>
           <i title={meta.dice.event ? t(`names:dice.${meta.dice.event}`) : ''}>
-            {meta.dice.event && <EventIcon event={meta.dice.event} />}
+            {meta.dice.event && <EventIcon event={meta.dice.event} size={34} />}
           </i>
         </div>
       )}
-      <div
-        className={`raiders${length - position <= NEAR ? ' near' : ''}`}
-        role="img"
-        aria-label={t('raiders.position', { position, length })}
-        title={t('raiders.explain')}
-      >
-        <span>
-          {Array.from({ length }, (_, i) => (
-            <i key={i} className={i < position ? 'on' : ''} />
-          ))}
-        </span>
-        <small>
-          {t('raiders.strength')} <b>{strength}</b> {t('raiders.defence')}{' '}
-          <b className={defence >= strength ? 'good' : 'bad'}>{defence}</b>
-        </small>
-      </div>
-      <button
-        className="round"
-        data-stats
-        aria-pressed={side === 'dice'}
-        aria-label={t('stats.open')}
-        title={t('stats.open')}
-        onClick={() => onSide('dice')}
-      >
-        <Bars />
-      </button>
-      <button data-log aria-pressed={side === 'log'} onClick={() => onSide('log')}>
-        {t('log.title')}
-        {news > 0 && <sup>{news}</sup>}
-      </button>
+      <Raiders view={view} />
+      {game?.is_test && <b className="test-mark">{t('test.mark')}</b>}
     </header>
+  )
+}
+
+/** The fleet of the Raiders on its way to the island. */
+function Raiders({ view }: { view: View }) {
+  const { t } = useTranslation()
+  const { position, length, strength, defence } = view.barbarians
+  const steps = length - position
+  const safe = defence >= strength
+  return (
+    <section
+      className={`raiders${steps <= NEAR ? ' near' : ''}`}
+      title={t('raiders.explain')}
+      aria-label={t('raiders.position', { position, length })}
+    >
+      <div className="way" aria-hidden>
+        {Array.from({ length: length + 1 }, (_, i) => (
+          <i key={i} className={i < position ? 'done' : ''} style={{ left: `${(100 * i) / length}%` }} />
+        ))}
+        <span style={{ left: `${(100 * position) / length}%` }}>
+          <Glyph name="raiders" size={36} />
+        </span>
+        <Glyph name="island" size={28} />
+      </div>
+      <small>
+        {t('raiders.steps', { count: steps })} · {t('raiders.they')} <b>{strength}</b> {t('raiders.we')}{' '}
+        <b className={safe ? 'good' : 'bad'}>{defence}</b>
+      </small>
+    </section>
+  )
+}
+
+type ToolsProps = {
+  /** What is open at the right side of the map. */
+  side: Side | null
+  /** How many lines are new since the log was closed. */
+  news: number
+  onMenu: () => void
+  onSide: (side: Side) => void
+  onWhole: () => void
+  children: ReactNode
+}
+export type Side = 'log' | 'dice'
+
+/** Small buttons for what is needed rarely. */
+export function Tools({ side, news, onMenu, onSide, onWhole, children }: ToolsProps) {
+  const { t } = useTranslation()
+  const drawer = useGame((state) => state.drawer)
+  const overview = drawer !== null && drawer.tab !== 'trade' && drawer.tab !== 'cards'
+  const tool = (symbol: GlyphName, label: string, onClick: () => void, more: object) => (
+    <button aria-label={label} title={label} onClick={onClick} {...more}>
+      <Glyph name={symbol} size={28} />
+      {symbol === 'log' && news > 0 && <sup>{news}</sup>}
+    </button>
+  )
+  return (
+    <div className="tools panel">
+      {tool('overview', t('now.overview'), () => openDrawer(overview ? null : { tab: 'build' }), {
+        'data-everything': true,
+        'aria-pressed': overview,
+      })}
+      {tool('log', t('log.title'), () => onSide('log'), { 'data-log': true, 'aria-pressed': side === 'log' })}
+      {tool('dice', t('stats.open'), () => onSide('dice'), { 'data-stats': true, 'aria-pressed': side === 'dice' })}
+      {tool('whole', t('board.recenter'), onWhole, {})}
+      {children}
+      {tool('menu', t('menu.title'), onMenu, { 'data-menu': true })}
+    </div>
   )
 }
 

@@ -1,7 +1,17 @@
 // The shapes of all pieces. White parts take the colour of the player.
 import * as THREE from 'three'
 import type { Piece, PieceKind } from '../pieces'
-import { ball, box, circle, cone, cylinder, merge, once, part, sign } from './models'
+import { ball, box, cone, cylinder, merge, once, part, sign } from './models'
+
+/** A roof with two sides. Its gable looks to the front, so that both sides can be seen from the camera. */
+function roof(width: number, height: number, depth: number) {
+  const gable = new THREE.Shape([
+    new THREE.Vector2(-width / 2, 0),
+    new THREE.Vector2(width / 2, 0),
+    new THREE.Vector2(0, height),
+  ])
+  return new THREE.ExtrudeGeometry(gable, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2)
+}
 
 const PIECES: Record<PieceKind, () => THREE.BufferGeometry[]> = {
   road: () => [part(box(0.6, 0.1, 0.15), '#ffffff', [0, 0.05, 0])],
@@ -12,17 +22,24 @@ const PIECES: Record<PieceKind, () => THREE.BufferGeometry[]> = {
     part(box(0.27, 0.27, 0.035), '#ffffff', [0, 0.35, 0.02]),
   ],
   settlement: () => [
-    part(box(0.27, 0.18, 0.24), '#ffffff', [0, 0.09, 0]),
-    part(cone(0.24, 0.17, 4), '#dedede', [0, 0.26, 0], [0, Math.PI / 4, 0]),
-    part(box(0.07, 0.1, 0.02), '#444444', [0, 0.05, 0.125]),
+    part(box(0.29, 0.15, 0.23), '#ffffff', [0, 0.075, 0]),
+    part(roof(0.37, 0.2, 0.3), '#c4c4c4', [0, 0.14, 0]),
+    part(roof(0.27, 0.14, 0.02), '#ffffff', [0, 0.145, 0.147]),
+    part(box(0.07, 0.1, 0.02), '#3a3a3a', [0, 0.05, 0.118]),
   ],
   city: () => [
-    part(box(0.42, 0.2, 0.3), '#ffffff', [0, 0.1, 0]),
-    part(cylinder(0.1, 0.11, 0.46, 8), '#ffffff', [-0.13, 0.23, -0.03]),
-    part(cone(0.14, 0.18, 8), '#d4d4d4', [-0.13, 0.55, -0.03]),
-    part(box(0.18, 0.13, 0.2), '#ffffff', [0.12, 0.26, 0]),
-    part(cone(0.16, 0.12, 4), '#dedede', [0.12, 0.385, 0], [0, Math.PI / 4, 0]),
-    part(box(0.08, 0.11, 0.02), '#444444', [0.08, 0.06, 0.155]),
+    part(box(0.27, 0.2, 0.27), '#ffffff', [0.09, 0.1, 0.01]),
+    part(roof(0.33, 0.2, 0.34), '#c4c4c4', [0.1, 0.19, 0.01]),
+    part(roof(0.23, 0.14, 0.02), '#ffffff', [0.1, 0.195, 0.187]),
+    part(box(0.2, 0.42, 0.2), '#ffffff', [-0.14, 0.21, -0.02]),
+    part(box(0.25, 0.05, 0.25), '#d0d0d0', [-0.14, 0.43, -0.02]),
+    ...[-1, 0, 1].flatMap((x) =>
+      [-1, 0, 1]
+        .filter((z) => x || z)
+        .map((z) => part(box(0.055, 0.06, 0.055), '#e8e8e8', [-0.14 + x * 0.097, 0.48, -0.02 + z * 0.097])),
+    ),
+    part(box(0.13, 0.02, 0.13), '#5a5a5a', [-0.14, 0.456, -0.02]),
+    part(box(0.07, 0.11, 0.02), '#3a3a3a', [0.09, 0.055, 0.148]),
   ],
   knight: () => [
     part(cylinder(0.15, 0.17, 0.06, 14), '#cfcfcf', [0, 0.03, 0]),
@@ -46,9 +63,9 @@ export const wallGeometry = once<'wall', THREE.BufferGeometry>(() =>
 )
 
 const CROWN: Record<NonNullable<Piece['capital']>, string> = {
-  science: '#8fb7d8',
-  trade: '#ffd23f',
-  politics: '#e08a9a',
+  science: '#6fa3d6',
+  trade: '#e9c14c',
+  politics: '#d0647c',
 }
 /** The crown of a Capital in the colour of its track. Its dark inside makes it a ring when it is seen from above. */
 export const crownGeometry = once((track: NonNullable<Piece['capital']>) => {
@@ -77,8 +94,8 @@ export const dashGeometry = once<'dash', THREE.BufferGeometry>(() =>
 export const poleGeometry = once<'pole', THREE.BufferGeometry>(() =>
   merge([
     part(cylinder(0.13, 0.17, 0.07, 12), '#6b4a2f', [0, 0.035, 0]),
-    part(cylinder(0.026, 0.026, 0.86, 6), '#38271a', [0, 0.46, 0]),
-    part(ball(0.05), '#ffd23f', [0, 0.91, 0]),
+    part(cylinder(0.026, 0.026, 0.86, 6), '#3a2d1e', [0, 0.46, 0]),
+    part(ball(0.05), '#d9b264', [0, 0.91, 0]),
     part(box(0.44, 0.31, 0.02), '#17121b', [0.235, 0.7, 0], [-0.5, 0, 0]),
   ]),
 )
@@ -91,23 +108,25 @@ export const figureGeometry = once((kind: 'bandit' | 'corsair') =>
   merge(
     kind === 'bandit'
       ? [
-          part(cone(0.24, 0.52, 10), '#6a5f78', [0, 0.26, 0]),
-          part(ball(0.13, 2), '#6a5f78', [0, 0.52, 0]),
-          part(cone(0.1, 0.16, 8), '#6a5f78', [0, 0.67, -0.02]),
-          part(ball(0.085, 2), '#17121b', [0, 0.52, 0.065]),
-          part(ball(0.02), '#ffd23f', [-0.035, 0.535, 0.143]),
-          part(ball(0.02), '#ffd23f', [0.035, 0.535, 0.143]),
-          part(cylinder(0.13, 0.15, 0.08, 10), '#c8392b', [0, 0.4, 0]),
+          part(cylinder(0.25, 0.28, 0.07, 20), '#1d1a24', [0, 0.035, 0]),
+          part(cylinder(0.255, 0.255, 0.02, 20), '#d9b264', [0, 0.08, 0]),
+          part(cylinder(0.09, 0.22, 0.4, 12), '#2f2b3a', [0, 0.29, 0]),
+          part(cylinder(0.135, 0.105, 0.05, 12), '#3d384b', [0, 0.485, 0]),
+          part(ball(0.135, 2), '#2f2b3a', [0, 0.6, 0]),
+          part(cone(0.11, 0.17, 12), '#2f2b3a', [0, 0.73, -0.035], [-0.3, 0, 0]),
+          part(ball(0.095, 2), '#08070a', [0, 0.595, 0.06]),
         ]
       : [
-          part(box(0.72, 0.17, 0.27), '#5a3a26', [0, 0.1, 0]),
-          part(cone(0.15, 0.26, 4), '#5a3a26', [0.47, 0.1, 0], [0, 0, -Math.PI / 2]),
-          part(cylinder(0.018, 0.018, 0.85, 5), '#2b2430', [0, 0.55, 0]),
-          part(box(0.46, 0.44, 0.035), '#2b2430', [0, 0.55, 0.03]),
-          part(box(0.2, 0.05, 0.02), '#f3eadb', [0, 0.52, 0.055], [0, 0, 0.6]),
-          part(box(0.2, 0.05, 0.02), '#f3eadb', [0, 0.52, 0.055], [0, 0, -0.6]),
-          part(ball(0.06, 2), '#f3eadb', [0, 0.62, 0.05]),
-          part(box(0.2, 0.1, 0.02), '#c8392b', [-0.1, 0.95, 0]),
+          part(box(0.62, 0.15, 0.25), '#241f2b', [0, 0.1, 0]),
+          part(box(0.66, 0.025, 0.28), '#d9b264', [0, 0.18, 0]),
+          part(cone(0.14, 0.26, 4), '#241f2b', [0.42, 0.11, 0], [0, 0, -Math.PI / 2]),
+          part(box(0.16, 0.13, 0.25), '#241f2b', [-0.25, 0.25, 0]),
+          part(cylinder(0.016, 0.018, 0.85, 6), '#6a5a42', [0.02, 0.6, 0]),
+          part(cylinder(0.012, 0.014, 0.55, 6), '#6a5a42', [-0.22, 0.52, 0]),
+          part(box(0.42, 0.24, 0.03), '#36303f', [0.02, 0.46, 0.03]),
+          part(box(0.32, 0.18, 0.03), '#413a4c', [0.02, 0.74, 0.03]),
+          part(box(0.22, 0.2, 0.03), '#36303f', [-0.22, 0.62, 0.03]),
+          part(box(0.17, 0.08, 0.02), '#a5313c', [0.11, 0.98, 0]),
         ],
   ),
 )
@@ -118,23 +137,31 @@ export const shieldMaterial = once((key: string) => {
   const active = state === 'active'
   const map = sign((c) => {
     c.lineCap = c.lineJoin = 'round'
-    circle(c, 128, 128, 118)
+    const shield = (size: number) => {
+      const shape = new Path2D()
+      const [x, y] = [100 * size, 128 - 106 * size]
+      shape.moveTo(128 - x, y + 14 * size)
+      shape.quadraticCurveTo(128, y - 22 * size, 128 + x, y + 14 * size)
+      shape.lineTo(128 + x, y + 112 * size)
+      shape.quadraticCurveTo(128 + 92 * size, y + 180 * size, 128, y + 222 * size)
+      shape.quadraticCurveTo(128 - 92 * size, y + 180 * size, 128 - x, y + 112 * size)
+      shape.closePath()
+      return shape
+    }
     c.fillStyle = color
-    c.fill()
-    c.lineWidth = 12
-    c.strokeStyle = '#0008'
-    c.stroke()
+    c.fill(shield(1))
+    c.lineWidth = 11
+    c.strokeStyle = '#000a'
+    c.stroke(shield(1))
     if (!active) {
-      circle(c, 128, 128, 78)
-      c.fillStyle = '#f3dfb3'
-      c.fill()
-      c.stroke()
+      c.fillStyle = '#e9dcbc'
+      c.fill(shield(0.66))
     }
     c.strokeStyle = active ? mark : '#2b1f18'
     c.lineWidth = active ? 26 : 20
     const size = active ? 1 : 0.72
     for (let i = 0; i < Number(level); i++) {
-      const y = 128 + (i - (Number(level) - 1) / 2) * 50 * size
+      const y = 122 + (i - (Number(level) - 1) / 2) * 50 * size
       c.beginPath()
       c.moveTo(128 - 50 * size, y + 25 * size)
       c.lineTo(128, y - 25 * size)

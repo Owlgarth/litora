@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LivePlayer } from '../api/types'
 import { CardIcon, type Card } from '../art/icons'
-import { SHAPE } from '../board/pieces'
 
 export const RESOURCES: Card[] = ['brick', 'lumber', 'wool', 'grain', 'ore']
 export const COMMODITIES: Card[] = ['paper', 'cloth', 'coin']
@@ -23,9 +22,14 @@ export function useCardName() {
   return (card: Card) => t(`names:${COMMODITIES.includes(card) ? 'commodity' : 'resource'}.${card}`)
 }
 
-/** Some cards as numbers with icons, always in the same order. */
-export function CardList({ cards, size = 18 }: { cards: Pile; size?: number }) {
+/** Some cards as numbers with icons, always in the same order. `each`: one icon for each card, and no numbers. */
+export function CardList({ cards, size = 18, each }: { cards: Pile; size?: number; each?: boolean }) {
   const cardName = useCardName()
+  if (each) {
+    return CARDS.flatMap((card) =>
+      Array.from({ length: cards[card] ?? 0 }, (_, i) => <CardIcon key={`${card}${i}`} card={card} size={size} />),
+    )
+  }
   return CARDS.filter((card) => cards[card]).map((card) => (
     <b key={card} className="inline-flex items-center" title={cardName(card)}>
       {cards[card]}
@@ -47,7 +51,9 @@ export const PRICES = {
 } satisfies Record<string, Pile>
 export const TRACK_CARD = { science: 'paper', trade: 'cloth', politics: 'coin' } as const
 
-export function Price({ cost, hand }: { cost: Pile; hand: Pile }) {
+/** `have`: also say how many of them I have. */
+export function Price({ cost, hand, have }: { cost: Pile; hand: Pile; have?: boolean }) {
+  const { t } = useTranslation()
   const cardName = useCardName()
   return (
     <span className="price">
@@ -57,8 +63,9 @@ export function Price({ cost, hand }: { cost: Pile; hand: Pile }) {
           className={`not-italic${(hand[card] ?? 0) < (cost[card] ?? 0) ? ' short' : ''}`}
           title={cardName(card)}
         >
-          {cost[card]}
-          <CardIcon card={card} size={20} />
+          {!have && cost[card]}
+          <CardIcon card={card} size={have ? 26 : 22} />
+          {have && t('player.of', { count: Math.min(hand[card] ?? 0, cost[card] ?? 0), all: cost[card] })}
         </i>
       ))}
     </span>
@@ -126,12 +133,3 @@ export function CardPicker({ cards, value, limit = Infinity, onChange }: PickerP
     </div>
   )
 }
-
-/** A road or a ship as it looks on the flat map, in the colour of the player. */
-export const PieceIcon = ({ piece, seat }: { piece: 'road' | 'ship'; seat: number }) => (
-  <svg width="18" height="15" viewBox="-.4 -.4 .8 .66" aria-hidden fill={seatColor(seat)} stroke="#38271a">
-    <g strokeWidth=".04" strokeLinejoin="round" transform={piece === 'road' ? 'translate(0 -.07) rotate(-28)' : ''}>
-      {SHAPE[piece]}
-    </g>
-  </svg>
-)

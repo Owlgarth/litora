@@ -48,9 +48,9 @@ const FRAGMENT = `
     c = mix(c, deep, smoothstep(.35, .65, d + wob * .05));
     float ripple = sin(p.x * 5. + sin(p.y * 3. + time * .6) * 1.4 + time * .5)
       * sin(p.y * 7. + sin(p.x * 2.) * 1.2 - time * .4);
-    c += smoothstep(.8, 1., ripple) * .012;
+    c += smoothstep(.8, 1., ripple) * .006;
     float ring = sin((d + wob * .05) * 16. - time * 1.1);
-    c = mix(c, vec3(.97, .94, .84), smoothstep(.72, .95, ring) * smoothstep(.5, .1, d) * .35);
+    c = mix(c, vec3(.97, .94, .84), smoothstep(.72, .95, ring) * smoothstep(.5, .1, d) * .2);
     gl_FragColor = vec4(c, 1.);
     #include <colorspace_fragment>
   }`

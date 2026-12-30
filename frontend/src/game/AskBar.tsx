@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import type { Command, View } from '../api/types'
 import type { BoardMap } from '../board/geometry'
+import type { GlyphName } from '../art/glyphs'
+import { Seal } from '../art/icons'
 import { choose, run, send, setMode, useGame } from '../store/game'
 import { IDLE, type Mode } from './mode'
 import { Price, PRICES, type Pile } from './parts'
@@ -13,23 +15,31 @@ export function cancel(question: Question | null) {
   else if (!question?.forced && mode !== IDLE) setMode(IDLE)
 }
 
-/** The question over the map, with everything that can be answered without a place. The rest is asked at the place. */
+const BUILT = { knight: 'recruit', city_wall: 'rampart' } as const
+const PLACED = { knight: 'recruit', robber: 'bandit', pirate: 'corsair', mark: 'compass' } as const
+/** The symbol for what the question is about. */
+function symbolOf({ ghost }: Question, mode: Mode): GlyphName {
+  if (mode.kind === 'build') return mode.what in BUILT ? BUILT[mode.what as keyof typeof BUILT] : (mode.what as 'road')
+  if (mode.kind === 'card') return mode.card.card_type as GlyphName
+  if (mode.kind === 'capital') return mode.track
+  return ghost in PLACED ? PLACED[ghost as keyof typeof PLACED] : (ghost as 'road')
+}
+
+/** The question about the map, with everything that can be answered without a place. The rest is asked at the place. */
 export function AskBar({ question }: { question: Question }) {
   const { t } = useTranslation()
+  const mode = useGame((state) => state.mode)
   const values = { ...question.values, track: question.track && t(`names:track.${question.track}`) }
   return (
     <section className="ask" aria-label={t('ask.label')}>
+      <Seal name={symbolOf(question, mode)} color="#2c4a54" size={72} />
       <p>
         <b>{t(question.text, values)}</b>
+        {mode.kind === 'build' && <small>{t(`help.${mode.what}`)}</small>}
       </p>
       {question.extra?.map((choice, i) => (
         <ChoiceButton key={i} choice={choice} />
       ))}
-      {!question.forced && (
-        <button data-action="cancel" onClick={() => cancel(question)}>
-          {t('ask.cancel')}
-        </button>
-      )}
     </section>
   )
 }
@@ -105,6 +115,7 @@ export function WardenBar({ view, map, at }: { view: View; map: BoardMap; at: st
   ]
   return (
     <section className="ask" aria-label={t(`names:piece.knight_${level}`)}>
+      <Seal name="recruit" color="#2c4a54" size={72} />
       <p>
         <b>{t(`names:piece.knight_${level}`)}</b>
         <small>{t(active ? 'warden.active' : 'warden.resting')}</small>
@@ -128,9 +139,6 @@ export function WardenBar({ view, map, at }: { view: View; map: BoardMap; at: st
           </button>
         ))}
       </div>
-      <button data-action="cancel" onClick={() => setMode(IDLE)}>
-        {t('ask.cancel')}
-      </button>
     </section>
   )
 }

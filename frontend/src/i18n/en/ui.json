@@ -32,7 +32,8 @@
     "status_abandoned": "Ended",
     "hello": "Hello, {{name}}",
     "get_code": "Code for another device",
-    "sign_out": "Sign out"
+    "sign_out": "Sign out",
+    "credits": "Symbols: {{names}}, from game-icons.net, CC BY 3.0. Typeface: Alegreya, OFL."
   },
   "lobby": {
     "title": "Waiting room",
@@ -122,7 +123,9 @@
     "cards_other": "{{count}} cards",
     "go_on": "Go on",
     "bot_plays": "A bot plays for you.",
-    "take_back": "Play myself"
+    "take_back": "Play myself",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points"
   },
   "tab": {
     "build": "Build",
@@ -132,10 +135,26 @@
     "trade": "Trade",
     "info": "Costs"
   },
+  "now": {
+    "overview": "Overview",
+    "progress": "Progress cards",
+    "point": "+1",
+    "capital": "+2",
+    "activate": "Wake a Warden",
+    "promote": "Train a Warden",
+    "still_one": "{{count}} move still open",
+    "still_other": "{{count}} moves still open",
+    "safe": "{{limit}} are safe",
+    "trade_key": "T",
+    "trade_with": "All, bank",
+    "setup": "First buildings",
+    "others": "{{name}} plays",
+    "others_trade": "You can trade"
+  },
   "task": {
     "setup": "Place your first buildings",
     "roll": "Your turn: roll the dice",
-    "act": "Your turn: trade, build or end your turn",
+    "act": "Your turn",
     "others_turn": "{{name}} plays",
     "waiting_for": "Waiting for {{names}}",
     "game_over": "The game is over",
@@ -163,9 +182,12 @@
   },
   "raiders": {
     "position": "Raiders: {{position}} of {{length}}",
-    "strength": "Raiders",
-    "defence": "Defence",
-    "explain": "The Raiders are as strong as the number of Cities. The defence is the strength of all active Wardens."
+    "explain": "The Raiders are as strong as the number of Cities. The defence is the strength of all active Wardens.",
+    "steps_one": "Raiders land in {{count}} step",
+    "steps_other": "Raiders land in {{count}} steps",
+    "they": "their",
+    "we": "against our",
+    "steps_zero": "The Raiders are here"
   },
   "player": {
     "hand": "Cards in hand",
@@ -174,10 +196,9 @@
     "of": "{{count}} of {{all}}",
     "of_limit": "{{count}}, safe up to {{limit}}",
     "pieces_left": "Pieces left:",
-    "roads_left": "Roads left",
-    "ships_left": "Ships left",
     "route": "Longest road, made of roads and ships: {{count}}",
-    "great_road": "Longest road: {{count}}. This player has the Great Road"
+    "great_road": "Longest road: {{count}}. This player has the Great Road",
+    "hand_safe": "Cards in hand. {{limit}} are safe when a 7 is rolled"
   },
   "points": {
     "settlements": "Villages",
@@ -404,7 +425,8 @@
     "open": "How often each number was rolled",
     "rolls_one": "{{count}} roll so far",
     "rolls_other": "{{count}} rolls so far",
-    "usual": "The dark line shows how often a number comes on average."
+    "usual": "The dark line shows how often a number comes on average.",
+    "last": "The last roll"
   },
   "menu": {
     "title": "Menu",
@@ -429,7 +451,8 @@
     "send": "Send",
     "ask_leave": "A bot plays on for you, and you cannot come back.",
     "ask_end": "The game ends for everybody, without a winner.",
-    "give_to_bot": "Let a bot play for {{name}}"
+    "give_to_bot": "Let a bot play for {{name}}",
+    "style_Engraved": "Engraved"
   },
   "summary": {
     "title": "The result",
@@ -465,5 +488,14 @@
   "clock": {
     "turn": "Time left for this turn",
     "decision": "Time left for this decision"
+  },
+  "help": {
+    "road": "Leads to places for new Villages. The longest line of at least 5 Roads and Ships brings 2 points.",
+    "ship": "Like a Road, but at sea. It leads you to other islands.",
+    "settlement": "1 point. It brings you a card when the number of a Tile next to it is rolled.",
+    "city": "1 more point and a bigger harvest. With a City you can raise Scholarship, Commerce and Statecraft.",
+    "city_wall": "2 more of your cards are safe when a 7 is rolled.",
+    "knight": "Defends the island against the Raiders, as soon as you wake it with 1 Grain.",
+    "trade": "Trade with the other players, or with the bank and your harbors."
   }
 }

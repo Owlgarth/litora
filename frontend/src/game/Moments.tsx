@@ -60,7 +60,7 @@ function Cube({ look, n, place }: { look: 'omen' | 'plain' | 'event'; n: number;
         <div className="tilt">
           <div className="cube">
             {EVENTS.map((event, i) => (
-              <span key={FACE[i]} className={look} style={{ transform: `${FACE[i]} translateZ(39px)` }}>
+              <span key={FACE[i]} className={look} style={{ transform: `${FACE[i]} translateZ(calc(39 * var(--u)))` }}>
                 {look === 'event' ? (
                   <EventIcon event={event} size={52} />
                 ) : (
@@ -100,7 +100,7 @@ function DiceBox({ moment, view, beside }: { moment: DiceMoment; view: View; bes
   )
   if (beside) {
     return (
-      <button className={`beside dicebox${landed ? ' landed' : ''}`} data-moment="dice" onClick={next}>
+      <button className={`beside panel dicebox${landed ? ' landed' : ''}`} data-moment="dice" onClick={next}>
         <div>
           {title}
           <span className="small-dice">
@@ -117,7 +117,7 @@ function DiceBox({ moment, view, beside }: { moment: DiceMoment; view: View; bes
   }
   return (
     <button className="veil" data-moment="dice" onClick={next}>
-      <section className={`dicebox${landed ? ' landed' : ''}`}>
+      <section className={`dicebox panel${landed ? ' landed' : ''}`}>
         {title}
         <div className="tray">
           <Cube look="omen" n={roll.marked} place={0} />
@@ -183,7 +183,7 @@ function Note({ moment, view, beside }: { moment: NoteMoment; view: View; beside
   }, [trade, id])
   return (
     <div
-      className={`trade-done${trade ? '' : ' notice'}${beside ? ' high' : ''}`}
+      className={`trade-done panel${trade ? '' : ' notice'}${beside ? ' high' : ''}`}
       data-moment={moment.kind}
       role="status"
     >

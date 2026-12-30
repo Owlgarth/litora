@@ -1,16 +1,18 @@
 // The flat board. It draws what it gets and reports taps by ID. It knows no rules, no modes and no commands.
-import { memo, useEffect, useRef, type ReactNode } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
-import { FIGURE } from '../art/icons'
+import type { GlyphName } from '../art/glyphs'
+import { CARD_COLOR, FIGURE, GlyphAt, type Card } from '../art/icons'
 import { pictureUrl, type Style } from '../art/pictures'
 import { placeOf, type BoardMap, type Point } from './geometry'
 import { useGestures } from './gestures'
 import { hexPath, Marks, TILE, usePlaceBox, type BoardProps, type Hex } from './marks'
 import { PieceShape, type Piece, type PieceKind } from './pieces'
 
-const SEA = { deep: '#2a6673', shallow: '#3f8c94', shore: '#84bfb4' }
-const BORDER = '#3f2817'
+const SEA = { deep: '#1d4a5a', shallow: '#2b6473', shore: '#4a8a92' }
+const SAND = '#d6c397'
+const BORDER = '#241b12'
 const LAND = hexPath(1.09)
 const CELL = hexPath(1)
 const SHORE = hexPath(1.3)
@@ -53,7 +55,7 @@ const Tile = memo(function Tile({
       {number && (
         <g transform="translate(0 .19) scale(.86)" opacity={blocked ? 0.6 : 1}>
           <circle cy=".025" r=".345" fill="#0003" />
-          <circle r=".33" fill="#fffaf0" />
+          <circle r=".33" fill="#f6edd8" stroke="#241b12" strokeOpacity=".5" strokeWidth=".018" />
           <text y=".1" fontSize=".37" fontWeight="700" fill={color}>
             {number}
           </text>
@@ -65,45 +67,6 @@ const Tile = memo(function Tile({
     </g>
   )
 })
-
-const HARBOR: Record<string, ReactNode> = {
-  brick: (
-    <path
-      d="M-.22.01h.2v.12h-.2ZM.02.01h.2v.12h-.2ZM-.1-.14h.2v.12h-.2Z"
-      fill="#ffc79a"
-      stroke="#6e2410"
-      strokeWidth=".025"
-    />
-  ),
-  lumber: (
-    <>
-      <path d="M-.03.14h.06v.12h-.06Z" fill="#4a2f1e" />
-      <path d="M0-.34.17-.04.09-.05.22.17H-.22L-.09-.05-.17-.04Z" fill="#79b35c" stroke="#16381f" strokeWidth=".025" />
-    </>
-  ),
-  wool: (
-    <>
-      <path d="M-.08.07v.1M.07.07v.1" stroke="#3a2c22" strokeWidth=".035" />
-      <ellipse rx=".17" ry=".115" fill="#fffaf0" stroke="#3a2c22" strokeWidth=".022" />
-      <circle cx=".17" cy="-.04" r=".062" fill="#3a2c22" />
-    </>
-  ),
-  grain: (
-    <path
-      d="M0 .22V-.2M0-.12l.1-.1M0-.12l-.1-.1M0 0l.1-.1M0 0l-.1-.1M0 .12l.1-.1M0 .12l-.1-.1"
-      stroke="#8a4f08"
-      strokeWidth=".055"
-      strokeLinecap="round"
-      fill="none"
-    />
-  ),
-  ore: (
-    <>
-      <path d="M-.32.2 0-.34.32.2Z" fill="#4a4650" />
-      <path d="M-.12-.14 0-.34.12-.14.04-.08-.04-.14Z" fill="#fff" />
-    </>
-  ),
-}
 
 /** Sea, land and harbors: never changes during a game. */
 const Ground = memo(function Ground({
@@ -125,13 +88,13 @@ const Ground = memo(function Ground({
     <>
       {layer(SHALLOW, SEA.shallow)}
       {layer(SHORE, SEA.shore)}
-      {layer(LAND, '#f3dfb3')}
-      <g fill="none" stroke="#d9bd87" strokeWidth=".025">
+      {layer(LAND, SAND)}
+      <g fill="none" stroke="#a8946a" strokeOpacity=".6" strokeWidth=".02">
         {land.map(([id, hex]) => (
           <path key={id} d={CELL} transform={at(hex)} />
         ))}
       </g>
-      <g stroke="#f3e6c8" strokeOpacity=".55" strokeWidth=".05" strokeLinecap="round">
+      <g stroke="#a9d0d6" strokeOpacity=".22" strokeWidth=".03" strokeLinecap="round">
         {[...map.edges]
           .filter(([, edge]) => edge.hexes.every((hex) => map.hexes.get(hex)?.sea))
           .map(([id, { ends }]) => {
@@ -146,21 +109,26 @@ const Ground = memo(function Ground({
         if (!edge || !a || !b) return null
         const x = edge.x + ((sea?.x ?? edge.x) - edge.x) * 0.68
         const y = edge.y + ((sea?.y ?? edge.y) - edge.y) * 0.68
-        const icon = type && HARBOR[type]
+        const color = CARD_COLOR[type as Card] // undefined: a harbor for all cards
         return (
           <g key={id} data-harbor={type ?? 'hidden'}>
             <path
               d={`M${a.x},${a.y}L${x},${y}L${b.x},${b.y}`}
-              stroke="#8a5a34"
-              strokeWidth=".055"
+              stroke="#d9b264"
+              strokeOpacity=".75"
+              strokeWidth=".04"
               fill="none"
               strokeDasharray=".07 .045"
             />
-            <circle cx={x} cy={y} r=".28" fill="#fffaf0" stroke="#8a5a34" strokeWidth=".035" />
-            <text x={x} y={y + (icon ? -0.02 : 0.085)} fontSize=".23" fontWeight="700" fill="#5a3310">
-              {type ? (icon ? '2:1' : '3:1') : '⚓'}
+            <circle cx={x} cy={y} r=".3" fill="#14222a" stroke="#d9b264" strokeWidth=".03" />
+            <text x={x} y={y + (color ? -0.05 : 0.08)} fontSize=".22" fontWeight="700" fill="#f3e6c8">
+              {type && (color ? '2:1' : '3:1')}
             </text>
-            {icon && <g transform={`translate(${x} ${y + 0.12}) scale(.55)`}>{icon}</g>}
+            {color && <circle cx={x} cy={y + 0.11} r=".135" fill={color} />}
+            <g fill="#f3e6c8">
+              {color && <GlyphAt name={type as GlyphName} x={x} y={y + 0.11} size={0.19} />}
+              {!type && <GlyphAt name="harbor" x={x} y={y} size={0.34} />}
+            </g>
           </g>
         )
       })}
@@ -271,7 +239,7 @@ export function FlatBoard(props: BoardProps) {
         className="flat"
         data-board="flat"
         viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
-        style={{ background: SEA.deep }}
+        style={{ background: `radial-gradient(circle at 50% 42%, #265d6e, ${SEA.deep} 45%, #112e3a)` }}
         {...handlers}
         onClick={(event) => {
           if (targets.length || ghost || !wasTap()) return

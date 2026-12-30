@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import type { View } from '../api/types'
-import { InkFilter } from '../art/Art'
 import { Board } from '../board/Board'
 import { piecesOf } from '../board/FlatBoard'
 import type { BoardMap } from '../board/geometry'
@@ -10,11 +9,11 @@ import type { Ghost, PlaceBox } from '../board/marks'
 import { canShow3D, chooseBoard, useShown, useSolid } from '../board/solid'
 import { AskBar, cancel, WardenBar } from '../game/AskBar'
 import { AskHere, BuildHere } from '../game/AtPlace'
+import { Bottom, Tabs } from '../game/Bottom'
 import { BuildView, ImproveView, InfoView, WardensView } from '../game/Build'
 import { CardsView } from '../game/CardsView'
 import { seatColors } from '../game/colors'
 import { BackToSheet, DecisionSheet, sheetOf, StealWindow } from '../game/Decisions'
-import { Footer } from '../game/Footer'
 import { DiceStats } from '../game/DiceStats'
 import { Log, logged } from '../game/Log'
 import { AwayBar, Menu } from '../game/Menu'
@@ -24,11 +23,13 @@ import { Players } from '../game/Players'
 import { questionOf } from '../game/question'
 import { offersByPlace } from '../game/quick'
 import { Summary } from '../game/Summary'
-import { TopBar, type Side } from '../game/TopBar'
+import { Tools, Top, type Side } from '../game/TopBar'
 import { OfferTray, TradeTable } from '../game/Trade'
 import { useSettings } from '../settings'
 import { choose, openDrawer, openGame, run, setMode, useGame } from '../store/game'
-import '../theme/game.css'
+import '../theme/board.css'
+import '../theme/screen.css'
+import '../theme/windows.css'
 import { LobbyRoom } from './LobbyRoom'
 import { Page, Panel } from './Page'
 
@@ -56,7 +57,7 @@ export function GamePage() {
     return (
       <>
         {!online && (
-          <p role="status" className="bg-bad p-2 text-center font-semibold text-white">
+          <p role="status" className="bg-alarm p-2 text-center font-semibold text-white">
             {t('game.reconnecting')}
           </p>
         )}
@@ -181,17 +182,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
       data-phase={meta.phase}
       data-seq={meta.seq}
     >
-      <TopBar
-        view={view}
-        onMenu={() => setMenu(!menu)}
-        side={side}
-        news={side === 'log' ? 0 : logged(log).filter((event) => event.seq > read).length}
-        onSide={(wanted) => {
-          setSide(side === wanted ? null : wanted)
-          if (side === 'log' || wanted === 'log') setRead(meta.seq)
-        }}
-      />
-      <main className={`map${side ? ' with-log' : ''}`}>
+      <main className={`map${side || drawer?.tab === 'trade' ? ' with-side' : ''}`}>
         <div
           className="board"
           role="presentation"
@@ -221,11 +212,18 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
             onSelect={select}
           />
         </div>
+        <Top view={view} />
         <Players view={view} focus={focus} onFocus={setFocus} />
-        {side === 'log' && <Log onShow={setPlace} />}
-        {side === 'dice' && game && <DiceStats game={game} view={view} />}
-        <div className="view">
-          {over && closed && <button onClick={() => setClosed(false)}>{t('summary.title')}</button>}
+        <Tools
+          side={side}
+          news={side === 'log' ? 0 : logged(log).filter((event) => event.seq > read).length}
+          onMenu={() => setMenu(!menu)}
+          onSide={(wanted) => {
+            setSide(side === wanted ? null : wanted)
+            if (side === 'log' || wanted === 'log') setRead(meta.seq)
+          }}
+          onWhole={() => setRecenter((times) => times + 1)}
+        >
           {canShow3D() && (
             <button
               data-action="switch_board"
@@ -236,16 +234,14 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
               {t(shown === '3d' ? 'menu.board_flat' : 'menu.board_3d')}
             </button>
           )}
-          <button
-            aria-label={t('board.recenter')}
-            title={t('board.recenter')}
-            onClick={() => setRecenter((times) => times + 1)}
-          >
-            ⌖
+        </Tools>
+        {drawer?.tab !== 'trade' && side === 'log' && <Log onShow={setPlace} />}
+        {drawer?.tab !== 'trade' && side === 'dice' && game && <DiceStats game={game} view={view} />}
+        {over && closed && (
+          <button className="result main" onClick={() => setClosed(false)}>
+            {t('summary.title')}
           </button>
-        </div>
-        {question && !chosen && <AskBar question={question} />}
-        {mode.kind === 'warden' && !forced && <WardenBar view={view} map={map} at={mode.at} />}
+        )}
         {sheet && hidden && <BackToSheet decision={sheet} onBack={() => setLookedAway(null)} />}
         {sheet && (
           <DecisionSheet
@@ -259,9 +255,11 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
         {stealing && <StealWindow decision={stealing} view={view} />}
         {away && game && <AwayBar game={game} />}
         {drawer && (
-          <section className="drawer" data-drawer={drawer.tab}>
+          <section className={`drawer panel${drawer.tab === 'trade' ? ' beside-map' : ''}`} data-drawer={drawer.tab}>
             <h2>
-              {t(`tab.${drawer.tab}`)}
+              {drawer.tab === 'trade' && t('tab.trade')}
+              {drawer.tab === 'cards' && t('player.progress')}
+              {drawer.tab !== 'trade' && drawer.tab !== 'cards' && <Tabs tab={drawer.tab} />}
               <button className="round" aria-label={t('game.close')} onClick={() => openDrawer(null)}>
                 ✕
               </button>
@@ -281,8 +279,14 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
         <Moments view={view} />
         {over && !closed && !moments.length && <Summary view={view} onClose={() => setClosed(true)} />}
       </main>
-      <Footer view={view} busy={forced || (attacked && !drawer) || moments.some(({ kind }) => kind === 'dice')} />
-      <InkFilter />
+      <Bottom
+        view={view}
+        busy={forced || (attacked && !drawer) || moments.some(({ kind }) => kind === 'dice')}
+        onCancel={question?.forced ? undefined : () => cancel(question)}
+      >
+        {question && <AskBar question={question} />}
+        {!question && mode.kind === 'warden' && !forced && <WardenBar view={view} map={map} at={mode.at} />}
+      </Bottom>
     </div>
   )
 }

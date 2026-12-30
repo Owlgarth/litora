@@ -15,7 +15,7 @@ export function Summary({ view, onClose }: { view: View; onClose: () => void }) 
   else if (winner !== null) title = t('summary.wins', { name: nameOf(players, winner) })
   return (
     <div className="veil still" data-summary>
-      <section className="attack summary" role="dialog" aria-modal aria-label={t('summary.title')}>
+      <section className="attack summary panel" role="dialog" aria-modal aria-label={t('summary.title')}>
         <h2>
           {title}
           <button className="round" aria-label={t('game.close')} onClick={onClose}>

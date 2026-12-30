@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { Style } from './art/pictures'
+import { STYLES, type Style } from './art/pictures'
 
 export type Motion = 'normal' | 'fast' | 'off'
 type Settings = { board: 'flat' | '3d'; style: Style; motion: Motion; confirm: boolean }
@@ -13,24 +13,32 @@ export const useSettings = create<Store>()(
   persist(
     (set) => ({
       board: 'flat',
-      style: 'Drawn',
+      style: 'Engraved',
       motion: matches('(prefers-reduced-motion: reduce)') ? 'off' : 'normal',
       confirm: matches('(pointer: coarse)'),
       change: (values) => set(values),
     }),
-    { name: 'litora.settings' },
+    {
+      name: 'litora.settings',
+      version: 1,
+      // Before version 1, "Drawn" was what everybody got. Now that is "Engraved".
+      migrate: (old, version) => {
+        const saved = old as Store
+        return version < 1 && saved.style === 'Drawn' ? { ...saved, style: 'Engraved' as const } : saved
+      },
+    },
   ),
 )
 
 // ?board=3d&style=Blocks&motion=off&confirm=true: for pictures and tests. Later visits keep it.
 const wanted = new URLSearchParams(window.location.search)
 const board = wanted.get('board')
-const style = wanted.get('style')
+const style = STYLES.find((name) => name === wanted.get('style'))
 const motion = wanted.get('motion')
 const confirm = wanted.get('confirm')
 useSettings.setState({
   ...(board === 'flat' || board === '3d' ? { board } : {}),
-  ...(style === 'Drawn' || style === 'Blocks' ? { style } : {}),
+  ...(style ? { style } : {}),
   ...(motion === 'normal' || motion === 'fast' || motion === 'off' ? { motion } : {}),
   ...(confirm ? { confirm: confirm === 'true' } : {}),
 })

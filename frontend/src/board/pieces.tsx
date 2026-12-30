@@ -19,31 +19,54 @@ export type Piece = {
 
 // Small enough that Tiles, borders and harbors stay visible on a full board. Tap areas do not shrink with them.
 const SCALE: Record<PieceKind, number> = { road: 0.9, ship: 0.84, settlement: 1, city: 0.94, knight: 0.9 }
-export const SHAPE: Record<PieceKind, ReactNode> = {
-  road: <rect x="-.34" y="-.085" width=".68" height=".17" rx=".05" />,
-  ship: (
+// The parts with `light` or `shade` lie over the colour of the player and give the piece its form.
+const SHAPE: Record<PieceKind, ReactNode> = {
+  road: (
     <>
-      <path d="M-.3.04H.3L.2.19H-.2Z" />
-      <path d="M-.03 0V-.36L.22-.03ZM-.08-.02V-.28L-.24-.02Z" />
+      <rect x="-.35" y="-.085" width=".7" height=".17" rx=".035" />
+      <path d="M-.31-.045H.31" className="light" />
     </>
   ),
-  settlement: <path d="M-.19.19V-.05L0-.23.19-.05V.19Z" />,
-  city: <path d="M-.3.22V-.06H-.08V-.2L.09-.36.27-.2V.22Z" />,
+  ship: (
+    <>
+      <path d="M-.3.05H.3Q.27.2.15.2H-.17Q-.28.2-.3.05Z" />
+      <path d="M-.01.02V-.38Q.25-.24.24.02Z" />
+      <path d="M-.06.02V-.3Q-.24-.17-.23.02Z" />
+      <path d="M-.28.115H.27Q.22.2.15.2H-.17Q-.25.2-.28.115Z" className="shade" />
+    </>
+  ),
+  settlement: (
+    <>
+      <path d="M-.17.2V-.03H.17V.2Z" />
+      <path d="M-.17.2V-.03H.17V.03H-.17M-.04.2V.09H.05V.2Z" className="shade" />
+      <path d="M-.235-.015 0-.24.235-.015Z" />
+      <path d="M-.15-.06 0-.2" className="light" />
+    </>
+  ),
+  city: (
+    <>
+      <path d="M-.3.23V-.25h.065v.05h.055v-.05h.055v.05h.055v-.05H-.005V-.04H.27V.23Z" />
+      <path d="M-.02-.03.13-.19.31-.03Z" />
+      <path d="M-.005-.04V.23M-.005-.04H.27V.02H-.005M.09.23V.1h.09V.23ZM-.185.0h.06V.09h-.06Z" className="shade" />
+      <path d="M-.265-.13V.18" className="light" />
+    </>
+  ),
   knight: null, // see Warden
 }
-const CROWN = { science: '#8fb7d8', trade: '#ffd23f', politics: '#e08a9a' }
+const CROWN = { science: '#6fa3d6', trade: '#e9c14c', politics: '#d0647c' }
 
+const SHIELD = 'M-.21-.21Q0-.29.21-.21V.02Q.2.19 0 .29-.2.19-.21.02Z'
 /** One chevron for each level. Active: filled with the player's colour. Resting: only a ring in that colour. */
 const Warden = ({ level = 1, active }: { level?: number; active?: boolean }) => (
   <>
-    <circle r=".235" />
-    {!active && <circle r=".15" fill="#f3dfb3" />}
+    <path d={SHIELD} />
+    {!active && <path d={SHIELD} transform="translate(0 -.005) scale(.68)" fill="#e9dcbc" stroke="none" />}
     <g
       stroke={active ? 'var(--mark)' : '#2b1f18'}
       strokeWidth={active ? 0.05 : 0.04}
       fill="none"
       strokeLinecap="round"
-      transform={active ? undefined : 'scale(.72)'}
+      transform={active ? 'translate(0 -.03)' : 'translate(0 -.03) scale(.66)'}
     >
       {Array.from({ length: level }, (_, i) => (
         <path key={i} d="M-.1.05 0-.05.1.05" transform={`translate(0 ${(i - (level - 1) / 2) * 0.1})`} />
@@ -85,12 +108,13 @@ export function PieceShape({ map, piece, ghost, dim, onHover }: Props) {
       onPointerEnter={(event) => event.pointerType === 'mouse' && onHover?.(piece.seat)}
       onPointerLeave={(event) => event.pointerType === 'mouse' && onHover?.(null)}
       fill={color}
-      stroke={`color-mix(in srgb, ${color} 65%, #000)`}
-      strokeWidth=".035"
+      stroke={`color-mix(in srgb, ${color} 38%, #000)`}
+      strokeWidth=".028"
       strokeLinejoin="round"
       opacity={ghost ? 0.65 : 1}
     >
       <circle r=".22" fill="transparent" stroke="none" />
+      {piece.kind !== 'road' && <ellipse cy=".22" rx=".3" ry=".09" fill="#0b0a08" opacity=".32" stroke="none" />}
       <g
         transform={`scale(${SCALE[piece.kind]})`}
         style={{ '--mark': `var(--mark-${piece.seat})` } as React.CSSProperties}
@@ -98,8 +122,8 @@ export function PieceShape({ map, piece, ghost, dim, onHover }: Props) {
         {piece.wall && (
           <path
             d="M-.4.3V-.02h.09v.06h.1v-.06h.09v.06h.24v-.06h.09v.06h.1v-.06H.4V.3Z"
-            fill="#a9a3ab"
-            stroke="#3b3540"
+            fill="#9a978f"
+            stroke="#25231f"
             strokeWidth=".03"
           />
         )}

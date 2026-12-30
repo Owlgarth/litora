@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Laurel, Shield } from '../art/icons'
+import { Glyph, GlyphAt } from '../art/icons'
 import { pace } from '../settings'
 import { closeMoment, openDrawer, useGame } from '../store/game'
 import type { AttackMoment } from './moment'
@@ -29,7 +29,12 @@ export function AttackBox({ moment }: { moment: AttackMoment }) {
   }
   return (
     <div className="veil still" data-moment="attack">
-      <section className={`attack${shown ? ' shown' : ''}`} role="dialog" aria-modal aria-label={t('attack.title')}>
+      <section
+        className={`attack panel${shown ? ' shown' : ''}`}
+        role="dialog"
+        aria-modal
+        aria-label={t('attack.title')}
+      >
         <h2>{t('attack.title')}</h2>
         <button className="picture" aria-label={t('attack.skip')} onClick={() => setShown(true)}>
           <Scene burning={!won} />
@@ -59,10 +64,10 @@ export function AttackBox({ moment }: { moment: AttackMoment }) {
                     style={{ '--w': `${(100 * count) / most}%`, background: seatColor(seat) } as React.CSSProperties}
                   />
                 </span>
-                <Shield />
+                <Glyph name="shield" size={18} />
                 <b>{count}</b>
                 <small>
-                  {shown && rewarded === seat && <Laurel />}
+                  {shown && rewarded === seat && <Glyph name="laurel" size={20} />}
                   {shown && text}
                 </small>
               </li>
@@ -81,7 +86,7 @@ export function AttackBox({ moment }: { moment: AttackMoment }) {
 export function AttackWaits() {
   const { t } = useTranslation()
   return (
-    <section className="beside" data-moment="attack_waits" role="status">
+    <section className="beside panel" data-moment="attack_waits" role="status">
       <b>{t('dice.raiders_attack')}</b>
       <button className="main" onClick={() => openDrawer(null)}>
         {t('attack.skip')}
@@ -114,51 +119,45 @@ function Verdict({ moment }: { moment: AttackMoment }) {
   )
 }
 
-const Ship = ({ x, y, size }: { x: number; y: number; size: number }) => (
-  <g transform={`translate(${x} ${y}) scale(${size})`}>
-    <path d="M-34 8H34L24 24H-24Z" fill="#5a3a26" />
-    <path d="M0 8V-42" />
-    <path d="M3-38Q30-22 30 3H3Z" fill="#2b2430" />
-    <path d="M-3-32Q-24-16-25 3H-3Z" fill="#4a3a52" />
-    <path d="M0-42-14-37 0-32Z" fill="#c8392b" />
-  </g>
-)
-const House = ({ x, y }: { x: number; y: number }) => (
-  <g transform={`translate(${x} ${y})`}>
-    <path d="M-15 0V-18H15V0Z" fill="#f3dfb3" />
-    <path d="M-20-17 0-34 20-17Z" fill="#b9512f" />
-    <path d="M-5 0V-11H5V0Z" fill="#6b4a2f" />
-  </g>
-)
-const Flame = ({ x, y }: { x: number; y: number }) => (
-  <g transform={`translate(${x} ${y})`} stroke="none">
-    <path d="M-13 0C-20-16-6-20-6-36 4-28 2-20 8-26 18-12 14-4 11 0Z" fill="#e2571e" />
-    <path d="M-6 0C-9-9-1-11 0-20 7-12 7-4 5 0Z" fill="#ffd23f" />
-  </g>
-)
-
-/** The fleet sails in from the left towards the coast on the right. */
+/** The fleet sails in from the left towards the coast on the right, in the evening light. */
 function Scene({ burning }: { burning: boolean }) {
   return (
-    <svg className="scene" viewBox="0 0 600 170" aria-hidden stroke="#38271a" strokeWidth="2" strokeLinejoin="round">
-      <path d="M0 0H600V170H0Z" fill="#b9d3d3" stroke="none" />
-      <circle cx="96" cy="38" r="20" fill="#f1c558" stroke="none" />
-      <path d="M0 96H600V170H0Z" fill="#2a6673" stroke="none" />
-      <path d="M0 118q25-9 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0V170H0Z" fill="#3f8c94" stroke="none" />
-      <path d="M392 170Q410 116 462 100L600 82V170Z" fill="#e6cf98" />
-      <path d="M446 170Q462 122 510 110L600 98V170Z" fill="#7fae57" />
-      <g className="fleet" fill="none">
-        <Ship x={110} y={104} size={0.8} />
-        <Ship x={205} y={126} size={1.05} />
-        <Ship x={310} y={106} size={0.85} />
+    <svg className="scene" viewBox="0 0 600 170" aria-hidden>
+      <defs>
+        <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1c2c3f" />
+          <stop offset=".6" stopColor="#8c5648" />
+          <stop offset="1" stopColor="#e0a35c" />
+        </linearGradient>
+        <linearGradient id="deep" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#6b5a58" />
+          <stop offset=".35" stopColor="#1f4553" />
+          <stop offset="1" stopColor="#10272f" />
+        </linearGradient>
+      </defs>
+      <path d="M0 0H600V104H0Z" fill="url(#dusk)" />
+      <circle cx="232" cy="100" r="26" fill="#f6cf86" opacity=".9" />
+      <path d="M0 104H600V170H0Z" fill="url(#deep)" />
+      <path d="M180 112H284M196 120H268M210 129H256" stroke="#f6cf86" strokeWidth="2" opacity=".5" />
+      <path d="M372 170Q396 122 446 104Q520 78 600 74V170Z" fill="#14201f" />
+      <g className="fleet">
+        <g fill="#241d24">
+          <GlyphAt name="raiders" x={330} y={86} size={54} />
+          <GlyphAt name="raiders" x={86} y={90} size={62} />
+        </g>
+        <g fill="#120e13">
+          <GlyphAt name="raiders" x={196} y={108} size={98} />
+        </g>
       </g>
-      <House x={500} y={132} />
-      <House x={552} y={122} />
-      <House x={538} y={154} />
+      <g fill="#0a1212">
+        <GlyphAt name="settlement" x={474} y={82} size={50} />
+        <GlyphAt name="city" x={546} y={56} size={74} />
+      </g>
       {burning && (
-        <g className="fire">
-          <Flame x={500} y={106} />
-          <Flame x={552} y={96} />
+        <g className="fire" fill="#f08a34">
+          <GlyphAt name="flame" x={474} y={48} size={46} />
+          <GlyphAt name="flame" x={530} y={18} size={52} />
+          <GlyphAt name="flame" x={568} y={30} size={40} />
         </g>
       )}
     </svg>

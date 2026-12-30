@@ -15,7 +15,7 @@ export function AskHere({ question, chosen }: { question: Question; chosen: stri
   const choices = question.choices?.(chosen) ?? []
   const text = question.chosenText && (choices.length > 0 || !question.choices) ? t(question.chosenText) : ''
   return (
-    <section className="ask here" aria-label={text || t(question.text, { ...question.values })}>
+    <section className="ask here panel" aria-label={text || t(question.text, { ...question.values })}>
       {text && (
         <p>
           <b>{text}</b>
@@ -46,7 +46,7 @@ export function BuildHere({ view, offers, onHint }: Props) {
   const sending = useGame((state) => state.sending)
   const supply: Record<string, number> = view.players[view.me.seat]?.supply ?? {}
   return (
-    <section className="ask here" aria-label={t('tab.build')} data-build-here>
+    <section className="ask here panel" aria-label={t('tab.build')} data-build-here>
       {offers.map(({ what, text, ghost, affordable, command }) => (
         <button
           key={what}

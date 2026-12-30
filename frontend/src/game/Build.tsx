@@ -2,8 +2,9 @@ import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
 import { Art, type ArtName } from '../art/Art'
 import { CardIcon, EventIcon } from '../art/icons'
-import { openDrawer, send, setMode, useGame } from '../store/game'
-import type { Mode, Track } from './mode'
+import { useGame } from '../store/game'
+import { begin, buyLevel, startWarden } from './actions'
+import type { Track } from './mode'
 import { nameOf, Price, PRICES, TRACK_CARD, TRACKS } from './parts'
 
 const TILES = [
@@ -16,17 +17,12 @@ const TILES = [
 type What = (typeof TILES)[number]['what']
 
 /** Why this cannot be built now: the key of a sentence, or null. */
-function reason(view: View, what: What): string | null {
+export function whyNotBuild(view: View, what: What): string | null {
   const entry = view.legal.build?.[what]
   if (!entry) return view.legal.can_roll ? 'build.why_roll' : 'build.why_turn'
   if (!view.players[view.me.seat]?.supply[what]) return 'build.why_no_pieces'
   if (!entry.affordable) return 'build.why_cards'
   return ('edges' in entry ? entry.edges : entry.vertices).length ? null : 'build.why_no_place'
-}
-
-const begin = (mode: Mode) => {
-  openDrawer(null)
-  setMode(mode)
 }
 
 export function BuildView({ view }: { view: View }) {
@@ -36,7 +32,7 @@ export function BuildView({ view }: { view: View }) {
   return (
     <div className="tiles">
       {TILES.map(({ what, art }) => {
-        const why = reason(view, what)
+        const why = whyNotBuild(view, what)
         const count = view.players[view.me.seat]?.supply[what] ?? 0
         return (
           <button
@@ -71,38 +67,32 @@ export function BuildView({ view }: { view: View }) {
 
 const WARDEN_TILES = ['recruit', 'activate', 'promote'] as const
 
+export function whyNotWarden({ legal, me, players }: View, what: (typeof WARDEN_TILES)[number]): string | null {
+  const entry = legal.knights?.[what]
+  if (!entry) return legal.can_roll ? 'build.why_roll' : 'build.why_turn'
+  if (what === 'recruit' && !players[me.seat]?.supply.knight_1) return 'build.why_no_pieces'
+  if (!entry.vertices.length) return what === 'recruit' ? 'build.why_no_place' : 'warden.why_none'
+  return entry.affordable ? null : 'build.why_cards'
+}
+
 /** Everything about my Wardens. */
 export function WardensView({ view }: { view: View }) {
   const { t } = useTranslation()
-  const { legal, me, board } = view
+  const { me, board } = view
   const mine = board.knights.filter((knight) => knight.owner === me.seat)
   const count = view.players[me.seat]?.supply.knight_1 ?? 0
 
-  const why = (what: (typeof WARDEN_TILES)[number]): string | null => {
-    const entry = legal.knights?.[what]
-    if (!entry) return legal.can_roll ? 'build.why_roll' : 'build.why_turn'
-    if (what === 'recruit' && !count) return 'build.why_no_pieces'
-    if (!entry.vertices.length) return what === 'recruit' ? 'build.why_no_place' : 'warden.why_none'
-    return entry.affordable ? null : 'build.why_cards'
-  }
-  const start = (what: (typeof WARDEN_TILES)[number]) => {
-    if (what === 'recruit') return begin({ kind: 'build', what: 'knight' })
-    const [only, ...others] = legal.knights?.[what].vertices ?? []
-    if (others.length) return begin({ kind: 'warden_pick', act: what })
-    openDrawer(null)
-    send({ kind: `${what}_knight`, vertex: only })
-  }
   return (
     <div className="tiles">
       {WARDEN_TILES.map((what) => {
-        const reason = why(what)
+        const reason = whyNotWarden(view, what)
         return (
           <button
             key={what}
             className="tile"
             data-action={`${what}_knight`}
             aria-disabled={reason !== null}
-            onClick={() => reason === null && start(what)}
+            onClick={() => reason === null && startWarden(view, what)}
           >
             <Art name={what} />
             <b>{t(`warden.${what}`)}</b>
@@ -134,9 +124,9 @@ export function WardensView({ view }: { view: View }) {
   )
 }
 
-const LEVELS = [1, 2, 3, 4, 5]
+export const LEVELS = [1, 2, 3, 4, 5]
 
-function whyNotImprove({ legal, me, players }: View, track: Track): string | null {
+export function whyNotImprove({ legal, me, players }: View, track: Track): string | null {
   if (players[me.seat]?.levels[track] === LEVELS.length) return 'improve.done'
   const entry = legal.improve?.[track]
   if (!entry) return legal.can_roll ? 'build.why_roll' : 'build.why_turn'
@@ -146,14 +136,8 @@ function whyNotImprove({ legal, me, players }: View, track: Track): string | nul
 
 export function ImproveView({ view }: { view: View }) {
   const { t } = useTranslation()
-  const { legal, me, metropolises } = view
+  const { me, metropolises } = view
   const players = useGame((state) => state.players)
-  const buy = (track: Track) => {
-    const [only, ...others] = legal.improve?.[track]?.metropolis_vertices ?? []
-    if (others.length) return begin({ kind: 'capital', track })
-    openDrawer(null)
-    send({ kind: 'improve_city', track, metropolis_vertex: only ?? null })
-  }
   return (
     <div className="tiles">
       {TRACKS.map((track) => {
@@ -185,7 +169,7 @@ export function ImproveView({ view }: { view: View }) {
               data-action="improve_city"
               data-track={track}
               aria-disabled={why !== null}
-              onClick={() => why === null && buy(track)}
+              onClick={() => why === null && buyLevel(view, track)}
             >
               {why ? t(why) : t('improve.buy', { level: level + 1 })}
             </button>

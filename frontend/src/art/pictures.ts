@@ -1,8 +1,10 @@
-// Tile pictures painted in code: "Drawn" (ink and watercolour) for both boards, "Blocks" (pixels) for the flat board.
+// Tile pictures painted in code: "Engraved" (dark symbols on calm colours) and "Drawn" (ink and watercolour) for both
+// boards, "Blocks" (pixels) for the flat board.
+import { GLYPHS, SIDE, type GlyphName } from './glyphs'
 
 export const ART = 0.8 // radius of the landscape; the rest of a tile is sand, free for roads and buildings
-export type Style = 'Drawn' | 'Blocks'
-export const STYLES: Style[] = ['Drawn', 'Blocks']
+export type Style = 'Engraved' | 'Drawn' | 'Blocks'
+export const STYLES: Style[] = ['Engraved', 'Drawn', 'Blocks']
 export type Ground = 'hills' | 'forest' | 'pasture' | 'fields' | 'mountains' | 'desert' | 'gold' | 'uncharted'
 
 const SIZE = 576
@@ -34,6 +36,109 @@ function paper(paint: (c: Ctx) => void) {
   c.lineCap = c.lineJoin = 'round'
   paint(c)
   return canvas
+}
+
+// ---- Engraved ----
+type Spot = [x: number, y: number, size: number]
+type Plate = { light: string; dark: string; ink: string; symbol?: GlyphName; spots?: Spot[] }
+const SIDES: Spot[] = [
+  [-0.36, -0.29, 0.38],
+  [0, -0.43, 0.42],
+  [0.36, -0.29, 0.38],
+  [-0.42, 0.2, 0.36],
+  [0.42, 0.2, 0.36],
+]
+const PLATE: Record<Ground, Plate> = {
+  forest: { light: '#64834f', dark: '#33502f', ink: '#1a3420', symbol: 'tree', spots: SIDES },
+  pasture: {
+    ...{ light: '#a9b86c', dark: '#748749', ink: '#f6f1e0', symbol: 'wool' },
+    spots: [
+      [-0.3, -0.33, 0.38],
+      [0.3, -0.31, 0.34],
+      [-0.42, 0.22, 0.31],
+      [0.43, 0.23, 0.34],
+    ],
+  },
+  fields: { light: '#dcb45c', dark: '#a87a2a', ink: '#684510', symbol: 'grain', spots: SIDES },
+  hills: { light: '#c0704e', dark: '#813f29', ink: '#4f1f10' },
+  mountains: {
+    ...{ light: '#a1a4aa', dark: '#5f646e', ink: '#2b2f38', symbol: 'peak' },
+    spots: [
+      [0, -0.35, 0.66],
+      [-0.42, 0.2, 0.34],
+      [0.42, 0.2, 0.34],
+    ],
+  },
+  desert: { light: '#dfcca0', dark: '#b89f6b', ink: '#8a7140' },
+  gold: { light: '#7d6128', dark: '#4c3810', ink: '#ffd467', symbol: 'nuggets', spots: SIDES },
+  uncharted: { light: '#4d5965', dark: '#2b343d', ink: '#93a2ae', symbol: 'compass', spots: [[0, 0, 1]] },
+}
+/** Layers of clay, or the dunes of the Wasteland: a line for each step of a slope. */
+function slopes(c: Ctx, ink: string, hills: [x: number, y: number, width: number, height: number][]) {
+  for (const [x, y, width, height] of hills)
+    for (let step = 0; step < 5; step++) {
+      const part = 1 - step / 5
+      c.beginPath()
+      c.ellipse(x, y, width * part, height * part, 0, Math.PI, 0)
+      c.globalAlpha = 0.1
+      c.fillStyle = ink
+      c.fill()
+      c.globalAlpha = 0.75
+      c.lineWidth = 0.014
+      c.strokeStyle = ink
+      c.stroke()
+    }
+  c.globalAlpha = 1
+}
+function engraved(ground: Ground) {
+  return paper((c) => {
+    const { light, dark, ink, symbol, spots = [] } = PLATE[ground]
+    const chance = random(ground.length * 613 + 11)
+    const fall = c.createLinearGradient(-0.6, -0.8, 0.6, 0.8)
+    fall.addColorStop(0, light)
+    fall.addColorStop(1, dark)
+    c.fillStyle = fall
+    c.fillRect(-1, -1, 2, 2)
+    // Fine grain, as on printed paper.
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = chance() > 0.5 ? '#fffae6' : '#140f05'
+      c.globalAlpha = chance() * 0.07
+      c.fillRect(chance() * 2 - 1, chance() * 2 - 1, 0.007 + chance() * 0.03, 0.005)
+    }
+    c.globalAlpha = 1
+    if (ground === 'hills')
+      slopes(c, ink, [
+        [0.02, -0.2, 0.44, 0.44],
+        [-0.44, 0.38, 0.34, 0.36],
+        [0.45, 0.38, 0.34, 0.36],
+      ])
+    if (ground === 'desert')
+      slopes(c, ink, [
+        [-0.24, -0.2, 0.52, 0.3],
+        [0.44, 0.02, 0.4, 0.22],
+        [-0.42, 0.5, 0.4, 0.2],
+      ])
+    const shape = symbol && new Path2D(GLYPHS[symbol])
+    for (const [x, y, size] of spots) {
+      if (!shape) break
+      const stamp = (color: string, alpha: number, by: number) => {
+        c.save()
+        c.translate(x - size / 2 - by, y - size / 2 - by)
+        c.scale(size / SIDE, size / SIDE)
+        c.globalAlpha = alpha
+        c.fillStyle = color
+        c.fill(shape)
+        c.restore()
+      }
+      stamp(ground === 'pasture' ? '#2c3a14' : '#ffffff', 0.28, ground === 'pasture' ? -0.008 : 0.006)
+      stamp(ink, ground === 'uncharted' ? 0.4 : 0.85, 0)
+    }
+    const shade = c.createRadialGradient(0, 0, 0.4, 0, 0, 0.84)
+    shade.addColorStop(0, '#0f0a0000')
+    shade.addColorStop(1, '#0f0a0059')
+    c.fillStyle = shade
+    c.fillRect(-1, -1, 2, 2)
+  })
 }
 
 // ---- Drawn ----
@@ -533,11 +638,12 @@ function pixels(ground: Ground) {
   })
 }
 
+const PAINT = { Engraved: engraved, Drawn: drawn, Blocks: pixels }
 const canvases = new Map<string, HTMLCanvasElement>()
 /** The picture of a landscape. Each one is painted only once. */
 export function picture(style: Style, ground: Ground): HTMLCanvasElement {
   const key = `${style}:${ground}`
-  const canvas = canvases.get(key) ?? (style === 'Drawn' ? drawn(ground) : pixels(ground))
+  const canvas = canvases.get(key) ?? PAINT[style](ground)
   canvases.set(key, canvas)
   return canvas
 }
