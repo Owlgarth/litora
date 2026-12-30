@@ -6,7 +6,7 @@ import { CardIcon, Die, EventIcon, type Card } from '../art/icons'
 import { openDrawer, send, useGame } from '../store/game'
 import { begin, playCard, startCard } from './actions'
 import type { Track } from './mode'
-import { CARDS, nameOf, seatColor, useCardName } from './parts'
+import { CARDS, nameOf, useCardName, seatPaint } from './parts'
 
 const DECKS: Record<Track, string[]> = {
   science: [
@@ -103,7 +103,7 @@ function Wizard({ card, view }: { card: PlayableCard; view: View }) {
       const player = view.players[seat]
       return (
         <button key={seat} data-action="choice" onClick={() => playCard(card, { target: seat })}>
-          <i className="dot-seat" style={{ background: seatColor(seat) }} />
+          <i className="dot-seat" style={seatPaint(seat)} />
           <b>{nameOf(players, seat)}</b>{' '}
           <small>
             {t('game.cards', { count: player?.hand_count ?? 0 })},{' '}

@@ -108,8 +108,8 @@ export function PieceShape({ map, piece, ghost, dim, onHover }: Props) {
       onPointerEnter={(event) => event.pointerType === 'mouse' && onHover?.(piece.seat)}
       onPointerLeave={(event) => event.pointerType === 'mouse' && onHover?.(null)}
       fill={color}
-      stroke={`color-mix(in srgb, ${color} 38%, #000)`}
-      strokeWidth=".028"
+      stroke={`var(--edge-${piece.seat})`}
+      strokeWidth=".032"
       strokeLinejoin="round"
       opacity={ghost ? 0.65 : 1}
     >
@@ -117,7 +117,9 @@ export function PieceShape({ map, piece, ghost, dim, onHover }: Props) {
       {piece.kind !== 'road' && <ellipse cy=".22" rx=".3" ry=".09" fill="#0b0a08" opacity=".32" stroke="none" />}
       <g
         transform={`scale(${SCALE[piece.kind]})`}
-        style={{ '--mark': `var(--mark-${piece.seat})` } as React.CSSProperties}
+        style={
+          { '--mark': `var(--mark-${piece.seat})`, '--shade': `var(--shade-${piece.seat})` } as React.CSSProperties
+        }
       >
         {piece.wall && (
           <path

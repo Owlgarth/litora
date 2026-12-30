@@ -51,6 +51,25 @@
   --player-coral: #ff6b6b;
   --player-burgundy: #7d0a2e;
   --player-olive: #77751f;
+  /* The line around a piece and a mark. A dark colour gets a light one, so that its shape and its place can be seen;
+     a light colour gets its own colour, much darker. */
+  --edge-light: #f6eed8;
+  --edge-yellow: #615500;
+  --edge-violet: var(--edge-light);
+  --edge-magenta: var(--edge-light);
+  --edge-black: var(--edge-light);
+  --edge-lime: #3b5500;
+  --edge-mint: #175d3f;
+  --edge-turquoise: #00453f;
+  --edge-cyan: #004f61;
+  --edge-periwinkle: #303b61;
+  --edge-navy: var(--edge-light);
+  --edge-plum: var(--edge-light);
+  --edge-orchid: #5d3561;
+  --edge-rose: #614a4f;
+  --edge-coral: #612929;
+  --edge-burgundy: var(--edge-light);
+  --edge-olive: var(--edge-light);
 }
 
 @layer base {

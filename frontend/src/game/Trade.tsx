@@ -4,7 +4,18 @@ import type { Offer, View } from '../api/types'
 import { CardIcon, type Card } from '../art/icons'
 import { openDrawer, send, useGame } from '../store/game'
 import { isRefused, useOffers } from './offers'
-import { CardList, CardPicker, CARDS, nameOf, RESOURCES, seatColor, total, useCardName, type Pile } from './parts'
+import {
+  CardList,
+  CardPicker,
+  CARDS,
+  nameOf,
+  RESOURCES,
+  seatColor,
+  total,
+  useCardName,
+  type Pile,
+  seatPaint,
+} from './parts'
 
 const GOOD_RATE = 3 // everybody has 4:1
 
@@ -101,7 +112,7 @@ function ToPlayers({ view, give, get, original, onSent }: Sides & { original?: O
             aria-pressed={to.includes(seat)}
             onClick={() => mine && setLeft(left.includes(seat) ? left.filter((one) => one !== seat) : [...left, seat])}
           >
-            <i className="dot-seat" style={{ background: seatColor(seat) }} />
+            <i className="dot-seat" style={seatPaint(seat)} />
             {nameOf(players, seat)}
           </button>
         ))}
@@ -175,7 +186,7 @@ function Exchange({ view, targets }: { view: View; targets: number[] }) {
   const resource = wanted && hand[wanted] ? wanted : mine[0]
   if (!resource) return null
   return (
-    <article className="offer panel" data-exchange style={{ borderColor: seatColor(seat) }}>
+    <article className="offer panel" data-exchange style={{ ...seatPaint(seat), borderColor: seatColor(seat) }}>
       <h3>{t('names:card.commodity_exchange')}</h3>
       <div className="row" role="group" aria-label={t('trade.give')}>
         {mine.map((card) => (
@@ -224,7 +235,7 @@ function OfferCard({ offer, view }: { offer: Offer; view: View }) {
     <article
       className={`offer panel${mine ? '' : ' incoming'}`}
       data-offer={offer.id}
-      style={{ borderColor: seatColor(offer.seat) }}
+      style={{ ...seatPaint(offer.seat), borderColor: seatColor(offer.seat) }}
     >
       <h3>
         {title}
@@ -290,7 +301,7 @@ function Answers({ offer, view, busy }: { offer: Offer; view: View; busy: boolea
         const said = offer.accepted.includes(seat) ? 'says_yes' : offer.declined.includes(seat) ? 'says_no' : 'thinks'
         return (
           <li key={seat} className={said === 'says_no' ? 'no' : ''}>
-            <i className="dot-seat" style={{ background: seatColor(seat) }} />
+            <i className="dot-seat" style={seatPaint(seat)} />
             {name}
             <small>{t(`trade.${said}`)}</small>
           </li>

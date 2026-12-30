@@ -48,6 +48,14 @@
   .flat-piece.dim {
     opacity: 0.22;
   }
+  .flat-piece .shade {
+    fill: var(--shade);
+  }
+  .flat-piece .light {
+    fill: none;
+    stroke: #fff;
+    stroke-opacity: 0.55;
+  }
   .flat-piece.glide,
   .flat-figure {
     transition: transform 0.55s ease-in-out;

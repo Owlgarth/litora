@@ -4,7 +4,7 @@ import { Glyph, GlyphAt } from '../art/icons'
 import { pace } from '../settings'
 import { closeMoment, openDrawer, useGame } from '../store/game'
 import type { AttackMoment } from './moment'
-import { nameOf, seatColor } from './parts'
+import { nameOf, seatPaint } from './parts'
 
 const SUSPENSE = 2300 // ms until the result is shown
 
@@ -55,14 +55,12 @@ export function AttackBox({ moment }: { moment: AttackMoment }) {
             const { look, text } = lineOf(seat)
             return (
               <li key={seat} className={look} data-line={seat}>
-                <i className="dot-seat" style={{ background: seatColor(seat) }} />
+                <i className="dot-seat" style={seatPaint(seat)} />
                 <b className="truncate" title={nameOf(players, seat)}>
                   {nameOf(players, seat)}
                 </b>
                 <span className="bar">
-                  <i
-                    style={{ '--w': `${(100 * count) / most}%`, background: seatColor(seat) } as React.CSSProperties}
-                  />
+                  <i style={{ ...seatPaint(seat), '--w': `${(100 * count) / most}%` } as React.CSSProperties} />
                 </span>
                 <Glyph name="shield" size={18} />
                 <b>{count}</b>

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
 import { useGame } from '../store/game'
-import { nameOf, seatColor } from './parts'
+import { nameOf, seatPaint } from './parts'
 
 /** Who won, and where all points come from. */
 export function Summary({ view, onClose }: { view: View; onClose: () => void }) {
@@ -38,7 +38,7 @@ export function Summary({ view, onClose }: { view: View; onClose: () => void }) 
             {lines.map((player) => (
               <tr key={player.seat} data-line={player.seat}>
                 <th scope="row">
-                  <i className="dot-seat" style={{ background: seatColor(player.seat) }} />
+                  <i className="dot-seat" style={seatPaint(player.seat)} />
                   {nameOf(players, player.seat)}
                 </th>
                 {parts.map((part) => (

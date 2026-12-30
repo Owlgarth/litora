@@ -7,7 +7,7 @@ import { pace } from '../settings'
 import { closeMoment, diceLanded, useGame } from '../store/game'
 import { AttackBox, AttackWaits } from './AttackBox'
 import type { DiceMoment, NoteMoment } from './moment'
-import { CardList, nameOf, seatColor, total, useCardName } from './parts'
+import { CardList, nameOf, total, useCardName, seatPaint } from './parts'
 
 const TUMBLE = 1050 // ms until all dice lie still
 // Times for reading, in ms. They do not depend on the speed of the animations.
@@ -94,7 +94,7 @@ function DiceBox({ moment, view, beside }: { moment: DiceMoment; view: View; bes
   const next = landed ? () => closeMoment(id) : land
   const title = (
     <h2>
-      <i style={{ background: seatColor(roll.seat) }} />
+      <i style={seatPaint(roll.seat)} />
       {mine ? t('dice.you_roll') : t('dice.rolls', { name: nameOf(players, roll.seat) })}
     </h2>
   )

@@ -288,7 +288,7 @@ export function FlatBoard(props: BoardProps) {
               <path
                 d="M.4-.12V-.5M.4-.5.72-.4.4-.28ZM.28-.02h.24l.05.16H.23Z"
                 fill={`var(--seat-${merchant.owner})`}
-                stroke="#17121b"
+                stroke={`var(--edge-${merchant.owner})`}
                 strokeWidth=".035"
                 strokeLinejoin="round"
               />

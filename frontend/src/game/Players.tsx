@@ -3,7 +3,7 @@ import type { PlayerPublic, View } from '../api/types'
 import { Glyph } from '../art/icons'
 import { useGame } from '../store/game'
 import { Clock } from './Clock'
-import { nameOf, seatColor, TRACKS } from './parts'
+import { nameOf, TRACKS, seatPaint } from './parts'
 import { Talks } from './Talk'
 
 type Props = { view: View; focus: number | null; onFocus: (seat: number | null) => void }
@@ -29,7 +29,7 @@ export function Players({ view, focus, onFocus }: Props) {
             <button
               aria-pressed={focus === seat}
               data-active={view.meta.active === seat}
-              style={{ '--seat': seatColor(seat), '--mark': `var(--mark-${seat})` } as React.CSSProperties}
+              style={{ ...seatPaint(seat), '--mark': `var(--mark-${seat})` } as React.CSSProperties}
               onClick={() => onFocus(focus === seat ? null : seat)}
             >
               <strong key={vp} data-vp={vp} title={t('game.points', { count: vp })}>

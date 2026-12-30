@@ -11,11 +11,11 @@ import {
   COMMODITIES,
   nameOf,
   RESOURCES,
-  seatColor,
   total,
   TRACKS,
   useCardName,
   type Pile,
+  seatPaint,
 } from './parts'
 
 /** Decisions that are answered with cards. All others are answered on the map. */
@@ -58,7 +58,7 @@ function Others({ view, onLook }: { view: View; onLook: () => void }) {
       <p>
         {others.map((seat) => (
           <span key={seat} className="chip">
-            <i style={{ background: seatColor(seat) }} />
+            <i style={seatPaint(seat)} />
             {t('decide.is_choosing', { name: nameOf(players, seat) })}
           </span>
         ))}
@@ -282,7 +282,7 @@ export function StealWindow({ decision, view }: { decision: OpenDecision; view: 
               disabled={sending !== null}
               onClick={() => answer({ seat })}
             >
-              <i className="dot-seat" style={{ background: seatColor(seat) }} />
+              <i className="dot-seat" style={seatPaint(seat)} />
               <b>{t('ask.steal_from', { name: nameOf(players, seat) })}</b>
               <small>{t('game.cards', { count: view.players[seat]?.hand_count ?? 0 })}</small>
             </button>

@@ -4,7 +4,7 @@ import { forgetTalk, useGame, type Given, type Message } from '../store/game'
 import { EMOJIS } from './emojis'
 import { EventText } from './Log'
 import { useSettings } from '../settings'
-import { nameOf, seatColor } from './parts'
+import { nameOf, seatColor, seatPaint } from './parts'
 import { Words } from './Words'
 
 const SHOWN = 12_000 // milliseconds. Whoever looks at the map needs time to notice it
@@ -27,7 +27,7 @@ function Talk({ message }: { message: Message | Given }) {
     return () => window.clearTimeout(clock)
   }, [seat])
   return (
-    <li className="talk" role="status" data-talk={seat} style={{ borderColor: seatColor(seat) }}>
+    <li className="talk" role="status" data-talk={seat} style={{ ...seatPaint(seat), borderColor: seatColor(seat) }}>
       <b>{nameOf(players, seat)}</b>{' '}
       {message.kind === 'emoji' ? (
         <About given={message} />

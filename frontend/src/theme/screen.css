@@ -304,12 +304,22 @@
     display: grid;
     place-items: center;
     padding-bottom: calc(8 * var(--u));
-    background: linear-gradient(#ffffff2e, #0000 60%), var(--seat);
+    position: relative;
+    isolation: isolate;
+    background: var(--edge);
     clip-path: polygon(0 0, 100% 0, 100% 64%, 50% 100%, 0 64%);
     color: var(--mark);
     font: 700 calc(29 * var(--u)) / 1 var(--font-title);
     font-variant-numeric: lining-nums;
     animation: pop 0.45s;
+  }
+  .players strong::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: max(1.5px, calc(2 * var(--u)));
+    background: linear-gradient(#ffffff2e, #0000 60%), var(--seat);
+    clip-path: polygon(0 0, 100% 0, 100% 64%, 50% 100%, 0 64%);
   }
   .who {
     grid-column: 2 / 6;
@@ -388,7 +398,9 @@
     border-radius: calc(8 * var(--u));
     background: #f4ead2;
     color: #22303a;
-    box-shadow: 0 calc(4 * var(--u)) calc(14 * var(--u)) #0007;
+    box-shadow:
+      inset 1.5px 0 0 var(--edge),
+      0 calc(4 * var(--u)) calc(14 * var(--u)) #0007;
     font-size: max(14px, calc(18 * var(--u)));
     line-height: 1.3;
     overflow-wrap: anywhere;

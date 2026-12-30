@@ -10,6 +10,7 @@ import { useSettings } from '../settings'
 import { BotSettings } from './BotSettings'
 import { Choice } from './Choice'
 import { Page, Panel, Problem } from './Page'
+import { DARK } from '../game/colors'
 
 const COLORS: ColorKey[] = [
   ...(['yellow', 'violet', 'magenta', 'black', 'lime', 'mint', 'turquoise', 'cyan'] as const),
@@ -75,7 +76,11 @@ export function LobbyRoom({ game }: { game: Game }) {
   )
 }
 
-const colorOf = (key: ColorKey) => ({ background: `var(--player-${key})` })
+const colorOf = (key: ColorKey) => ({
+  background: `var(--player-${key})`,
+  // A dark swatch would disappear on the dark panel.
+  boxShadow: DARK.includes(key) ? `0 0 0 1.5px var(--edge-${key})` : undefined,
+})
 
 function Players({ game, work }: { game: Game; work: Work }) {
   const { t } = useTranslation()

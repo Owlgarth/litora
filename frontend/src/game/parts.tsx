@@ -1,5 +1,5 @@
 // Small things that several parts of the game screen use.
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LivePlayer } from '../api/types'
 import { CardIcon, type Card } from '../art/icons'
@@ -17,6 +17,9 @@ export const total = (pile: Record<string, number | undefined>) =>
 export const nameOf = (players: LivePlayer[], seat: number) =>
   players.find((player) => player.seat === seat)?.name ?? ''
 export const seatColor = (seat: number) => `var(--seat-${seat})`
+/** For the styles that paint a mark of a player: the colour and the line around it. */
+export const seatPaint = (seat: number) =>
+  ({ '--seat': seatColor(seat), '--edge': `var(--edge-${seat})` }) as CSSProperties
 
 export function useCardName() {
   const { t } = useTranslation()

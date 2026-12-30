@@ -1,8 +1,10 @@
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import * as THREE from 'three'
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
 import type { BoardMap } from '../geometry'
 import type { BoardProps, Ghost } from '../marks'
 import { pose, type Piece, type PieceKind } from '../pieces'
+import { edgeGeometry, edgeMaterial } from './edges'
 import {
   crownGeometry,
   dashGeometry,
@@ -41,16 +43,22 @@ function stand(map: BoardMap, { kind, at }: Piece): { position: V3; turn: number
   return { position: [x, 0, y], turn: Math.cos(path) < 0 ? path + Math.PI : path }
 }
 
+/** Lies inside of the mesh of a piece, so it is moved, turned and scaled with it. */
+function Edges({ kind, color, look }: { kind: PieceKind; color: string; look: Look }) {
+  const lines = useMemo(() => new LineSegments2(edgeGeometry(kind), edgeMaterial(color, look)), [kind, color, look])
+  return <primitive object={lines} />
+}
+
 type PieceProps = { map: BoardMap; piece: Piece; colors: SeatColors; look: Look }
 const PieceMesh = memo(function PieceMesh({ map, piece, colors, look }: PieceProps) {
   const { kind, seat, level = 1, active, canAct, wall, capital, laidDown } = piece
   const { position, turn } = stand(map, piece)
-  const { color, mark } = colors[seat] ?? { color: '#888888', mark: '#201b26' }
+  const { color, mark, edge } = colors[seat] ?? { color: '#888888', mark: '#201b26', edge: '#201b26' }
   const material = seatMaterial(color, look)
   const shadow = look === 'normal'
   const painted = look === 'dim' ? paleMaterial : paintedMaterial
   if (kind === 'knight') {
-    const shield = shieldMaterial(`${color}|${mark}|${level}|${active ? 'active' : 'rests'}|${look}`)
+    const shield = shieldMaterial(`${color}|${mark}|${level}|${active ? 'active' : 'rests'}|${look}|${edge}`)
     return (
       <Mover at={position}>
         {active && (
@@ -60,7 +68,9 @@ const PieceMesh = memo(function PieceMesh({ map, piece, colors, look }: PiecePro
             position={[0, 0, -0.1]}
             scale={0.94 + 0.08 * level}
             castShadow={shadow}
-          />
+          >
+            <Edges kind="knight" color={edge} look={look} />
+          </mesh>
         )}
         <mesh
           geometry={signGeometry('0.25')}
@@ -84,7 +94,9 @@ const PieceMesh = memo(function PieceMesh({ map, piece, colors, look }: PiecePro
         scale={SCALE[kind]}
         castShadow={shadow}
         receiveShadow={shadow}
-      />
+      >
+        <Edges kind={kind} color={edge} look={look} />
+      </mesh>
       {wall && <mesh geometry={wallGeometry('wall')} material={painted} castShadow={shadow} />}
       {capital && (
         <mesh
@@ -145,7 +157,11 @@ export function Pieces({ map, pieces, robber, pirate, merchant, focus = null, gh
       )}
       {market && merchant && (
         <Mover at={[market.x + 0.42, TILE_TOP, market.y + 0.02]}>
-          <mesh geometry={poleGeometry('pole')} material={paintedMaterial} castShadow />
+          <mesh
+            geometry={poleGeometry(colors[merchant.owner]?.edge ?? '#201b26')}
+            material={paintedMaterial}
+            castShadow
+          />
           <mesh
             geometry={flagGeometry('flag')}
             material={seatMaterial(colors[merchant.owner]?.color ?? '#888888', 'normal')}

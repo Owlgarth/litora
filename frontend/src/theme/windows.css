@@ -23,7 +23,19 @@
     height: calc(17 * var(--u));
     margin-right: calc(8 * var(--u));
     vertical-align: calc(-2 * var(--u));
-    background-image: linear-gradient(#ffffff4d, #ffffff1f) !important;
+    position: relative;
+    background: var(--edge);
+    clip-path: polygon(0 0, 100% 0, 100% 64%, 50% 100%, 0 64%);
+  }
+  /* The colour inside, the line around it shows the colour below. */
+  .dot-seat::before,
+  .chip i::before,
+  .log .turn i::before,
+  .dicebox h2 i::before {
+    content: '';
+    position: absolute;
+    inset: max(1px, calc(1.5 * var(--u)));
+    background: linear-gradient(#ffffff4d, #ffffff1f), var(--seat);
     clip-path: polygon(0 0, 100% 0, 100% 64%, 50% 100%, 0 64%);
   }
 
@@ -518,6 +530,13 @@
     border-left: calc(6 * var(--u)) solid;
     animation: deal 0.25s backwards;
   }
+  /* A light line around the card of a dark colour. Without it, its border would disappear. */
+  .offer.panel {
+    box-shadow:
+      0 0 0 1.5px var(--edge),
+      0 6px 22px #0007,
+      inset 0 1px #ffffff1a;
+  }
   .offer h3 {
     display: flex;
     align-items: center;
@@ -716,6 +735,7 @@
     padding: calc(7 * var(--u)) calc(12 * var(--u));
     border-left: calc(5 * var(--u)) solid;
     border-radius: calc(9 * var(--u));
+    box-shadow: inset 1.5px 0 0 var(--edge);
     background: #f4ead2;
     color: #22303a;
     overflow-wrap: anywhere;
@@ -1249,7 +1269,8 @@
     overflow: hidden;
   }
   .attack li .bar i {
-    background-image: linear-gradient(#ffffff40, #ffffff10) !important;
+    background: linear-gradient(#ffffff40, #ffffff10), var(--seat);
+    box-shadow: inset 0 0 0 1.5px var(--edge);
     display: block;
     height: 100%;
     width: var(--w);

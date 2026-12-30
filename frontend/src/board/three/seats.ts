@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { keep } from './models'
 
-export type SeatColors = { color: string; mark: string }[]
+export type SeatColors = { color: string; mark: string; edge: string }[]
 
 /** Reads what `seatColors` has written into the game screen. */
 export function readSeatColors(): SeatColors {
@@ -12,6 +12,7 @@ export function readSeatColors(): SeatColors {
   return [0, 1, 2, 3].map((seat) => ({
     color: style.getPropertyValue(`--seat-${seat}`).trim() || '#888888',
     mark: style.getPropertyValue(`--mark-${seat}`).trim() || '#201b26',
+    edge: style.getPropertyValue(`--edge-${seat}`).trim() || '#201b26',
   }))
 }
 
@@ -36,6 +37,10 @@ export function seatMaterial(color: string, look: Look): THREE.MeshStandardMater
     flatShading: true,
     roughness: 0.8,
     color: paint,
+    // The faces step back a little, so that the lines on their corners show in full.
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
     // Some light of its own: the sides that face the player lie in the shade, and the colour has to stay clear.
     emissive: paint,
     emissiveIntensity: 0.22,

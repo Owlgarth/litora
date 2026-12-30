@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { Emoji, Target } from '../api/types'
 import { react, reactionKey, useGame } from '../store/game'
 import { EMOJI_NAMES, EMOJIS, TONES } from './emojis'
-import { nameOf, seatColor } from './parts'
+import { nameOf, seatPaint } from './parts'
 
 const ROOM = 150 // px, what the box with the emojis needs above a line
 
@@ -35,7 +35,7 @@ export function Reactions({ target, id, open, onOpen }: Props) {
         >
           {EMOJIS[emoji]}
           {by(emoji).map((seat) => (
-            <i key={seat} className="dot-seat" style={{ background: seatColor(seat) }} />
+            <i key={seat} className="dot-seat" style={seatPaint(seat)} />
           ))}
         </button>
       ))}

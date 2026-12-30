@@ -91,15 +91,15 @@ export const dashGeometry = once<'dash', THREE.BufferGeometry>(() =>
 )
 
 /** The pole of the Trader. The flag on it has the colour of the owner. */
-export const poleGeometry = once<'pole', THREE.BufferGeometry>(() =>
+export const poleGeometry = once((edge: string) =>
   merge([
     part(cylinder(0.13, 0.17, 0.07, 12), '#6b4a2f', [0, 0.035, 0]),
     part(cylinder(0.026, 0.026, 0.86, 6), '#3a2d1e', [0, 0.46, 0]),
     part(ball(0.05), '#d9b264', [0, 0.91, 0]),
-    part(box(0.44, 0.31, 0.02), '#17121b', [0.235, 0.7, 0], [-0.5, 0, 0]),
+    part(box(0.44, 0.31, 0.02), edge, [0.235, 0.7, 0], [-0.5, 0, 0]), // the line around the flag
   ]),
 )
-/** A little in front of its dark border, and turned towards the camera. */
+/** A little in front of its border, and turned towards the camera. */
 export const flagGeometry = once<'flag', THREE.BufferGeometry>(() =>
   merge([part(box(0.385, 0.255, 0.03), '#ffffff', [0.235, 0.705, 0.008], [-0.5, 0, 0])]),
 )
@@ -131,9 +131,9 @@ export const figureGeometry = once((kind: 'bandit' | 'corsair') =>
   ),
 )
 
-/** The round shield of a Warden, the same sign as on the flat board. The key: colour|mark|level|active or rests|look. */
+/** The shield of a Warden, the same sign as on the flat board. The key: colour|mark|level|active or rests|look|edge. */
 export const shieldMaterial = once((key: string) => {
-  const [color = '', mark = '', level = '1', state, look] = key.split('|')
+  const [color = '', mark = '', level = '1', state, look, edge = '#000'] = key.split('|')
   const active = state === 'active'
   const map = sign((c) => {
     c.lineCap = c.lineJoin = 'round'
@@ -150,8 +150,8 @@ export const shieldMaterial = once((key: string) => {
     }
     c.fillStyle = color
     c.fill(shield(1))
-    c.lineWidth = 11
-    c.strokeStyle = '#000a'
+    c.lineWidth = 13
+    c.strokeStyle = edge
     c.stroke(shield(1))
     if (!active) {
       c.fillStyle = '#e9dcbc'

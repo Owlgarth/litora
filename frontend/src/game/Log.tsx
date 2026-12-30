@@ -5,7 +5,7 @@ import i18n from '../i18n'
 import { useSettings } from '../settings'
 import { reactionKey, useGame, type Message } from '../store/game'
 import type { Track } from './mode'
-import { CardList, nameOf, seatColor, useCardName, type Pile } from './parts'
+import { CardList, nameOf, seatColor, useCardName, type Pile, seatPaint } from './parts'
 import { Words } from './Words'
 import type { Card } from '../art/icons'
 import { Reactions } from './Reactions'
@@ -114,7 +114,7 @@ function NoteLine({ note, view, picking, onPick }: { note: Message; view: View }
   const mine = note.seat === me.seat
   return (
     <li className={`said${mine ? ' mine' : ''}`} data-note="talk" data-message={note.id}>
-      <p style={{ borderColor: seatColor(note.seat) }}>
+      <p style={{ ...seatPaint(note.seat), borderColor: seatColor(note.seat) }}>
         {!mine && <b>{nameOf(players, note.seat)}</b>}
         {note.to !== null && (
           <small>{note.to === me.seat ? t('table.to_you') : t('table.to', { name: nameOf(players, note.to) })}</small>
@@ -138,7 +138,7 @@ function Line({ event, onShow, picking, onPick }: { event: SeenEvent } & Props &
   if (type === 'TurnStarted') {
     return (
       <li className="turn">
-        <i style={{ background: seatColor(seat ?? 0) }} />
+        <i style={seatPaint(seat ?? 0)} />
         {t('log:TurnStarted', { turn: payload.turn, name: nameOf(players, seat ?? 0) })}
       </li>
     )
