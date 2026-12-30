@@ -65,7 +65,7 @@
   "bots": {
     "title": "Bot settings",
     "offers": "Trade offers per turn",
-    "offers_help": "Only Medium bots make offers.",
+    "offers_help": "Easy bots never make offers.",
     "none": "None",
     "speed": "Speed of the bots",
     "fast": "Fast",

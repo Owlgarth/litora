@@ -50,49 +50,55 @@ class MediumBot:
 
     def choose(self, game: BotInput) -> Command:
         view, legal = game.view, game.view["legal"]
-        position = position_of(view, game.topo)
+        position = position_of(view, game.topo, game.wish.pressure_seat)
+        look = Outlook(position, game.wish.focus)
         if legal["decisions"]:
             decision = legal["decisions"][0]
             return ResolveDecision(decision["id"], _answer(replace(game, rng=random.Random(0)), position, decision))
         if offers := waits_for(view, position.seat):
-            return _respond(Outlook(position), offers[0])
+            return respond(look, offers[0])
         if legal["setup"]:
-            return _set_up(Outlook(position), legal["setup"])
+            return _set_up(look, legal["setup"])
         if card := play_card(position):
             return card
         if legal["can_roll"]:
             return RollDice()
         if "build" in legal:
-            return _act(Outlook(position), game.offers_left)
+            return act(look, game.offers_left, game.wish.plan)
         return EndTurn()
 
 
+def setup_value(look: Outlook, vertex: str) -> float:
+    """Many cards, and with my other building as many kinds of them as possible."""
+    game, first = look.game, look.game.view["meta"]["phase"] == "SETUP_R1"
+    here = {card for hex in hexes_at(game.topo, vertex) for card in yields(game.hexes[hex]["terrain"], city=not first)}
+    kinds = here | {card for card, number in game.my_income.items() if number}
+    result = look.spot_flow(vertex, city=not first) + KIND * len(kinds)
+    result += HARBOR if vertex in game.harbor_vertices else 0
+    if not first:
+        result += COMMODITY if here & set(COMMODITIES) else 0
+        result += (0.15 if "ore" in kinds else 0) + (0.2 if "grain" in kinds else 0)
+    return result
+
+
 def _set_up(look: Outlook, setup: SetupActions) -> Command:
-    game, vertices = look.game, setup.get("vertices")
+    vertices = setup.get("vertices")
     if not vertices:
-        piece, edge = setup_road(game, setup["edges"])
+        piece, edge = setup_road(look.game, setup["edges"])
         return PlaceSetupRoute(edge, piece)
-    first = game.view["meta"]["phase"] == "SETUP_R1"
-
-    def value(vertex: str) -> float:
-        """Many cards, and with my other building as many kinds of them as possible."""
-        here = {
-            card for hex in hexes_at(game.topo, vertex) for card in yields(game.hexes[hex]["terrain"], city=not first)
-        }
-        kinds = here | {card for card, number in game.my_income.items() if number}
-        result = look.spot_flow(vertex, city=not first) + KIND * len(kinds)
-        result += HARBOR if vertex in game.harbor_vertices else 0
-        if not first:
-            result += COMMODITY if here & set(COMMODITIES) else 0
-            result += (0.15 if "ore" in kinds else 0) + (0.2 if "grain" in kinds else 0)
-        return result
-
-    best = max(vertices, key=value)
-    return PlaceSetupSettlement(best) if first else PlaceSetupCity(best)
+    return setup_command(look, max(vertices, key=lambda vertex: setup_value(look, vertex)))
 
 
-def _act(look: Outlook, offers_left: int) -> Command:
-    """One command of the action phase. Everything here costs something, so the turn always ends."""
+def setup_command(look: Outlook, vertex: str) -> Command:
+    first = look.game.view["meta"]["phase"] == "SETUP_R1"
+    return PlaceSetupSettlement(vertex) if first else PlaceSetupCity(vertex)
+
+
+def act(look: Outlook, offers_left: int, plan: str = "") -> Command:
+    """One command of the action phase. Everything here costs something, so the turn always ends.
+
+    `plan` is the key of a goal that somebody else has chosen. If it is not possible, the best one leads.
+    """
     game, legal = look.game, look.game.view["legal"]
     if chase := _chase_robber(game, legal["knights"]):
         return chase
@@ -100,6 +106,8 @@ def _act(look: Outlook, offers_left: int) -> Command:
     if resources and (seats := legal.get("exchange_targets")):
         return CommodityExchangeOffer(seats[0], max(resources, key=lambda card: game.hand[card]))
     goals = all_goals(look)
+    if plan:
+        goals.sort(key=lambda goal: (not look.wins_now(goal), goal.key != plan))
     if goals:
         first = goals[0]
         offer = _offer(look, first) if offers_left > 0 else None
@@ -116,7 +124,7 @@ def _act(look: Outlook, offers_left: int) -> Command:
 def _offer(look: Outlook, goal: Goal) -> Command | None:
     """One card for one card, if only one is missing for the next step."""
     game, trade = look.game, look.game.view["legal"]["trade"]
-    missing = _missing(game.hand, goal.step_cost)
+    missing = missing_cards(game.hand, goal.step_cost)
     if not trade or not trade["can_propose"] or sum(missing.values()) != 1:
         return None
     want = next(iter(missing))
@@ -127,13 +135,13 @@ def _offer(look: Outlook, goal: Goal) -> Command | None:
         for card, number in game.hand.items()
         if number > goal.cost.get(card, 0) and card not in refused
     }
-    seats = [seat for seat in game.others if game.view["players"][seat]["hand_count"] and _may_help(game, seat)]
+    seats = [seat for seat in game.others if game.view["players"][seat]["hand_count"] and may_help(game, seat)]
     if not spare or not seats:
         return None
     return ProposeTrade({max(spare, key=lambda card: spare[card]): 1}, {want: 1}, seats)
 
 
-def _may_help(game: Position, seat: int) -> bool:
+def may_help(game: Position, seat: int) -> bool:
     """No trade with somebody who almost wins."""
     return game.view["meta"]["vp_target"] - game.vp(seat) > ALMOST_WON
 
@@ -141,26 +149,26 @@ def _may_help(game: Position, seat: int) -> bool:
 def _confirm(look: Outlook, goal: Goal) -> Command | None:
     """Somebody has accepted, and the trade still helps the goal. The one with the fewest points gets it."""
     game = look.game
-    missing, spare = _missing(game.hand, goal.cost), minus(game.hand, goal.cost)
+    missing, spare = missing_cards(game.hand, goal.cost), minus(game.hand, goal.cost)
     for offer in game.view["offers"]:
         if offer["seat"] != game.seat or not offer["accepted"]:
             continue
-        if missing.keys() & offer["receive"].keys() and not _missing(spare, offer["give"]):
+        if missing.keys() & offer["receive"].keys() and not missing_cards(spare, offer["give"]):
             return ConfirmTrade(offer["id"], min(offer["accepted"], key=game.vp))
     return None
 
 
-def _respond(look: Outlook, offer: OfferView) -> Command:
+def respond(look: Outlook, offer: OfferView) -> Command:
     """Yes only to what brings me closer to something. `receive` is what the other one gets."""
     game, hand = look.game, look.game.hand
     good = False
-    if _may_help(game, offer["seat"]) and not _missing(hand, offer["receive"]):
+    if may_help(game, offer["seat"]) and not missing_cards(hand, offer["receive"]):
         after = plus(minus(hand, offer["receive"]), offer["give"])
-        good = _hand_value(look, after) > _hand_value(look, hand) + BETTER
+        good = hand_value(look, after) > hand_value(look, hand) + BETTER
     return RespondTrade(offer["id"], "accept" if good else "decline")
 
 
-def _hand_value(look: Outlook, hand: Cards) -> float:
+def hand_value(look: Outlook, hand: Cards) -> float:
     """How close these cards are to everything that I could buy."""
     game = look.game
     me = game.view["players"][game.seat]
@@ -173,7 +181,7 @@ def _hand_value(look: Outlook, hand: Cards) -> float:
     return near + 0.02 * sum(WORTH[card] * number for card, number in hand.items())
 
 
-def _missing(hand: Cards, cost: Cards) -> Cards:
+def missing_cards(hand: Cards, cost: Cards) -> Cards:
     return {card: number - hand.get(card, 0) for card, number in cost.items() if number > hand.get(card, 0)}
 
 
@@ -207,7 +215,7 @@ def _on_the_side(look: Outlook, first: Goal, goal: Goal) -> Command | None:
 def _step(look: Outlook, goal: Goal, keep: Cards) -> Command | None:
     """The first step itself, or one trade with the bank if the step is certain after some trades."""
     hand, cost, rates = look.game.hand, goal.step_cost, look.rates
-    missing = _missing(hand, cost)
+    missing = missing_cards(hand, cost)
     if not missing:
         return goal.command
     bank = look.game.view["bank"]["cards"]

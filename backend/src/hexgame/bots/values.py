@@ -25,6 +25,7 @@ class Position:
     cities: frozenset[str]  # crossings with a city that produces like one
     knights: dict[str, int]  # crossing -> owner
     routes: dict[str, tuple[int, RouteKind]]  # edge -> owner and kind
+    pressure: int | None = None  # a player who counts as more dangerous than they are
 
     @property
     def hand(self) -> Cards:
@@ -51,7 +52,7 @@ class Position:
         return frozenset(vertex for edge in edges for vertex in ends_of(self.topo, edge))
 
 
-def position_of(view: View, topo: Topology) -> Position:
+def position_of(view: View, topo: Topology, pressure: int | None = None) -> Position:
     board = view["board"]
     return Position(
         view=view,
@@ -62,6 +63,7 @@ def position_of(view: View, topo: Topology) -> Position:
         cities=frozenset(building["vertex"] for building in board["buildings"] if building["kind"] == "city"),
         knights={knight["vertex"]: knight["owner"] for knight in board["knights"]},
         routes={route["edge"]: (route["owner"], route["kind"]) for route in board["routes"]},
+        pressure=pressure,
     )
 
 

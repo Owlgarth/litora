@@ -158,3 +158,15 @@ class RejectedCommand(Base):
     error_code: Mapped[str]
     rule_id: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class LobbyMessage(Base):
+    """What somebody has written in the waiting room. The text of a stranger. The start of the game deletes it."""
+
+    __tablename__ = "lobby_messages"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    game_id: Mapped[UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"))
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    text: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

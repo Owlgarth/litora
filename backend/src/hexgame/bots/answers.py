@@ -19,13 +19,14 @@ from hexgame.engine.view import KnightView, OpenDecision, ProgressCardView
 from hexgame.engine.words import Cards, CardType, Json
 
 ALMOST_WON = 3  # points that are missing
+PRESSURE = 0.5  # more threat for a player who has to be held back
 
 
 def threat(game: Position, seat: int) -> float:
     """How much I want to stop another player: more if they are ahead of me or almost win."""
     ahead = max(0, game.vp(seat) - game.vp(game.seat))
     missing = game.view["meta"]["vp_target"] - game.vp(seat)
-    return 1 + 0.25 * ahead + (1 if missing <= ALMOST_WON else 0)
+    return 1 + 0.25 * ahead + (1 if missing <= ALMOST_WON else 0) + (PRESSURE if seat == game.pressure else 0)
 
 
 def robber_value(game: Position, hex: str) -> float:
@@ -78,8 +79,14 @@ def _knight_at(game: Position, vertex: str) -> KnightView:
     return next(knight for knight in game.view["board"]["knights"] if knight["vertex"] == vertex)
 
 
+def best_victim(game: Position, candidates: list[int]) -> int:
+    """Whom to steal from: a dangerous player with many cards."""
+    return max(candidates, key=lambda seat: threat(game, seat) * game.view["players"][seat]["hand_count"])
+
+
 def answer(bot: BotInput, decision: OpenDecision) -> Json:
-    game, rng, data = position_of(bot.view, bot.topo), bot.rng, decision["payload"]
+    game, rng = position_of(bot.view, bot.topo, bot.wish.pressure_seat), bot.rng
+    data = decision["payload"]
     bank = only(bot.view["bank"]["cards"], RESOURCES)
     match decision["kind"]:
         case "discard_cards" | "give_cards":
@@ -94,8 +101,7 @@ def answer(bot: BotInput, decision: OpenDecision) -> Json:
         case "move_pirate":
             return {"hex": max(data["allowed_hexes"], key=lambda hex: pirate_value(game, hex))}
         case "choose_steal_victim":
-            players = bot.view["players"]
-            return {"seat": max(data["candidates"], key=lambda seat: threat(game, seat) * players[seat]["hand_count"])}
+            return {"seat": best_victim(game, data["candidates"])}
         case "choose_free_resource":
             return {"resource": next(iter(dearest(game, 1, bank)), None)}
         case "choose_gold_resources":

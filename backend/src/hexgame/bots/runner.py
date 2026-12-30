@@ -4,7 +4,7 @@ import random
 
 from hexgame.bots.easy import EasyBot, waits_for
 from hexgame.bots.medium import MediumBot
-from hexgame.bots.policy import BotInput, BotPolicy
+from hexgame.bots.policy import BotInput, BotPolicy, Wish
 from hexgame.engine.commands import (
     Command,
     DiscardProgressCard,
@@ -37,11 +37,12 @@ def seats_to_ask(view: View) -> list[int]:
 
 
 def choose_command(
-    difficulty: str, view: View, topo: Topology, seed: str, offers_left: int = 0
+    difficulty: str, view: View, topo: Topology, seed: str, offers_left: int = 0, wish: Wish | None = None
 ) -> tuple[Command, str | None]:
     """The command of a bot. If the bot fails, the safe default and what went wrong."""
     try:
-        return POLICIES[difficulty].choose(BotInput(view, topo, random.Random(seed), offers_left)), None
+        game = BotInput(view, topo, random.Random(seed), offers_left, wish or Wish())
+        return POLICIES[difficulty].choose(game), None
     except Exception as problem:
         # The only place where every error is caught: a bot with a mistake must not stop the game of the others.
         return safe_default(view, topo), f"{type(problem).__name__}: {problem}"

@@ -27,7 +27,7 @@ def _taken_by_other(game: Position, vertex: str) -> bool:
     return any(pieces.get(vertex, game.seat) != game.seat for pieces in (game.buildings, game.knights))
 
 
-def _free_edges(game: Position, vertex: str, kind: RouteKind) -> list[str]:
+def free_edges(game: Position, vertex: str, kind: RouteKind) -> list[str]:
     """Free edges at a crossing where this kind can be built. No ships next to the pirate."""
     topo, pirate = game.topo, game.view["board"]["pirate"]
     fits = topo.edge_is_land if kind == "road" else topo.edge_is_sea
@@ -53,7 +53,7 @@ def ways(game: Position, kind: RouteKind) -> dict[str, Way]:
         # A piece of somebody else can be the end of a way, but the way cannot go on there.
         if way.steps == MAX_STEPS or _taken_by_other(game, vertex):
             continue
-        for edge in _free_edges(game, vertex, kind):
+        for edge in free_edges(game, vertex, kind):
             far = next(end for end in ends_of(game.topo, edge) if end != vertex)
             if far not in found:
                 found[far] = Way(way.steps + 1, way.first or edge)

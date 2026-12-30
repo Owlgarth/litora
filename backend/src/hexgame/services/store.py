@@ -213,7 +213,7 @@ async def load_state(db: AsyncSession, game: Game, step: int | None = None) -> G
     return state
 
 
-async def events_after(db: AsyncSession, game_id: UUID, seq: int, limit: int) -> list[tuple[int, Event]]:
+async def events_after(db: AsyncSession, game_id: UUID, seq: int, limit: int | None) -> list[tuple[int, Event]]:
     """The events after this number, with their own numbers."""
     query = select(StoredEvent).where(StoredEvent.game_id == game_id, StoredEvent.seq > seq)
     rows = await db.scalars(query.order_by(StoredEvent.seq).limit(limit))

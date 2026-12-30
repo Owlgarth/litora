@@ -7,6 +7,7 @@ from math import comb, floor, sqrt
 
 from hexgame.bots.building import islands_at, route_length, ways
 from hexgame.bots.cards import best_city
+from hexgame.bots.policy import Focus
 from hexgame.bots.values import Position, can_settle, hexes_at, pips, spot_value, yields
 from hexgame.engine.commands import (
     ActivateKnight,
@@ -65,6 +66,7 @@ RAIDERS = 1.8  # how much an attack counts
 NEVER = 25.0  # rounds
 LONGEST_WAIT = 40  # half rounds
 FASTER_OTHERS = 0.85  # for each road or ship on the way to a village
+FOCUS = 1.25  # goals of the kind that somebody else wants
 CITY_LOSS = 1.2  # what a city brings more than a village in one round
 
 
@@ -76,6 +78,31 @@ class Goal:
     step_cost: Cards  # the price of the first step
     command: Command  # the first step
     points: int = 0  # what the first step brings at once
+    place: str = ""  # where, or on which track, if there can be several goals with this name
+
+    @property
+    def key(self) -> str:
+        """So that the same goal is found again after the next command."""
+        return f"{self.name} {self.place}".rstrip()
+
+
+def fits(goal: Goal, focus: Focus) -> bool:
+    """Whether this is a goal of the kind that somebody else wants."""
+    match focus:
+        case "none":
+            return False
+        case "expand":
+            return goal.name == "village"
+        case "cities":
+            return goal.name == "city"
+        case "science" | "trade" | "politics":
+            return goal.key == f"improvement {focus}"
+        case "knights":
+            return goal.name in ("wake", "promote", "recruit")
+        case "route":
+            return goal.name == "great road"
+        case "sea":
+            return isinstance(goal.command, BuildShip)
 
 
 def plus(*piles: Cards) -> Cards:
@@ -91,6 +118,7 @@ class Outlook:
     """How my cards and the game will probably go on."""
 
     game: Position
+    focus: Focus = "none"
 
     @cached_property
     def players(self) -> int:
@@ -152,12 +180,23 @@ class Outlook:
                 too_early = middle
         return enough / 2 if enough <= LONGEST_WAIT else NEVER
 
-    def score(self, goal: Goal) -> float:
+    def value(self, goal: Goal) -> float:
         """The best goal has a high payoff, is near and costs little."""
-        meta, waiting = self.game.view["meta"], self.eta(goal.cost, self.game.hand)
-        value = goal.payoff / (1 + waiting) ** 2 / sqrt(sum(goal.cost.values()) + 3)
-        wins = goal.points and self.game.vp(self.game.seat) + goal.points >= meta["vp_target"]
-        return value + (100 if wins else 0)
+        payoff = goal.payoff * (FOCUS if fits(goal, self.focus) else 1)
+        waiting = self.eta(goal.cost, self.game.hand)
+        return payoff / (1 + waiting) ** 2 / sqrt(sum(goal.cost.values()) + 3)
+
+    def wins(self, goal: Goal) -> bool:
+        """With its first step, I have enough points."""
+        target = self.game.view["meta"]["vp_target"]
+        return goal.points > 0 and self.game.vp(self.game.seat) + goal.points >= target
+
+    def wins_now(self, goal: Goal) -> bool:
+        return self.wins(goal) and self.eta(goal.step_cost, self.game.hand) == 0
+
+    def score(self, goal: Goal) -> float:
+        """What wins the game comes before everything else."""
+        return self.value(goal) + (100 if self.wins(goal) else 0)
 
     # --- The Raiders ---
 
@@ -208,7 +247,7 @@ def _villages(look: Outlook) -> Iterator[Goal]:
 
     for vertex in build["settlement"]["vertices"]:
         payoff, points = value(vertex)
-        yield Goal("village", payoff, COST_SETTLEMENT, COST_SETTLEMENT, BuildSettlement(vertex), points)
+        yield Goal("village", payoff, COST_SETTLEMENT, COST_SETTLEMENT, BuildSettlement(vertex), points, vertex)
     for kind, price in PIECES.items():
         for vertex, way in ways(game, kind).items():
             if not way.steps or way.steps > supply[kind] or way.first not in build[kind]["edges"]:
@@ -216,7 +255,7 @@ def _villages(look: Outlook) -> Iterator[Goal]:
             if can_settle(game, vertex):
                 payoff = value(vertex)[0] * FASTER_OTHERS**way.steps
                 cost = plus(*[price] * way.steps, COST_SETTLEMENT)
-                yield Goal("village", payoff, cost, price, _piece(kind, way.first))
+                yield Goal("village", payoff, cost, price, _piece(kind, way.first), place=vertex)
 
 
 def _piece(kind: RouteKind, edge: str) -> Command:
@@ -226,7 +265,7 @@ def _piece(kind: RouteKind, edge: str) -> Command:
 def _cities(look: Outlook) -> Iterator[Goal]:
     for vertex in look.game.view["legal"]["build"]["city"]["vertices"]:
         more = look.spot_flow(vertex, city=True) - look.spot_flow(vertex)
-        yield Goal("city", 1 + look.growth(more), COST_CITY, COST_CITY, BuildCity(vertex), 1)
+        yield Goal("city", 1 + look.growth(more), COST_CITY, COST_CITY, BuildCity(vertex), 1, vertex)
 
 
 def _improvements(look: Outlook) -> Iterator[Goal]:
@@ -246,7 +285,7 @@ def _improvements(look: Outlook) -> Iterator[Goal]:
         cost: Cards = {TRACK_COMMODITY[track]: level}
         place = best_city(game, entry["metropolis_vertices"]) if entry["gives_metropolis"] else None
         points = VP_METROPOLIS if place else 0
-        yield Goal("improvement", payoff, cost, cost, ImproveCity(track, place), points)
+        yield Goal("improvement", payoff, cost, cost, ImproveCity(track, place), points, track)
 
 
 def _great_road(look: Outlook) -> Iterator[Goal]:
