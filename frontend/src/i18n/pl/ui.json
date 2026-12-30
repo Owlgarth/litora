@@ -141,6 +141,32 @@
     "to_3d": "Pokaż mapę w 3D",
     "to_flat": "Pokaż płaską mapę"
   },
+  "harbor": {
+    "brick": {
+      "name": "Przystań: glina",
+      "deal": "2 karty gliny za 1 wybraną kartę"
+    },
+    "lumber": {
+      "name": "Przystań: drewno",
+      "deal": "2 karty drewna za 1 wybraną kartę"
+    },
+    "wool": {
+      "name": "Przystań: runo",
+      "deal": "2 karty runa za 1 wybraną kartę"
+    },
+    "grain": {
+      "name": "Przystań: ziarno",
+      "deal": "2 karty ziarna za 1 wybraną kartę"
+    },
+    "ore": {
+      "name": "Przystań: żelazo",
+      "deal": "2 karty żelaza za 1 wybraną kartę"
+    },
+    "generic": {
+      "name": "Przystań 3:1",
+      "deal": "3 takie same karty za 1 wybraną kartę"
+    }
+  },
   "game": {
     "you": "Ty",
     "bot": "Bot",

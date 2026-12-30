@@ -139,6 +139,32 @@
     "to_3d": "Show the map in 3D",
     "to_flat": "Show the flat map"
   },
+  "harbor": {
+    "brick": {
+      "name": "Clay harbor",
+      "deal": "2 Clay for 1 card of your choice"
+    },
+    "lumber": {
+      "name": "Timber harbor",
+      "deal": "2 Timber for 1 card of your choice"
+    },
+    "wool": {
+      "name": "Fleece harbor",
+      "deal": "2 Fleece for 1 card of your choice"
+    },
+    "grain": {
+      "name": "Grain harbor",
+      "deal": "2 Grain for 1 card of your choice"
+    },
+    "ore": {
+      "name": "Iron harbor",
+      "deal": "2 Iron for 1 card of your choice"
+    },
+    "generic": {
+      "name": "General harbor",
+      "deal": "3 cards of one kind for 1 card of your choice"
+    }
+  },
   "game": {
     "you": "You",
     "bot": "Bot",

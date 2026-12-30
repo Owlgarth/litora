@@ -146,6 +146,48 @@
     opacity: 0.75;
   }
 
+  .harbor-mark {
+    cursor: help;
+    outline: none;
+    pointer-events: auto;
+  }
+  .harbor-mark .hit {
+    fill: transparent;
+  }
+  .harbor-mark .ring {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 0.05;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .harbor-mark.on .ring {
+    opacity: 1;
+  }
+  /* What a harbor does, next to it. It takes no tap: whatever lies under it can still be tapped. */
+  .harbor-tip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 20;
+    pointer-events: none;
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    column-gap: calc(12 * var(--u));
+    max-width: min(calc(360 * var(--u)), 80vw);
+    padding: calc(10 * var(--u)) calc(14 * var(--u));
+    line-height: 1.25;
+  }
+  .harbor-tip > :first-child {
+    grid-row: span 2;
+  }
+  .harbor-tip strong {
+    color: var(--color-gold);
+    font-family: var(--font-title);
+    font-size: max(16px, calc(21 * var(--u)));
+  }
+
   .flat-glow {
     fill: #fff3b0;
     pointer-events: none;

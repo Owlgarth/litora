@@ -34,6 +34,7 @@ const lineMaterial = keep(
 )
 
 const TURN = 0.7 // seconds
+export const HARBOR_OUT = 0.8 // how far out at sea the marker of a harbor lies
 type TileProps = { hex: Hex; x: number; y: number; style: BoardProps['style']; blocked: boolean }
 const Tile = memo(function Tile({ hex: now, x, y, style, blocked }: TileProps) {
   const [shown, setShown] = useState(now)
@@ -132,7 +133,7 @@ function Harbors({ map, harbors }: Pick<BoardProps, 'map' | 'harbors'>) {
         <mesh
           geometry={signGeometry('0.35')}
           material={harborMaterial(type ?? 'generic')}
-          position={[edge.x + dx * 0.8, 0.27, edge.y + dy * 0.8]}
+          position={[edge.x + dx * HARBOR_OUT, 0.27, edge.y + dy * HARBOR_OUT]}
           rotation-x={SIGN_TILT}
         />
       </group>

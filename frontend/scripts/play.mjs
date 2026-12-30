@@ -19,7 +19,8 @@ const browser = await launch()
 
 /** Do everything in the list, in this order. In between, answer whatever the screen asks. */
 async function situation(name, goals) {
-  const robot = await Robot.open(browser, { seed, size: wanted.includes('--tablet') ? '820x1180' : '1366x768' })
+  const tablet = wanted.includes('--tablet')
+  const robot = await Robot.open(browser, { seed, size: tablet ? '820x1180' : '1366x768', touch: tablet })
   await robot.go(`/test/${name}`, LOOK)
   let from = 0
   for (const goal of goals) {

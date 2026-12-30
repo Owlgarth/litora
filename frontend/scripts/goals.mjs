@@ -34,6 +34,9 @@ export const GOALS = {
     'many_cards talk': ['tap:talk', 'end_turn'],
     'many_cards refused': ['tap:greedy_offer', 'auto:cancel_trade'],
   },
+  harbors: {
+    'many_cards look': ['tap:harbors', 'end_turn'],
+  },
   wardens: {
     many_cards: ['recruit_knight', 'activate_knight', 'promote_knight'],
     crowded_board: ['move_knight'],

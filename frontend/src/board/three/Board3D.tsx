@@ -6,7 +6,7 @@ import { placeOf, type Point } from '../geometry'
 import { useGestures } from '../gestures'
 import { Marks, usePlaceBox, type BoardProps } from '../marks'
 import { MapCamera } from './camera'
-import { Ground } from './Ground'
+import { Ground, HARBOR_OUT } from './Ground'
 import { release, SEA } from './models'
 import { redrawShadows, stillShadows } from './movement'
 import { groundAt, Pieces } from './Pieces'
@@ -159,7 +159,8 @@ export default function Board3D(props: Props) {
       <svg ref={marks} className="marks">
         <title>{t('board.label')}</title>
         <Marks
-          {...{ map, hexes, pieces, targets, ghost, chosen, fresh, spots, onPick, onSpot, lay, meant, wasTap }}
+          {...{ map, hexes, harbors, pieces, targets, ghost, chosen, fresh, spots, onPick, onSpot, lay, meant, wasTap }}
+          harborOut={HARBOR_OUT}
           round
         />
       </svg>

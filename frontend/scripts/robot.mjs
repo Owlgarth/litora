@@ -62,13 +62,15 @@ export class Robot {
     })
   }
 
-  static async open(browser, { name = 'Robot', size = '1366x768', seed = 1 } = {}) {
+  static async open(browser, { name = 'Robot', size = '1366x768', seed = 1, touch = false } = {}) {
     const [width, height] = size.split('x').map(Number)
-    const context = await browser.newContext({ viewport: { width, height } })
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch })
     context.setDefaultTimeout(8000)
     const answer = await context.request.post(`${BASE}/api/v1/session`, { data: { nickname: name } })
     if (!answer.ok()) throw new Error(`sign-in: ${answer.status()}`)
-    return new Robot(await context.newPage(), numbers(seed))
+    const robot = new Robot(await context.newPage(), numbers(seed))
+    robot.touch = touch
+    return robot
   }
 
   #sent({ type, id, command }) {
@@ -244,6 +246,7 @@ export class Robot {
   async tap(what) {
     if (what === 'talk') return this.#talk()
     if (what === 'stats') return this.#stats()
+    if (what === 'harbors') return this.#harbors()
     if (what === 'refuse') return this.tapOne('[data-refuse][aria-pressed="false"]')
     // An offer that nobody accepts: 1 card for many.
     await this.openTab('trade')
@@ -275,6 +278,51 @@ export class Robot {
     }
     await this.tapOne('[data-stats]')
     await window.waitFor({ state: 'detached' })
+    return true
+  }
+
+  /** Every harbor says what it does, under the mouse or after a tap. The box takes no tap and goes away again. */
+  async #harbors() {
+    const { page } = this
+    const marks = page.locator('[data-harbor-mark]')
+    const tip = page.locator('[data-harbor-tip]')
+    const look = (mark) => (this.touch ? mark.tap() : mark.hover())
+    const leave = () => (this.touch ? page.locator('.map > header').tap() : page.mouse.move(0, 0))
+    const count = await marks.count()
+    if (!count) this.problems.push('there is no harbor on the map')
+    for (let i = 0; i < count && !this.problems.length; i++) {
+      const mark = marks.nth(i)
+      const type = await mark.getAttribute('data-harbor-mark')
+      await look(mark)
+      await page.locator(`[data-harbor-tip="${type}"]`).waitFor()
+      const box = await tip.boundingBox()
+      const screen = page.viewportSize()
+      if (box.x < 0 || box.y < 0 || box.x + box.width > screen.width || box.y + box.height > screen.height)
+        this.problems.push(`the box of a ${type} harbor does not fit on the screen`)
+      const under = await mark.boundingBox()
+      const [x, y] = [under.x + under.width / 2, under.y + under.height / 2]
+      if (x > box.x && x < box.x + box.width && y > box.y && y < box.y + box.height)
+        this.problems.push(`the box of a ${type} harbor covers the harbor`)
+      const takes = await tip.evaluate((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect()
+        return element.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+      })
+      if (takes) this.problems.push(`the box of a ${type} harbor takes taps`)
+      await leave()
+      await tip.waitFor({ state: 'detached' })
+    }
+    // While a place is asked for, a look at a harbor must not end the question.
+    await this.start('build_road')
+    await page.locator('[data-target]').first().waitFor()
+    const places = await page.locator('[data-target]').count()
+    await look(marks.first())
+    await tip.waitFor()
+    if (this.touch) await marks.first().tap()
+    else await marks.first().click()
+    if ((await page.locator('[data-target]').count()) !== places)
+      this.problems.push('a tap on a harbor ended the question about a place')
+    await this.tapOne('.go [data-action="cancel"]')
+    await page.locator('[data-target]').first().waitFor({ state: 'detached' })
     return true
   }
 

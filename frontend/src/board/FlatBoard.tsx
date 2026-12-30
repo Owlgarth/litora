@@ -7,6 +7,7 @@ import { CARD_COLOR, FIGURE, GlyphAt, type Card } from '../art/icons'
 import { pictureUrl, type Style } from '../art/pictures'
 import { placeOf, type BoardMap, type Point } from './geometry'
 import { useGestures } from './gestures'
+import { harborPlace, type Harbor } from './harbors'
 import { hexPath, Marks, TILE, usePlaceBox, type BoardProps, type Hex } from './marks'
 import { PieceShape, type Piece, type PieceKind } from './pieces'
 
@@ -18,6 +19,7 @@ const CELL = hexPath(1)
 const SHORE = hexPath(1.3)
 const SHALLOW = hexPath(1.55)
 
+const HARBOR_OUT = 0.68 // how far out at sea the marker of a harbor lies
 const pips = (number: number) => 6 - Math.abs(7 - number)
 const at = (point: { x: number; y: number }) => `translate(${point.x} ${point.y})`
 
@@ -69,13 +71,7 @@ const Tile = memo(function Tile({
 })
 
 /** Sea, land and harbors: never changes during a game. */
-const Ground = memo(function Ground({
-  map,
-  harbors,
-}: {
-  map: BoardMap
-  harbors: { edge: string; type: string | null }[]
-}) {
+const Ground = memo(function Ground({ map, harbors }: { map: BoardMap; harbors: Harbor[] }) {
   const land = [...map.hexes].filter(([, hex]) => !hex.sea)
   const layer = (shape: string, fill: string) => (
     <g fill={fill}>
@@ -103,12 +99,10 @@ const Ground = memo(function Ground({
           })}
       </g>
       {harbors.map(({ edge: id, type }) => {
-        const edge = map.edges.get(id)
-        const sea = edge?.hexes.map((hex) => map.hexes.get(hex)).find((hex) => hex?.sea)
-        const [a, b] = edge?.ends.map((end) => map.vertices.get(end)) ?? []
-        if (!edge || !a || !b) return null
-        const x = edge.x + ((sea?.x ?? edge.x) - edge.x) * 0.68
-        const y = edge.y + ((sea?.y ?? edge.y) - edge.y) * 0.68
+        const [a, b] = map.edges.get(id)?.ends.map((end) => map.vertices.get(end)) ?? []
+        const place = harborPlace(map, id, HARBOR_OUT)
+        if (!place || !a || !b) return null
+        const { x, y } = place
         const color = CARD_COLOR[type as Card] // undefined: a harbor for all cards
         return (
           <g key={id} data-harbor={type ?? 'hidden'}>
@@ -303,7 +297,10 @@ export function FlatBoard(props: BoardProps) {
           {ghost && ORDER.includes(ghost.kind as PieceKind) && (
             <PieceShape map={map} piece={{ ...ghost, kind: ghost.kind as PieceKind, active: true }} ghost />
           )}
-          <Marks {...{ map, hexes, pieces, targets, ghost, chosen, fresh, spots, onPick, onSpot, lay, wasTap }} />
+          <Marks
+            {...{ map, hexes, harbors, pieces, targets, ghost, chosen, fresh, spots, onPick, onSpot, lay, wasTap }}
+            harborOut={HARBOR_OUT}
+          />
         </g>
       </svg>
       {content}

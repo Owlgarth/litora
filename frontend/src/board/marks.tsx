@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
 import { ART, type Style } from '../art/pictures'
 import { placeOf, type BoardMap, type Point } from './geometry'
+import { HarborMarks, type Harbor } from './harbors'
 import { pose, type Piece, type PieceKind } from './pieces'
 
 export type Hex = View['board']['hexes'][number]
@@ -18,7 +19,7 @@ export type PlaceBox = { at: string; content: ReactNode }
 export type BoardProps = {
   map: BoardMap
   hexes: Hex[]
-  harbors: { edge: string; type: string | null }[]
+  harbors: Harbor[]
   style: Style
   pieces?: Piece[]
   robber?: string | null
@@ -58,9 +59,11 @@ export const TILE = hexPath(ART)
 
 type Props = Pick<
   BoardProps,
-  'map' | 'hexes' | 'targets' | 'ghost' | 'chosen' | 'fresh' | 'spots' | 'onPick' | 'onSpot'
+  'map' | 'hexes' | 'harbors' | 'targets' | 'ghost' | 'chosen' | 'fresh' | 'spots' | 'onPick' | 'onSpot'
 > & {
   pieces: Piece[]
+  /** How far out at sea the marker of a harbor lies, see `harborPlace`. */
+  harborOut: number
   /** The `transform` of something that lies on the ground at this point. The angle is in degrees. */
   lay: (point: Point, angle: number, id: string) => string
   /** Where tap areas overlap: which mark was meant by this click. Without it, the one that lies on top. */
@@ -72,7 +75,7 @@ type Props = Pick<
 }
 
 export function Marks({ map, hexes, pieces, targets = [], ghost, chosen, fresh = [], spots = [], ...props }: Props) {
-  const { lay, meant, round, wasTap, onPick, onSpot } = props
+  const { harbors, harborOut, lay, meant, round, wasTap, onPick, onSpot } = props
   const { t } = useTranslation()
   const byId = useMemo(() => new Map(hexes.map((hex) => [hex.id, hex])), [hexes])
   const label = (id: string) => {
@@ -105,6 +108,8 @@ export function Marks({ map, hexes, pieces, targets = [], ghost, chosen, fresh =
   const markPoint = markAt && (map.edges.has(markAt) ? pose(map, 'ship', markAt) : placeOf(map, markAt))
   return (
     <>
+      {/* First, so that every place that can be tapped lies on top of them. */}
+      <HarborMarks {...{ map, harbors, lay, wasTap }} out={harborOut} />
       {fresh.map((id) => (
         <g key={id} {...ground(id, false)}>
           <circle className="flat-fresh" r=".5" />
