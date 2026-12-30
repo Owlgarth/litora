@@ -11,7 +11,8 @@ usage() {
 Usage: ./dev.sh <command> [args]
 
 Start
-  up                  Start database, server and client in the background and wait until they answer
+  up [--lan]          Start database, server and client in the background and wait until they answer.
+                      --lan: other people in your network can play too. The page does not follow changes then
   down                Stop server and client. The database keeps running
   db [stop]           Start or stop only the database. The saved games stay
   backend, frontend   Start one of them in this terminal. Both reload when a file changes
@@ -69,7 +70,14 @@ start_backend() {
 
 start_frontend() {
     cd frontend
-    exec node_modules/.bin/vite
+    [ "${1:-}" = "--lan" ] || exec node_modules/.bin/vite
+    # Others get only the finished page. The development server would also show them files of this folder.
+    exec node_modules/.bin/vite preview --outDir ../tmp/page --host 0.0.0.0 --port "$UI_PORT" --strictPort
+}
+
+# The addresses of this computer in its networks, for macOS and Linux
+addresses() {
+    { ifconfig 2>/dev/null || ip -4 addr; } | sed -nE 's/.*inet (addr:)?([0-9.]+).*/\2/p' | grep -v '^127\.' | sort -u
 }
 
 # The database runs in Docker. Any other PostgreSQL on the same port is fine too.
@@ -96,6 +104,12 @@ wait_for() {
 }
 
 up() {
+    case "${1:-}" in
+        "") ;;
+        --lan) (cd frontend && node_modules/.bin/vite build --outDir ../tmp/page --emptyOutDir >../tmp/build.log 2>&1) ||
+            { cat tmp/build.log >&2; die "the page could not be built"; } ;;
+        *) die "unknown option $1. There is only --lan" ;;
+    esac
     down
     start_db
     migrate
@@ -103,11 +117,12 @@ up() {
     ! answers "$UI_PORT/" || die "another program uses port $UI_PORT. Change UI_PORT in .env"
     (start_backend) >tmp/backend.log 2>&1 &
     echo $! >tmp/backend.pid
-    (start_frontend) >tmp/frontend.log 2>&1 &
+    (start_frontend "${1:-}") >tmp/frontend.log 2>&1 &
     echo $! >tmp/frontend.pid
     wait_for backend "$API_PORT/healthz"
     wait_for frontend "$UI_PORT/"
     echo "ready: http://localhost:$UI_PORT"
+    [ "${1:-}" != "--lan" ] || addresses | sed "s|.*|in your network: http://&:$UI_PORT|"
 }
 
 down() {
@@ -233,7 +248,7 @@ case "$command" in
         ;;
     up)
         load_env
-        up
+        up "$@"
         ;;
     down) down ;;
     db)
