@@ -61,7 +61,7 @@ class Game(Base):
     is_test: Mapped[bool] = mapped_column(server_default="false", default=False)
     timers: Mapped[dict[str, Any]] = mapped_column(server_default="{}")
     bot_options: Mapped[dict[str, Any]] = mapped_column(server_default="{}")
-    language: Mapped[str] = mapped_column(server_default="en", default="en")  # of the host, when the game started
+    language: Mapped[str] = mapped_column(server_default="en", default="en")  # of the host. Nothing reads it any more
     engine_version: Mapped[str]
     rng_seed: Mapped[bytes | None]
     bot_seed: Mapped[int | None] = mapped_column(BigInteger)
