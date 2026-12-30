@@ -74,7 +74,8 @@ def create_app() -> FastAPI:
         return await call_next(request)
 
     @router.get("/features", response_model=Features)
-    def features() -> Features:
+    async def features() -> Features:
+        """What this server can do. The page asks before it offers something."""
         return Features(test_tools=get_settings().test_tools)
 
     @app.get("/healthz", include_in_schema=False)

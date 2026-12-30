@@ -8,8 +8,8 @@ from hexgame.db.tables import Base
 
 
 def compared(item: object, name: str | None, kind: str, reflected: bool, other: object) -> bool:
-    """Indexes and conditions are written only in the migrations."""
-    return kind in ("table", "column")
+    """Indexes and conditions are written only in the migrations. A table that only an older version used may stay."""
+    return kind == "column" or (kind == "table" and not (reflected and other is None))
 
 
 def run(connection: Connection) -> None:

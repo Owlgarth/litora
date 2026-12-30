@@ -377,7 +377,12 @@ async def offer_in_its_turn(server: Server) -> None:
             others_turn = view["meta"]["phase"] == "ACTION" and view["meta"]["active"] != 0 and not view["pending"]
             return others_turn and bool(view["me"]["hand"])
 
-        await player.play(can_offer)
+        while not can_offer():
+            try:
+                await asyncio.wait_for(player.play(can_offer), 3)
+            except TimeoutError:  # without cards there is nothing to offer, and the bot would wait for a long time
+                for is_open in (False, True):
+                    await player.page.send(json.dumps({"type": "trade_table", "open": is_open}))
         hand, turn = player.view["me"]["hand"], player.view["meta"]["turn"]
         give = max(hand, key=lambda card: hand[card])
         want = next(card for card in ("wool", "brick") if card != give)
@@ -494,6 +499,85 @@ async def nothing_leaks(server: Server) -> None:
     print(f"         {checked} secret events of others checked")
 
 
+async def table_talk(server: Server) -> None:
+    """Messages and reactions reach everybody, survive a crash, and change nothing in the game."""
+    anna, ben = await new_game(server)
+    await asyncio.gather(anna.connect(), ben.connect())
+
+    async def send(player: Player, message: Json) -> str | None:
+        """The error, or None."""
+        number = str(uuid.uuid4())
+        assert player.page
+        await player.page.send(json.dumps({**message, "id": number}))
+        while number not in player.results:
+            await player.receive()
+        result = player.results[number]
+        return result["error"] and result["error"]["code"]
+
+    async def say(player: Player, text: str, to: int | None = None) -> str | None:
+        return await send(player, {"type": "say", "to": to, "text": text})
+
+    async def react(player: Player, target: str, number: int, emoji: str | None) -> str | None:
+        return await send(player, {"type": "react", "target": target, "target_id": number, "emoji": emoji})
+
+    async def hear(player: Player, kind: str, count: int) -> list[Json]:
+        while len(found := [message for message in player.other if message["type"] == kind]) < count:
+            await player.receive()
+        return found
+
+    while not {0, 1} & set(seats_to_ask(anna.view)):  # type: ignore[arg-type]  # bots place their first pieces
+        await anna.receive()
+    before = [dict(row) for row in await server.rows("SELECT step FROM moves")]
+    expect("a message", await say(anna, "  Hey,\n<b>Ben</b>!\t \u202e👨\u200d👩\u200d👧 ", 1), None)
+    [first] = await hear(ben, "talk", 1)
+    wanted = {"seat": 0, "to": 1, "text": "Hey, <b>Ben</b>! 👨\u200d👩\u200d👧", "new": True}
+    expect("what Ben gets", {name: first[name] for name in wanted}, wanted)
+    expect("Anna gets it too", (await hear(anna, "talk", 1))[0]["id"], first["id"])
+    expect("a reaction to it", await react(ben, "message", first["id"], "laugh"), None)
+    expect("another one", await react(ben, "message", first["id"], "sad"), None)
+    expect("a reaction to an event", await react(anna, "event", 1, "clap"), None)
+    expect("one that is taken back", (await react(ben, "event", 1, "wow"), await react(ben, "event", 1, None)), (None,) * 2)
+    seen = [(entry["seat"], entry["target"], entry["emoji"]) for entry in await hear(anna, "reaction", 5)]
+    expect("who reacted", seen[1:3] + seen[4:], [(1, "message", "sad"), (0, "event", "clap"), (1, "event", None)])
+    for what, error in {
+        "nothing but spaces": await say(anna, "  \n "),
+        "to herself": await say(anna, "Me?", 0),
+        "to nobody": await say(anna, "You?", 7),
+        "an event of the future": await react(anna, "event", 10_000, "wow"),
+        "a message that does not exist": await react(anna, "message", 10_000, "wow"),
+    }.items():
+        expect(what, error, "INVALID_PARAMS")
+    assert anna.page
+    for strange in ({"type": "say", "to": None, "text": "a" * 301}, {"type": "react", "target": "event", "target_id": 1, "emoji": "bomb"}):
+        await anna.page.send(json.dumps({**strange, "id": str(uuid.uuid4())}))
+        while None not in anna.results:
+            await anna.receive()
+        del anna.results[None]  # type: ignore[arg-type]
+    errors = [await say(ben, f"Number {number}") for number in range(12)]
+    if errors[:3] != [None] * 3 or errors[-1] != "RATE_LIMITED":
+        raise Failed(f"twelve messages at once: {errors}")
+    expect("no move was saved for it", [dict(row) for row in await server.rows("SELECT step FROM moves")], before)
+
+    server.kill()
+    await server.start()
+    again = await Player(anna.person, anna.game, 0).connect()
+    old = await hear(again, "talk", 1 + errors.count(None))
+    expect("after a crash", (old[0]["text"], {entry["new"] for entry in old}), (first["text"], {False}))
+    kept = {(entry["seat"], entry["target"], entry["emoji"]) for entry in await hear(again, "reaction", 2)}
+    expect("the last reactions", kept, {(1, "message", "sad"), (0, "event", "clap")})
+    other = await Person(server, "Eve").sign_in()
+    try:
+        page = await other.open(anna.game)
+        await page.send(json.dumps({"type": "say", "id": str(uuid.uuid4()), "to": None, "text": "Hi!"}))
+        await asyncio.wait_for(page.recv(), 5)
+        raise Failed("somebody who does not play here can talk")
+    except ConnectionClosed:
+        pass
+    words = "\n".join(server.log.read_text().splitlines())
+    if "Number 1" in words or "Hey, <b>" in words:
+        raise Failed("the log of the server contains what people say")
+
+
 CHECKS: list[tuple[str, Callable[[Server], Awaitable[None]], Json]] = [
     ("1 the start is saved", start_is_saved, {}),
     ("2 strange messages, twice the same, lost events", strange_messages, {}),
@@ -509,6 +593,7 @@ CHECKS: list[tuple[str, Callable[[Server], Awaitable[None]], Json]] = [
     ("8 time limits", time_limits, {}),
     ("9 a bot answers an offer in its own turn", offer_in_its_turn, {}),
     ("10 the settings of the bots", bot_settings, {}),
+    ("11 messages and reactions at the table", table_talk, {}),
 ]
 
 

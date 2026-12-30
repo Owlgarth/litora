@@ -42,6 +42,7 @@ from hexgame.engine.words import Controller, Json
 from hexgame.services import lobby, store, testing
 from hexgame.services.errors import ServiceError
 from hexgame.services.store import Actor
+from hexgame.services.table import Emoji, Message, Reaction, Table, Target, clean
 
 log = logging.getLogger(__name__)
 
@@ -90,6 +91,7 @@ class Page(Protocol):
     def update(self, from_seq: int, to_seq: int, events: list[SeenEvent], view: View) -> None: ...
     def presence(self, players: list[PlayerInfo]) -> None: ...
     def timer(self, kind: TimerKind, deadline: datetime | None) -> None: ...
+    def table(self, entry: Message | Reaction, *, new: bool) -> None: ...
 
 
 @dataclass(slots=True, eq=False)
@@ -113,6 +115,7 @@ class LiveGame:
         self._lock = asyncio.Lock()
         self._answers: OrderedDict[tuple[int, UUID], Outcome] = OrderedDict()
         self._stale = False  # saving failed, so the copy has to be read again
+        self._table = Table(game_id)
         self._bots: asyncio.Task[None] | None = None
         self._clock: asyncio.Task[None] | None = None
         self._time_changed = asyncio.Event()  # a deadline is different, so the clock looks again
@@ -142,11 +145,13 @@ class LiveGame:
         self._users = [seat.user_id for seat in seats]
         self._names = [seat.display_name or "" for seat in seats]
         self._colors = [seat.color_key or "" for seat in seats]
+        await self._table.load(db)
 
     async def close(self) -> None:
-        for task in (self._bots, self._clock):
-            if task:
-                task.cancel()
+        tasks = [task for task in (self._bots, self._clock) if task]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
     # --- Who is there ---
 
@@ -182,6 +187,8 @@ class LiveGame:
             self.connections.append(connection)
             self._tell_presence()
             self._tell_timers([connection])
+            for entry in self._table.entries:
+                connection.page.table(entry, new=False)
         self._start_clock()
         self._wake_bots()
         return connection
@@ -280,7 +287,8 @@ class LiveGame:
             return Outcome(False, "INTERNAL")
         old = self.state.seq
         self.state, self._step, self._deadlines = result.state, move.step, deadlines
-        self._tell(old, list(enumerate(result.events, old + 1)))
+        events = list(enumerate(result.events, old + 1))
+        self._tell(old, events)
         return Outcome(True)
 
     async def _with_database(self, work: Callable[[AsyncSession], Awaitable[None]]) -> bool:
@@ -298,8 +306,34 @@ class LiveGame:
         old = self.state.seq
         await self.load(db)
         self._stale = False
-        # The move can have been saved although the answer of the database was lost.
         self._tell(old, await store.events_after(db, self.id, old, self.state.seq - old))
+
+    # --- The table: what people say. It is not a move, so it needs no lock and changes nothing in the game ---
+
+    async def say(self, connection: Connection, to: int | None, text: str) -> None:
+        seat = self._need_player(connection.user_id)
+        text = clean(text)
+        if to is not None and (to == seat or not 0 <= to < len(self._users)):
+            raise ServiceError("INVALID_PARAMS")
+        self._table.check_speed(seat)
+        async with self._db.transaction() as db:
+            message = await self._table.save_message(db, seat, to, self.state.seq, text)
+        self._table.add(message)
+        self._tell_table(message)
+
+    async def react(self, connection: Connection, target: Target, target_id: int, emoji: Emoji | None) -> None:
+        seat = self._need_player(connection.user_id)
+        self._table.check_target(target, target_id, self.state.seq)
+        self._table.check_speed(seat)
+        reaction = Reaction(seat, target, target_id, emoji, self.state.seq)
+        async with self._db.transaction() as db:
+            await self._table.save_reaction(db, reaction)
+        self._table.add(reaction)
+        self._tell_table(reaction)
+
+    def _tell_table(self, entry: Message | Reaction) -> None:
+        for connection in self.connections:
+            self._safely(connection, partial(connection.page.table, entry, new=True))
 
     # --- Leaving, coming back and ending ---
 
@@ -482,7 +516,11 @@ class LiveGame:
             log.error("bot failed in game %s, or the clock. Its task ended", self.id, exc_info=problem)
 
     def _bot_to_ask(self) -> int | None:
-        for seat in seats_to_ask(project_view(self.state, 0)):
+        """The first bot that has to do something."""
+        seats = seats_to_ask(project_view(self.state, 0))
+        # The active player comes last (it may end the turn, and with it all offers), unless there are decisions.
+        waiting, last = (seats, []) if self.state.pending else (seats[:-1], seats[-1:])
+        for seat in [*waiting, *last]:
             if self.state.players[seat].controller == "bot":
                 return seat
         return None
@@ -494,11 +532,14 @@ class LiveGame:
                 await self._wait_for_people()
                 continue
             seq = self.state.seq
-            speed = SPEEDS[self._bot_options["speed"]]
-            await asyncio.sleep(random.uniform(*self._think_ms) / 1000 * speed)
+            pause = random.uniform(*self._think_ms) / 1000 * SPEEDS[self._bot_options["speed"]]
+            await asyncio.sleep(pause)
             async with self._lock:
+                # Something else can have happened in the meantime.
                 if self._bots_rest or self.state.seq != seq or self._waits_for_people(seat):
-                    continue  # something else has happened in the meantime
+                    continue
+                if self._bot_to_ask() != seat:
+                    continue
                 outcome = await self._move_bot(seat)
             if not outcome.ok:
                 if not self._stale:

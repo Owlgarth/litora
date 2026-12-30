@@ -11,7 +11,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Features */
+        /**
+         * Features
+         * @description What this server can do. The page asks before it offers something.
+         */
         get: operations["features_api_v1_features_get"];
         put?: never;
         post?: never;
@@ -502,7 +505,7 @@ export interface components {
         Cards: {
             [key: string]: number;
         };
-        ClientMessage: components["schemas"]["CommandMessage"] | components["schemas"]["ResyncMessage"] | components["schemas"]["TradeTableMessage"];
+        ClientMessage: components["schemas"]["CommandMessage"] | components["schemas"]["ResyncMessage"] | components["schemas"]["TradeTableMessage"] | components["schemas"]["SayMessage"] | components["schemas"]["ReactMessage"];
         /**
          * ClosedMessage
          * @description The lobby was deleted, or this person left.
@@ -580,6 +583,8 @@ export interface components {
             /** Plain */
             plain: number;
         };
+        /** @enum {string} */
+        Emoji: "laugh" | "deal" | "clap" | "wow" | "sad" | "angry";
         /** ErrorBody */
         ErrorBody: {
             /** Code */
@@ -1015,6 +1020,42 @@ export interface components {
             /** Card Type */
             card_type: string;
         };
+        /**
+         * ReactMessage
+         * @description An emoji on an event or a message. None takes it back.
+         */
+        ReactMessage: {
+            emoji: components["schemas"]["Emoji"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            target: components["schemas"]["Target"];
+            /** Target Id */
+            target_id: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "react";
+        };
+        /** ReactionMessage */
+        ReactionMessage: {
+            emoji: components["schemas"]["Emoji"] | null;
+            /** New */
+            new: boolean;
+            /** Seat */
+            seat: number;
+            target: components["schemas"]["Target"];
+            /** Target Id */
+            target_id: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "reaction";
+        };
         /** ReportIn */
         ReportIn: {
             /** Text */
@@ -1039,6 +1080,26 @@ export interface components {
             kind: components["schemas"]["RouteKind"];
             /** Owner */
             owner: number;
+        };
+        /**
+         * SayMessage
+         * @description A message to the table. Everybody reads it. `to` only says who is meant. The answer is a `command_result`.
+         */
+        SayMessage: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Text */
+            text: string;
+            /** To */
+            to: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "say";
         };
         /**
          * ScenarioOut
@@ -1094,7 +1155,7 @@ export interface components {
             /** Type */
             type: string;
         };
-        ServerMessage: components["schemas"]["LobbyMessage"] | components["schemas"]["WelcomeMessage"] | components["schemas"]["UpdateMessage"] | components["schemas"]["CommandResultMessage"] | components["schemas"]["PresenceMessage"] | components["schemas"]["TimerMessage"] | components["schemas"]["ClosedMessage"] | components["schemas"]["PingMessage"];
+        ServerMessage: components["schemas"]["LobbyMessage"] | components["schemas"]["WelcomeMessage"] | components["schemas"]["UpdateMessage"] | components["schemas"]["CommandResultMessage"] | components["schemas"]["PresenceMessage"] | components["schemas"]["TimerMessage"] | components["schemas"]["TalkMessage"] | components["schemas"]["ReactionMessage"] | components["schemas"]["ClosedMessage"] | components["schemas"]["PingMessage"];
         /** SetupActions */
         SetupActions: {
             /** Edges */
@@ -1143,6 +1204,31 @@ export interface components {
             /** Shows */
             shows: string;
         };
+        /**
+         * TalkMessage
+         * @description What somebody says at the table. This is the text of a stranger: show it as plain text only.
+         */
+        TalkMessage: {
+            /** Id */
+            id: number;
+            /** New */
+            new: boolean;
+            /** Seat */
+            seat: number;
+            /** Seq */
+            seq: number;
+            /** Text */
+            text: string;
+            /** To */
+            to: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "talk";
+        };
+        /** @enum {string} */
+        Target: "event" | "message";
         /** @enum {string} */
         Terrain: "hills" | "forest" | "pasture" | "fields" | "mountains" | "desert" | "gold" | "sea";
         /** TestChange */

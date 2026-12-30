@@ -381,6 +381,21 @@
     font-weight: 800;
   }
 
+  /* What the others say. It never catches a tap, so whatever is below it still works. */
+  .players .talk {
+    padding: calc(9 * var(--u)) calc(13 * var(--u));
+    border-left: calc(5 * var(--u)) solid;
+    border-radius: calc(8 * var(--u));
+    background: #f4ead2;
+    color: #22303a;
+    box-shadow: 0 calc(4 * var(--u)) calc(14 * var(--u)) #0007;
+    font-size: max(14px, calc(18 * var(--u)));
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+    animation: fade 0.2s;
+  }
+
   /* --- Small buttons for what is needed rarely --- */
   .tools {
     position: absolute;
@@ -411,6 +426,10 @@
   .tools button[aria-pressed='true'] {
     background: #3f5f69;
     color: #fff;
+  }
+  .tools .spoken {
+    background: var(--color-gold);
+    color: #1c2d34;
   }
   .tools sup {
     position: absolute;
@@ -919,6 +938,9 @@
     .players li:nth-child(n + 3) .detail {
       left: auto;
       right: 0;
+    }
+    .players .talk {
+      grid-column: 1 / -1;
     }
     .tools {
       top: auto;

@@ -4,6 +4,7 @@ import { Glyph } from '../art/icons'
 import { useGame } from '../store/game'
 import { Clock } from './Clock'
 import { nameOf, seatColor, TRACKS } from './parts'
+import { Talks } from './Talk'
 
 type Props = { view: View; focus: number | null; onFocus: (seat: number | null) => void }
 
@@ -67,6 +68,7 @@ export function Players({ view, focus, onFocus }: Props) {
           </li>
         )
       })}
+      <Talks />
     </ul>
   )
 }

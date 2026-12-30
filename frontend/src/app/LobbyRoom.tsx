@@ -109,7 +109,9 @@ function Players({ game, work }: { game: Game; work: Work }) {
   )
 }
 
-function SeatLine({ game, seat, work }: { game: Game; seat: Seat; work: Work }) {
+type LineProps = { game: Game; seat: Seat; work: Work }
+
+function SeatLine({ game, seat, work }: LineProps) {
   const { t } = useTranslation()
   // A level without a text is no reason to show its key.
   const level = seat.difficulty && t(`level.${seat.difficulty}`, { defaultValue: '' })

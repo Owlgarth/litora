@@ -18,7 +18,7 @@ from typing import Any
 from check_secrets import MAPS, change_secrets
 
 from hexgame.bots.runner import OFFERS_PER_TURN, choose_command, safe_default, seats_to_ask
-from hexgame.engine.commands import ProposeTrade
+from hexgame.engine.commands import Command, ProposeTrade
 from hexgame.engine.constants import RESOURCES
 from hexgame.engine.engine import Rejected, handle_command
 from hexgame.engine.invariants import check_invariants
@@ -73,8 +73,9 @@ def play(number: int, args: argparse.Namespace) -> Report:
         seat = seats_to_ask(project_view(state, 0))[0]
         view = project_view(state, seat)
         offers_left = args.offers - offers[state.turn.number]
+        seed_text = f"{number}|{seat}|{state.seq}"
         started = time.perf_counter()
-        command, error = choose_command(levels[seat], view, scenario.topo, f"{number}|{seat}|{state.seq}", offers_left)
+        command, error = choose_command(levels[seat], view, scenario.topo, seed_text, offers_left)
         report.times.append((time.perf_counter() - started) * 1000)
         text = f"game {number}, move {moves}, seat {seat}"
         if error:

@@ -77,6 +77,28 @@
     "easy": "Easy",
     "medium": "Medium"
   },
+  "table": {
+    "all": "All",
+    "messages": "Messages",
+    "nothing": "Nobody has said anything yet.",
+    "everybody": "To everybody",
+    "to": "To {{name}}",
+    "to_you": "to you",
+    "write": "Write to the table",
+    "send": "Send",
+    "take": "Haha, I'll take that!",
+    "sorry": "Sorry!",
+    "truce": "Truce?",
+    "react": "React with an emoji",
+    "add_emoji": "Add an emoji",
+    "emoji_laugh": "Laugh",
+    "emoji_deal": "Deal",
+    "emoji_clap": "Well done",
+    "emoji_wow": "Wow",
+    "emoji_sad": "Sad",
+    "emoji_angry": "Angry",
+    "show": "Show what the others say"
+  },
   "color": {
     "yellow": "Yellow",
     "violet": "Violet",
@@ -419,7 +441,7 @@
     "shortage": "The bank does not have enough {{card}}"
   },
   "log": {
-    "title": "Log"
+    "title": "Table"
   },
   "stats": {
     "title": "Dice",

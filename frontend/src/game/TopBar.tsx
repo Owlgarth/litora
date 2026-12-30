@@ -83,6 +83,8 @@ type ToolsProps = {
   side: Side | null
   /** How many lines are new since the log was closed. */
   news: number
+  /** How many of the others' messages are new. They count more than events. */
+  messages: number
   onMenu: () => void
   onSide: (side: Side) => void
   onWhole: () => void
@@ -91,14 +93,16 @@ type ToolsProps = {
 export type Side = 'log' | 'dice'
 
 /** Small buttons for what is needed rarely. */
-export function Tools({ side, news, onMenu, onSide, onWhole, children }: ToolsProps) {
+export function Tools({ side, news, messages, onMenu, onSide, onWhole, children }: ToolsProps) {
   const { t } = useTranslation()
   const drawer = useGame((state) => state.drawer)
   const overview = drawer !== null && drawer.tab !== 'trade' && drawer.tab !== 'cards'
   const tool = (symbol: GlyphName, label: string, onClick: () => void, more: object) => (
     <button aria-label={label} title={label} onClick={onClick} {...more}>
       <Glyph name={symbol} size={28} />
-      {symbol === 'log' && news > 0 && <sup>{news}</sup>}
+      {symbol === 'log' && (messages > 0 || news > 0) && (
+        <sup className={messages ? 'spoken' : ''}>{messages || news}</sup>
+      )}
     </button>
   )
   return (

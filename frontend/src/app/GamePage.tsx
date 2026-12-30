@@ -15,7 +15,7 @@ import { CardsView } from '../game/CardsView'
 import { seatColors } from '../game/colors'
 import { BackToSheet, DecisionSheet, sheetOf, StealWindow } from '../game/Decisions'
 import { DiceStats } from '../game/DiceStats'
-import { Log, logged } from '../game/Log'
+import { logged } from '../game/Log'
 import { AwayBar, Menu } from '../game/Menu'
 import { actingAt, IDLE } from '../game/mode'
 import { Moments } from '../game/Moments'
@@ -24,6 +24,7 @@ import { questionOf } from '../game/question'
 import { useTidyOffers } from '../game/offers'
 import { offersByPlace } from '../game/quick'
 import { Summary } from '../game/Summary'
+import { Table as TableTalk } from '../game/Table'
 import { Tools, Top, type Side } from '../game/TopBar'
 import { OfferTray, TradeTable } from '../game/Trade'
 import { useSettings } from '../settings'
@@ -73,7 +74,7 @@ export function GamePage() {
 /** The game screen. */
 function Table({ view, map }: { view: View; map: BoardMap }) {
   const { t } = useTranslation()
-  const { game, online, players, mode, chosen, drawer, sending, moments, log } = useGame()
+  const { game, online, players, mode, chosen, drawer, sending, moments, log, notes } = useGame()
   const { style, confirm } = useSettings()
   const shown = useShown()
   const loading = useSolid((solid) => solid.state === 'loading')
@@ -82,6 +83,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
   const [menu, setMenu] = useState(false)
   const [side, setSide] = useState<Side | null>(null)
   const [read, setRead] = useState(view.meta.seq) // the last event before the log was closed
+  const [heard, setHeard] = useState(0) // the last message before the log was closed
   const [place, setPlace] = useState<string | null>(null) // where something in the log happened
   const [hint, setHint] = useState<Ghost['kind'] | null>(null) // what the mouse points at in the box at a place
   const [closed, setClosed] = useState(false) // the result
@@ -90,6 +92,8 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
   const [pressed, setPressed] = useState({ x: 0, y: 0 })
   const pieces = useMemo(() => piecesOf(view), [view])
   const { me, meta, board, legal } = view
+  const messages = notes.filter((note) => note.kind === 'talk')
+  const lastMessage = messages.at(-1)?.id ?? 0
   // While a command is on its way, the old question must not be answered again.
   const away = players.some((player) => player.seat === me.seat && player.can_return)
   // First the person sees how the attack ended.
@@ -219,10 +223,18 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
         <Tools
           side={side}
           news={side === 'log' ? 0 : logged(log).filter((event) => event.seq > read).length}
+          messages={
+            side === 'log'
+              ? 0
+              : messages.filter((note) => note.fresh && note.id > heard && note.seat !== me.seat).length
+          }
           onMenu={() => setMenu(!menu)}
           onSide={(wanted) => {
             setSide(side === wanted ? null : wanted)
-            if (side === 'log' || wanted === 'log') setRead(meta.seq)
+            if (side === 'log' || wanted === 'log') {
+              setRead(meta.seq)
+              setHeard(lastMessage)
+            }
           }}
           onWhole={() => setRecenter((times) => times + 1)}
         >
@@ -237,7 +249,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
             </button>
           )}
         </Tools>
-        {drawer?.tab !== 'trade' && side === 'log' && <Log onShow={setPlace} />}
+        {drawer?.tab !== 'trade' && side === 'log' && <TableTalk view={view} onShow={setPlace} />}
         {drawer?.tab !== 'trade' && side === 'dice' && game && <DiceStats game={game} view={view} />}
         {over && closed && (
           <button className="result main" onClick={() => setClosed(false)}>

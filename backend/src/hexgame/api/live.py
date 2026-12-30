@@ -22,7 +22,11 @@ from hexgame.api.messages import (
     LobbyMessage,
     PingMessage,
     PresenceMessage,
+    ReactionMessage,
+    ReactMessage,
     ResyncMessage,
+    SayMessage,
+    TalkMessage,
     TimerMessage,
     TradeTableMessage,
     UpdateMessage,
@@ -37,6 +41,7 @@ from hexgame.services.accounts import user_of
 from hexgame.services.errors import ServiceError
 from hexgame.services.live import Connection, LiveGame, Outcome, PlayerInfo, TimerKind
 from hexgame.services.rooms import Guest
+from hexgame.services.table import Message, Reaction
 
 REFUSED = 4403  # do not try again. The reason is an error code
 CONNECT_AGAIN = 4000
@@ -201,6 +206,18 @@ class GamePage:
         left = max(0.0, (deadline - datetime.now(UTC)).total_seconds()) if deadline else None
         self._page.send(TimerMessage(kind=kind, deadline=deadline, seconds_left=left))
 
+    def table(self, entry: Message | Reaction, *, new: bool) -> None:
+        if isinstance(entry, Message):
+            self._page.send(
+                TalkMessage(id=entry.id, seat=entry.seat, to=entry.to, text=entry.text, seq=entry.seq, new=new)
+            )
+        else:
+            self._page.send(
+                ReactionMessage(
+                    seat=entry.seat, target=entry.target, target_id=entry.target_id, emoji=entry.emoji, new=new
+                )
+            )
+
 
 async def _play(page: Page, game: LiveGame, user: User, found: GameOut) -> None:
     connection = await game.connect(user.id, GamePage(page, found))
@@ -229,7 +246,20 @@ async def _handle(page: Page, game: LiveGame, connection: Connection, text: str)
             outcome = await game.command(connection, message.id, command)
         error = None if outcome.ok else error_body(outcome.code, outcome.details)
         page.send(CommandResultMessage(id=message.id, ok=outcome.ok, error=error))  # after the update
+    elif isinstance(message, SayMessage | ReactMessage):
+        page.send(await _to_table(game, connection, message))
     elif isinstance(message, ResyncMessage):
         await game.resync(connection, message.after_seq)
     elif isinstance(message, TradeTableMessage):
         game.set_table(connection, message.open)
+
+
+async def _to_table(game: LiveGame, connection: Connection, message: SayMessage | ReactMessage) -> CommandResultMessage:
+    try:
+        if isinstance(message, SayMessage):
+            await game.say(connection, message.to, message.text)
+        else:
+            await game.react(connection, message.target, message.target_id, message.emoji)
+    except ServiceError as problem:
+        return CommandResultMessage(id=message.id, ok=False, error=error_body(problem.code, problem.details))
+    return CommandResultMessage(id=message.id, ok=True)

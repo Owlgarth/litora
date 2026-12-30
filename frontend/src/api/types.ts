@@ -18,6 +18,8 @@ export type PlayerPublic = Schemas['PlayerPublic']
 export type OpenDecision = Schemas['OpenDecision']
 export type PlayableCard = Schemas['PlayableCard']
 export type Cards = Schemas['View']['me']['hand']
+export type Emoji = Schemas['ReactMessage']['emoji'] & string
+export type Target = Schemas['ReactMessage']['target']
 export type Command = { kind: string } & Record<string, unknown>
 
 export type ServerMessage =
@@ -27,5 +29,7 @@ export type ServerMessage =
   | Schemas['CommandResultMessage']
   | Schemas['PresenceMessage']
   | Schemas['TimerMessage']
+  | Schemas['TalkMessage']
+  | Schemas['ReactionMessage']
   | Schemas['ClosedMessage']
   | Schemas['PingMessage']

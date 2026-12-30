@@ -4,7 +4,7 @@ A web-based multiplayer game of island building and trading, with a Python backe
 
 ## Status
 
-The first playable version. Whole games work in the browser, against Easy bots or other people.
+The first playable version. Whole games work in the browser, against bots or other people.
 
 ## Layout
 
@@ -25,7 +25,11 @@ Needed: uv, Node 22.22 or newer, pnpm, Docker for the database, and Google Chrom
 ./dev.sh up
 ```
 
-Open http://localhost:5210. The database keeps running when you stop the server and client with:
+Open http://localhost:5210. To play with others in the same network, start it with `./dev.sh up --lan` and give them the
+address that it prints. Only the page can be reached from there, not the server or the database. Do not use it in a public
+network: whoever opens the page can play.
+
+The database keeps running when you stop the server and client with:
 
 ```bash
 ./dev.sh down
@@ -34,6 +38,16 @@ Open http://localhost:5210. The database keeps running when you stop the server 
 Run `./dev.sh check` before every commit. Run `./dev.sh` for the list of all commands.
 
 Ports and the database settings are in `.env`. If your `.env` is older than `example.env`, copy the missing lines.
+
+## Tutorial and rulebook
+
+The start page has both. The tutorial is a prepared game against two bots: `backend/src/hexgame/services/tutorial.py` has
+its position, its dice and every move, and the server refuses all others. The texts are in
+`frontend/src/i18n/<lang>/tutorial.json`, one for each lesson. After a change, run `./dev.sh proof tutorial` and
+`./dev.sh proof play tutorial`.
+
+The rulebook (`/rules`, also for printing or as a PDF) and the question marks in the game show the same topics, from
+`frontend/src/rules/` and `rules.json`. When a rule in `docs/rules/` changes, change its topic too.
 
 ## Deploy to a server
 

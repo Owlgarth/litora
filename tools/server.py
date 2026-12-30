@@ -164,7 +164,8 @@ class Person:
 
     async def refused(self, method: str, path: str, body: Json | None, status: int, code: str) -> None:
         answer = await self.http.request(method, path, json=body)
-        got = answer.json().get("error", {}).get("code") if answer.content else None
+        content = answer.json() if answer.content else None
+        got = content.get("error", {}).get("code") if isinstance(content, dict) else content
         expect(f"{self.name}: {method} {path}", (answer.status_code, got), (status, code))
 
     async def open(self, game: str) -> ClientConnection:

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Command, Game, LivePlayer, SeenEvent, ServerMessage, View } from '../api/types'
+import type { Command, Emoji, Game, LivePlayer, SeenEvent, ServerMessage, Target, View } from '../api/types'
 import { boardMap, type BoardMap } from '../board/geometry'
 import { IDLE, type Mode } from '../game/mode'
 import { momentsOf, type Moment } from '../game/moment'
@@ -14,6 +14,23 @@ export type Tab = 'cards' | 'build' | 'wardens' | 'improve' | 'trade' | 'info'
 /** `card`: the progress card that asks something before it is played. */
 export type Drawer = { tab: Tab; repliesTo?: string; card?: string }
 
+/** `seq`: the event after which it happened. */
+/** `fresh`: it came while this page was open. */
+export type Message = {
+  kind: 'talk'
+  id: number
+  seat: number
+  to: number | null
+  seq: number
+  text: string
+  fresh: boolean
+}
+/** An emoji that somebody has just given. */
+export type Given = { kind: 'emoji'; id: string; seat: number; target: Target; about: number; emoji: Emoji }
+
+/** The name of an event or a message in `reactions`. */
+export const reactionKey = (target: Target, id: number) => `${target} ${id}`
+
 type State = {
   status: 'connecting' | 'lobby' | 'playing' | 'refused'
   online: boolean
@@ -26,6 +43,14 @@ type State = {
   map: BoardMap | null
   players: LivePlayer[]
   log: SeenEvent[]
+  /** What was said. It is not an event of the game. */
+  notes: Message[]
+  /** The newest sentence of each seat, as long as it is shown. */
+  said: Record<number, Message>
+  /** Who has reacted to what: `reactionKey` -> seat -> emoji. */
+  reactions: Record<string, Record<number, Emoji>>
+  /** Why the server did not take my last message. */
+  notSaid: string | null
   mode: Mode
   /** A place that was tapped and still has to be confirmed. */
   chosen: string | null
@@ -55,6 +80,10 @@ const EMPTY: State = {
   map: null,
   players: [],
   log: [],
+  notes: [],
+  said: {},
+  reactions: {},
+  notSaid: null,
   mode: IDLE,
   chosen: null,
   drawer: null,
@@ -74,6 +103,8 @@ const LOG = 200 // events that the log keeps
 const LOG_BEFORE = 190
 
 let connection: Connection | null = null
+/** The IDs of messages and reactions whose answer has not come yet. */
+const toTable = new Set<string>()
 /** The last event that arrived. */
 let received = 0
 /** Something was missing, and the server was asked for it. Asked only once, so that it can never become a loop. */
@@ -134,6 +165,9 @@ function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
         map: map ?? boardMap(message.shape),
         players: message.players,
         log: [],
+        notes: [],
+        said: {},
+        reactions: {},
         mode: IDLE,
         chosen: null,
         drawer: message.view.legal.decisions.length ? null : drawer,
@@ -161,6 +195,7 @@ function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
       showNext()
       break
     case 'command_result':
+      if (toTable.delete(message.id)) useGame.setState({ notSaid: message.error?.code ?? null })
       if (message.id !== useGame.getState().sending) break
       if (message.ok) useGame.setState({ sending: null })
       else {
@@ -172,6 +207,24 @@ function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
     case 'presence':
       useGame.setState({ players: message.players })
       break
+    case 'talk': {
+      const { id, seat, to, seq, text } = message
+      const entry: Message = { kind: 'talk', id, seat, to, seq, text, fresh: message.new }
+      useGame.setState(({ notes, said, seat: me }) => ({
+        notes: [...notes, entry],
+        said: message.new && seat !== me ? { ...said, [seat]: entry } : said,
+      }))
+      break
+    }
+    case 'reaction': {
+      const { seat, target, target_id: id, emoji } = message
+      const key = reactionKey(target, id)
+      useGame.setState(({ reactions }) => {
+        const others = Object.fromEntries(Object.entries(reactions[key] ?? {}).filter(([n]) => Number(n) !== seat))
+        return { reactions: { ...reactions, [key]: emoji ? { ...others, [seat]: emoji } : others } }
+      })
+      break
+    }
     case 'timer': {
       const { kind, seconds_left: left } = message
       const endsAt = left === null ? null : performance.now() + left * 1000
@@ -182,6 +235,11 @@ function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
       break
   }
 }
+
+export const forgetTalk = (seat: number) =>
+  useGame.setState(({ said }) => ({
+    said: Object.fromEntries(Object.entries(said).filter(([n]) => Number(n) !== seat)),
+  }))
 
 /** What happened before the page was opened. The position stays, and nothing that still waits is given away. */
 function fillLog(events: SeenEvent[]) {
@@ -273,6 +331,21 @@ export function send(command: Command, answers: Answers = {}) {
 export const sendQuietly = (command: Command) => Boolean(connection?.command(command))
 
 export const refuseOffers = (refusing: boolean) => useGame.setState({ refusing })
+
+/** Say something to everybody. `to` only tells who is meant. Returns false without a connection. */
+export function say(to: number | null, text: string): boolean {
+  const id = connection?.say(to, text)
+  if (id) toTable.add(id)
+  return Boolean(id)
+}
+
+/** The same emoji again takes it back. */
+export function react(target: Target, id: number, emoji: Emoji) {
+  const { reactions, seat } = useGame.getState()
+  const again = reactions[reactionKey(target, id)]?.[seat] === emoji
+  const sent = connection?.react(target, id, again ? null : emoji)
+  if (sent) toTable.add(sent)
+}
 
 /** Answer my first open decision. */
 export function answer(payload: Record<string, unknown>, answers: Answers = {}) {

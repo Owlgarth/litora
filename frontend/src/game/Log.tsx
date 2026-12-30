@@ -1,11 +1,13 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { SeenEvent } from '../api/types'
+import type { SeenEvent, View } from '../api/types'
 import i18n from '../i18n'
-import { useGame } from '../store/game'
+import { useSettings } from '../settings'
+import { reactionKey, useGame, type Message } from '../store/game'
 import type { Track } from './mode'
 import { CardList, nameOf, seatColor, useCardName, type Pile } from './parts'
 import type { Card } from '../art/icons'
+import { Reactions } from './Reactions'
 
 /** Everything that an event can contain and that the log uses. */
 type Payload = {
@@ -56,30 +58,74 @@ function isEmpty({ type, payload }: SeenEvent): boolean {
 export const logged = (events: SeenEvent[]) => events.filter((event) => hasText(event.type) && !isEmpty(event))
 
 type Props = { onShow: (place: string) => void }
+/** For which line the emojis are open. */
+type Picking = { picking: string | null; onPick: (key: string | null) => void }
 
-export function Log({ onShow }: Props) {
+export function Log({ view, onlyMessages, onShow }: Props & { view: View; onlyMessages: boolean }) {
   const { t } = useTranslation()
   const events = useGame((state) => state.log)
+  const lines = useLines(events, onlyMessages)
+  const [picking, setPicking] = useState<string | null>(null)
   const list = useRef<HTMLOListElement>(null)
   const atEnd = useRef(true)
   // New lines stay visible, unless the person reads something further up.
   useLayoutEffect(() => {
     if (atEnd.current) list.current?.scrollTo({ top: list.current.scrollHeight })
-  }, [events])
+  }, [lines])
   const scrolled = () => {
     const { scrollHeight = 0, scrollTop = 0, clientHeight = 0 } = list.current ?? {}
     atEnd.current = scrollHeight - scrollTop - clientHeight < 30
   }
   return (
-    <ol className="log panel" ref={list} onScroll={scrolled} aria-label={t('log.title')}>
-      {logged(events).map((event) => (
-        <Line key={event.seq} event={event} onShow={onShow} />
-      ))}
+    <ol className="log" ref={list} onScroll={scrolled} aria-label={t('log.title')}>
+      {!lines.length && <li className="event">{t('table.nothing')}</li>}
+      {lines.map((line) =>
+        'kind' in line ? (
+          <NoteLine key={`talk ${line.id}`} note={line} view={view} picking={picking} onPick={setPicking} />
+        ) : (
+          <Line key={line.seq} event={line} onShow={onShow} picking={picking} onPick={setPicking} />
+        ),
+      )}
     </ol>
   )
 }
 
-function Line({ event, onShow }: { event: SeenEvent } & Props) {
+/** The events and what was said between them, in the right order. */
+function useLines(events: SeenEvent[], onlyMessages: boolean): (SeenEvent | Message)[] {
+  const notes = useGame((state) => state.notes)
+  const talk = useSettings((settings) => settings.talk)
+  const me = useGame((state) => state.seat)
+  return useMemo(() => {
+    const first = events[0]?.seq ?? 0
+    const heard = notes.filter((note) => talk || note.seat === me)
+    if (onlyMessages) return heard
+    const shown = heard.filter((note) => note.seq >= first)
+    // Sorting keeps the order of lines with the same number: first the event, then what was said after it.
+    return [...logged(events), ...shown].sort((a, b) => a.seq - b.seq)
+  }, [events, notes, talk, me, onlyMessages])
+}
+
+function NoteLine({ note, view, picking, onPick }: { note: Message; view: View } & Picking) {
+  const { t } = useTranslation()
+  const players = useGame((state) => state.players)
+  const { me } = view
+  const key = reactionKey('message', note.id)
+  const mine = note.seat === me.seat
+  return (
+    <li className={`said${mine ? ' mine' : ''}`} data-note="talk" data-message={note.id}>
+      <p style={{ borderColor: seatColor(note.seat) }}>
+        {!mine && <b>{nameOf(players, note.seat)}</b>}
+        {note.to !== null && (
+          <small>{note.to === me.seat ? t('table.to_you') : t('table.to', { name: nameOf(players, note.to) })}</small>
+        )}{' '}
+        {note.text}
+      </p>
+      <Reactions target="message" id={note.id} open={picking === key} onOpen={(open) => onPick(open ? key : null)} />
+    </li>
+  )
+}
+
+function Line({ event, onShow, picking, onPick }: { event: SeenEvent } & Props & Picking) {
   const { t } = useTranslation()
   const players = useGame((state) => state.players)
   const text = useText()
@@ -111,8 +157,9 @@ function Line({ event, onShow }: { event: SeenEvent } & Props) {
     </>
   )
   const place = placeOf(event)
+  const key = reactionKey('event', event.seq)
   return (
-    <li className={seat === undefined ? 'event' : ''}>
+    <li className={`line${seat === undefined ? ' event' : ''}`} data-event={type}>
       {place ? (
         <button data-place={place} onClick={() => onShow(place)}>
           {content}
@@ -121,8 +168,9 @@ function Line({ event, onShow }: { event: SeenEvent } & Props) {
           </span>
         </button>
       ) : (
-        content
+        <span className="text">{content}</span>
       )}
+      <Reactions target="event" id={event.seq} open={picking === key} onOpen={(open) => onPick(open ? key : null)} />
     </li>
   )
 }

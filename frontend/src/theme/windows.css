@@ -86,9 +86,11 @@
 
   /* --- Windows in the middle, right above my things --- */
   .drawer,
-  .log,
+  .table-talk,
   .sheet,
-  .attack,
+  .attack {
+    width: min(calc(820 * var(--u)), 100vw - calc(24 * var(--u)));
+  }
   .dicebox {
     background: linear-gradient(#1b2a32, #111b21);
   }
@@ -343,7 +345,7 @@
 
   /* --- Beside the map: trade, the log, the dice, the menu --- */
   .drawer.beside-map,
-  .log,
+  .table-talk,
   .sheet {
     position: absolute;
     z-index: 2;
@@ -597,8 +599,208 @@
     max-height: calc(100dvh - var(--low) - calc(92 * var(--u)) - var(--safe-top) - var(--safe-bottom));
   }
 
+  /* The log and what is said, with one line to write. Only the list scrolls. */
+  .table-talk {
+    display: flex;
+    flex-direction: column;
+    height: calc(700 * var(--u));
+    overflow: hidden;
+  }
+  .table-talk h2 {
+    display: flex;
+    align-items: center;
+    gap: calc(8 * var(--u));
+    padding: calc(10 * var(--u)) calc(14 * var(--u));
+    border-bottom: 1px solid #a98a5560;
+    font-size: max(18px, calc(26 * var(--u)));
+  }
+  .table-talk h2 button {
+    min-height: calc(34 * var(--u));
+    padding: 0 calc(13 * var(--u));
+    border-radius: calc(17 * var(--u));
+    font-size: var(--small);
+  }
+  .table-talk h2 button:first-of-type {
+    margin-left: auto;
+  }
+  .composer-talk {
+    display: grid;
+    gap: calc(7 * var(--u));
+    padding: calc(9 * var(--u)) calc(12 * var(--u)) calc(11 * var(--u));
+    border-top: 1px solid #a98a5560;
+  }
+  .composer-talk .ready {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(6 * var(--u));
+  }
+  .composer-talk .ready button {
+    min-height: calc(36 * var(--u));
+    padding: 0 calc(11 * var(--u));
+    border-radius: calc(18 * var(--u));
+    font-size: var(--small);
+  }
+  .composer-talk .under {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(8 * var(--u));
+  }
+  .composer-talk .under select {
+    min-width: 0;
+    min-height: calc(32 * var(--u));
+    padding: 0 calc(8 * var(--u));
+    font-size: var(--small);
+  }
+  .composer-talk .write {
+    position: relative;
+    display: flex;
+    gap: calc(7 * var(--u));
+  }
+  .composer-talk .write input {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px; /* with less, a tablet zooms in */
+  }
+  .composer-talk .smile {
+    padding: 0 calc(10 * var(--u));
+    font-size: max(18px, calc(22 * var(--u)));
+  }
+  .composer-talk .write .main {
+    padding: 0 calc(16 * var(--u));
+  }
+  .composer-talk .write .picker {
+    right: auto;
+    left: 0;
+    bottom: calc(100% + calc(6 * var(--u)));
+  }
+  .composer-talk .under small {
+    color: var(--color-muted);
+  }
+  .composer-talk .under .why {
+    color: var(--color-bad);
+  }
+
   .log {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
     padding: 0 calc(14 * var(--u)) calc(12 * var(--u));
+  }
+  .log .line {
+    display: flex;
+    align-items: flex-start;
+    gap: calc(4 * var(--u));
+  }
+  .log .line .text {
+    flex: 1;
+    min-width: 0;
+  }
+  .log .line,
+  .log .said {
+    position: relative; /* the bar with the emojis is as wide as the line */
+  }
+  .log .said {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: calc(4 * var(--u)) 0;
+  }
+  .log .said.mine {
+    align-items: flex-end;
+  }
+  .log .said p {
+    max-width: 92%;
+    padding: calc(7 * var(--u)) calc(12 * var(--u));
+    border-left: calc(5 * var(--u)) solid;
+    border-radius: calc(9 * var(--u));
+    background: #f4ead2;
+    color: #22303a;
+    overflow-wrap: anywhere;
+  }
+  .log .said.mine p {
+    background: #d5e4e2;
+  }
+  .log .said p small {
+    margin-left: calc(5 * var(--u));
+    opacity: 0.7;
+  }
+
+  /* The emojis on a line. The small face is there all the time, because a tablet has no mouse. */
+  .log .reactions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: calc(4 * var(--u));
+  }
+  .log .said .reactions {
+    margin-top: calc(-4 * var(--u));
+  }
+  .log .reactions button {
+    width: auto;
+    min-height: calc(26 * var(--u));
+    padding: calc(1 * var(--u)) calc(7 * var(--u));
+    border-radius: calc(13 * var(--u));
+    text-align: center;
+  }
+  .log .reactions .given {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(4 * var(--u));
+    background: #ffffff1c;
+  }
+  .log .reactions .given[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 1px var(--color-gold);
+  }
+  .log .reactions .more {
+    min-width: calc(28 * var(--u));
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--color-muted);
+    font-size: max(15px, calc(19 * var(--u)));
+    line-height: 1;
+    opacity: 0.6;
+  }
+  .log .reactions .more:hover,
+  .log .reactions .more[aria-expanded='true'] {
+    color: var(--color-gold);
+    opacity: 1;
+  }
+  .picker {
+    position: absolute;
+    z-index: 3;
+    right: 0;
+    bottom: calc(100% + calc(4 * var(--u)));
+    display: flex;
+    gap: calc(3 * var(--u));
+    padding: calc(5 * var(--u)) calc(8 * var(--u));
+    border-radius: calc(24 * var(--u));
+    background: #f4ead2;
+    box-shadow: 0 calc(4 * var(--u)) calc(14 * var(--u)) #000a;
+  }
+  .picker.below {
+    top: calc(100% + calc(4 * var(--u)));
+    bottom: auto;
+  }
+  .picker button,
+  .log .reactions .picker button {
+    display: grid;
+    place-items: center;
+    width: max(34px, calc(38 * var(--u)));
+    min-height: max(34px, calc(38 * var(--u)));
+    padding: 0;
+    border-radius: 50%;
+    background: none;
+    box-shadow: none;
+    font-size: max(19px, calc(23 * var(--u)));
+  }
+  .picker button:hover,
+  .picker button[aria-pressed='true'],
+  .log .reactions .picker button:hover,
+  .log .reactions .picker button[aria-pressed='true'] {
+    background: #d9b96b;
   }
   .log li {
     padding: calc(3 * var(--u)) 0;
@@ -621,9 +823,10 @@
     border-radius: calc(6 * var(--u));
     background: #ffffff12;
   }
-  .log li button {
+  .log li > button {
     position: relative;
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     min-height: 0;
     padding: calc(3 * var(--u)) calc(22 * var(--u)) calc(3 * var(--u)) 0;
     background: none;
@@ -631,7 +834,7 @@
     font: inherit;
     text-align: left;
   }
-  .log li button:hover {
+  .log li > button:hover {
     background: #ffffff14;
   }
   .log .pin {
@@ -1279,7 +1482,7 @@
       max-width: calc(100vw - calc(24 * var(--u)));
       max-height: calc(100dvh - var(--low) - calc(180 * var(--u)) - var(--safe-top) - var(--safe-bottom));
     }
-    .log,
+    .table-talk,
     .offer-tray,
     .sheet {
       top: calc(calc(162 * var(--u)) + var(--safe-top));

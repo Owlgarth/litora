@@ -3,7 +3,8 @@
 This file lists the names players see and the matching words in the code.
 
 - Code, APIs and databases use the code words. They stay the same when a display name changes.
-- Every display name lives in the translation files (`frontend/src/i18n/<lang>/`), never in the code.
+- Every display name that a player sees lives in the translation files (`frontend/src/i18n/<lang>/`), never in the
+  code. This file has the English names. The other languages have theirs in their `names.json`.
 - Players see the product as **Litora**, or **Litora: Sail and Settle** in full. Packages, Docker images and databases
   use the codename `hexgame`.
 

@@ -38,6 +38,8 @@ Quality
                       lobby [2 3]                signing in and waiting rooms, all checks or some
                       live [1 4]                 whole games over real connections, with crashes
                       situations [1]             every test situation, and the testing menu
+                      tutorial [1]               the tutorial from the first lesson to the victory, and its texts
+                      play tutorial [1180x820]   the same in a browser, by somebody who follows only the golden frame
   look <path> [name]  Take a screenshot of a page into tmp/look/. Needs ./dev.sh up
 EOF
 }
@@ -200,6 +202,7 @@ check() {
         [ ! -f tools/lobby_play.py ] || step "lobby" proof lobby
         [ ! -f tools/live_play.py ] || step "live games" proof live
         [ ! -f tools/situation_play.py ] || step "situations" proof situations
+        step "tutorial" proof tutorial
         [ ! -f tools/screen_play.py ] || step "screen" proof play
     fi
     if [ -f frontend/package.json ]; then

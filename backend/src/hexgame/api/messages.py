@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapte
 from hexgame.engine.commands import COMMANDS, Command
 from hexgame.engine.view import MapShape, SeenEvent, View
 from hexgame.engine.words import Controller, ErrorCode, Json
+from hexgame.services.table import LONGEST_TEXT, Emoji, Target
 
 type Nickname = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=24)]
 type BotLevel = Literal["easy", "medium"]  # hard comes with its bot
@@ -95,6 +96,10 @@ class GiveToBot(Strict):
 
 class DiceOut(BaseModel):
     counts: dict[int, int]  # how often each sum came up; sums that never came are left out
+
+
+class LobbyTalkIn(Strict):
+    text: Annotated[str, Field(min_length=1, max_length=LONGEST_TEXT)]
 
 
 class ReportIn(Strict):
@@ -220,7 +225,28 @@ class TradeTableMessage(Strict):
     open: bool
 
 
-type ClientMessage = Annotated[CommandMessage | ResyncMessage | TradeTableMessage, Field(discriminator="type")]
+class SayMessage(Strict):
+    """A message to the table. Everybody reads it. `to` only says who is meant. The answer is a `command_result`."""
+
+    type: Literal["say"]
+    id: UUID
+    to: int | None
+    text: Annotated[str, Field(min_length=1, max_length=LONGEST_TEXT)]
+
+
+class ReactMessage(Strict):
+    """An emoji on an event or a message. None takes it back."""
+
+    type: Literal["react"]
+    id: UUID
+    target: Target
+    target_id: int
+    emoji: Emoji | None
+
+
+type ClientMessage = Annotated[
+    CommandMessage | ResyncMessage | TradeTableMessage | SayMessage | ReactMessage, Field(discriminator="type")
+]
 CLIENT_MESSAGE: TypeAdapter[Any] = TypeAdapter(ClientMessage)
 
 
@@ -278,6 +304,27 @@ class TimerMessage(BaseModel):
     seconds_left: float | None  # when the message was sent. The clock of a device can be wrong
 
 
+class TalkMessage(BaseModel):
+    """What somebody says at the table. This is the text of a stranger: show it as plain text only."""
+
+    type: Literal["talk"] = "talk"
+    id: int
+    seat: int
+    to: int | None
+    text: str
+    seq: int  # it was said after this event
+    new: bool  # false: said before this page was opened
+
+
+class ReactionMessage(BaseModel):
+    type: Literal["reaction"] = "reaction"
+    seat: int
+    target: Target
+    target_id: int
+    emoji: Emoji | None  # None: taken back
+    new: bool
+
+
 class ClosedMessage(BaseModel):
     """The lobby was deleted, or this person left."""
 
@@ -297,6 +344,8 @@ type ServerMessage = Annotated[
     | CommandResultMessage
     | PresenceMessage
     | TimerMessage
+    | TalkMessage
+    | ReactionMessage
     | ClosedMessage
     | PingMessage,
     Field(discriminator="type"),

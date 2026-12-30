@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware'
 import { STYLES, type Style } from './art/pictures'
 
 export type Motion = 'normal' | 'fast' | 'off'
-type Settings = { board: 'flat' | '3d'; style: Style; motion: Motion; confirm: boolean }
+type Settings = { board: 'flat' | '3d'; style: Style; motion: Motion; confirm: boolean; talk: boolean }
 type Store = Settings & { change: (values: Partial<Settings>) => void }
 
 const matches = (query: string) => window.matchMedia(query).matches
@@ -16,6 +16,7 @@ export const useSettings = create<Store>()(
       style: 'Engraved',
       motion: matches('(prefers-reduced-motion: reduce)') ? 'off' : 'normal',
       confirm: matches('(pointer: coarse)'),
+      talk: true, // whether the messages of the others are shown
       change: (values) => set(values),
     }),
     {

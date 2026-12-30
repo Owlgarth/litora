@@ -242,6 +242,7 @@ export class Robot {
 
   /** Something that sends nothing by itself. Returns false if it is not possible now. */
   async tap(what) {
+    if (what === 'talk') return this.#talk()
     if (what === 'refuse') return this.tapOne('[data-refuse][aria-pressed="false"]')
     // An offer that nobody accepts: 1 card for many.
     await this.openTab('trade')
@@ -251,6 +252,27 @@ export class Robot {
     await this.tapOne(`[data-side="get"] [data-pick="${get}"]`)
     for (let i = 1; i < 9; i++) await this.tapOne(`[data-side="get"] [data-pick="${get}"] button:first-of-type`)
     return this.tapOne('[data-action="propose_trade"]:enabled')
+  }
+
+  /** Write something, react to it and to an event, and look only at the messages. */
+  async #talk() {
+    const { page } = this
+    await this.tapOne('[data-log]')
+    // The numbers are also keys for the bar. Here they are only text.
+    await page.locator('[data-say]').pressSequentially('1 2 3 Hello <b>all</b>!')
+    await page.keyboard.press('Enter')
+    const mine = page.locator('.said.mine')
+    await mine.filter({ hasText: '1 2 3 Hello <b>all</b>!' }).waitFor()
+    if (await this.any('[data-drawer]')) this.problems.push('a number in a message has pressed a button')
+    for (const line of [mine, page.locator('[data-event]')]) {
+      await line.last().locator('[data-react]').click()
+      await line.last().locator('[data-emoji="clap"]').click()
+      await line.last().locator('[data-given="clap"][aria-pressed="true"]').waitFor()
+    }
+    await this.tapOne('[data-only-messages]')
+    await page.locator('[data-event]').first().waitFor({ state: 'detached' })
+    await this.tapOne('[data-log]')
+    return true
   }
 
   /** What a person could press now, in all tabs. */

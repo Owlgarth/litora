@@ -170,3 +170,31 @@ class LobbyMessage(Base):
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
     text: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class TableMessage(Base):
+    """What somebody has said at the table. The text of a stranger."""
+
+    __tablename__ = "table_messages"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    game_id: Mapped[UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"))
+    seat: Mapped[int] = mapped_column(SmallInteger)
+    to_seat: Mapped[int | None] = mapped_column(SmallInteger)
+    at_seq: Mapped[int] = mapped_column(BigInteger)
+    text: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class TableReaction(Base):
+    """An emoji on an event or on a message."""
+
+    __tablename__ = "table_reactions"
+
+    game_id: Mapped[UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), primary_key=True)
+    seat: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    target: Mapped[str] = mapped_column(primary_key=True)
+    target_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    emoji: Mapped[str]
+    at_seq: Mapped[int] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

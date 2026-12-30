@@ -17,7 +17,7 @@ const MOTIONS: Motion[] = ['normal', 'fast', 'off']
 
 export function Menu({ game, view, onClose }: { game: Game; view: View; onClose: () => void }) {
   const { t } = useTranslation()
-  const { style, motion, confirm, change } = useSettings()
+  const { style, motion, confirm, talk, change } = useSettings()
   return (
     <section className="sheet menu panel" data-open-menu>
       <h2>
@@ -46,6 +46,15 @@ export function Menu({ game, view, onClose }: { game: Game; view: View; onClose:
       <label className="flex min-h-11 items-center gap-2">
         <input type="checkbox" checked={confirm} onChange={(event) => change({ confirm: event.target.checked })} />
         {t('menu.confirm')}
+      </label>
+      <label className="flex min-h-11 items-center gap-2">
+        <input
+          type="checkbox"
+          data-action="show_talk"
+          checked={talk}
+          onChange={(event) => change({ talk: event.target.checked })}
+        />
+        {t('table.show')}
       </label>
       <Link to="/" className="py-2 underline">
         {t('menu.home')}
