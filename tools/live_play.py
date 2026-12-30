@@ -539,6 +539,9 @@ async def table_talk(server: Server) -> None:
     expect("one that is taken back", (await react(ben, "event", 1, "wow"), await react(ben, "event", 1, None)), (None,) * 2)
     seen = [(entry["seat"], entry["target"], entry["emoji"]) for entry in await hear(anna, "reaction", 5)]
     expect("who reacted", seen[1:3] + seen[4:], [(1, "message", "sad"), (0, "event", "clap"), (1, "event", None)])
+    expect("a ready sentence", await send(anna, {"type": "say", "to": 1, "ready": "sorry"}), None)
+    ready = (await hear(ben, "talk", 2))[1]
+    expect("it comes as a name", (ready["ready"], ready["text"], ready["to"], first["ready"]), ("sorry", None, 1, None))
     for what, error in {
         "nothing but spaces": await say(anna, "  \n "),
         "to herself": await say(anna, "Me?", 0),
@@ -548,7 +551,13 @@ async def table_talk(server: Server) -> None:
     }.items():
         expect(what, error, "INVALID_PARAMS")
     assert anna.page
-    for strange in ({"type": "say", "to": None, "text": "a" * 301}, {"type": "react", "target": "event", "target_id": 1, "emoji": "bomb"}):
+    for strange in (
+        {"type": "say", "to": None, "text": "a" * 301},
+        {"type": "say", "to": None, "text": "Hi!", "ready": "sorry"},
+        {"type": "say", "to": None},
+        {"type": "say", "to": None, "ready": "insult"},
+        {"type": "react", "target": "event", "target_id": 1, "emoji": "bomb"},
+    ):
         await anna.page.send(json.dumps({**strange, "id": str(uuid.uuid4())}))
         while None not in anna.results:
             await anna.receive()
@@ -561,7 +570,8 @@ async def table_talk(server: Server) -> None:
     server.kill()
     await server.start()
     again = await Player(anna.person, anna.game, 0).connect()
-    old = await hear(again, "talk", 1 + errors.count(None))
+    old = await hear(again, "talk", 2 + errors.count(None))
+    expect("the ready sentence too", (old[1]["ready"], old[1]["text"]), ("sorry", None))
     expect("after a crash", (old[0]["text"], {entry["new"] for entry in old}), (first["text"], {False}))
     kept = {(entry["seat"], entry["target"], entry["emoji"]) for entry in await hear(again, "reaction", 2)}
     expect("the last reactions", kept, {(1, "message", "sad"), (0, "event", "clap")})

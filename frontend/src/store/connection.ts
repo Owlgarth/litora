@@ -1,4 +1,4 @@
-import type { Command, Emoji, ServerMessage, Target } from '../api/types'
+import type { Command, Emoji, ServerMessage, Target, Words } from '../api/types'
 
 type Handlers = {
   onMessage: (message: Exclude<ServerMessage, { type: 'ping' }>) => void
@@ -11,7 +11,7 @@ export type Connection = {
   /** Returns the ID that the answer will have, or null if there is no connection. */
   command: (command: Command) => string | null
   /** Both return the ID of the answer, like `command`. */
-  say: (to: number | null, text: string) => string | null
+  say: (to: number | null, words: Words) => string | null
   react: (target: Target, id: number, emoji: Emoji | null) => string | null
   resync: (afterSeq: number) => void
   tradeTable: (open: boolean) => void
@@ -106,7 +106,7 @@ export function connect(gameId: string, { onMessage, onOnline, onRefused }: Hand
   }
   return {
     command: (command) => sendWithId({ type: 'command', command }),
-    say: (to, text) => sendWithId({ type: 'say', to, text }),
+    say: (to, words) => sendWithId({ type: 'say', to, ...words }),
     react: (target, id, emoji) => sendWithId({ type: 'react', target, target_id: id, emoji }),
     resync: (afterSeq) => void send({ type: 'resync', after_seq: afterSeq }),
     tradeTable: (isOpen) => void send({ type: 'trade_table', open: isOpen }),

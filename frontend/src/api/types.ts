@@ -20,6 +20,9 @@ export type PlayableCard = Schemas['PlayableCard']
 export type Cards = Schemas['View']['me']['hand']
 export type Emoji = Schemas['ReactMessage']['emoji'] & string
 export type Target = Schemas['ReactMessage']['target']
+export type Ready = Schemas['TalkMessage']['ready'] & string
+/** What somebody says: their own words, or the name of a ready sentence. */
+export type Words = { text: string } | { ready: Ready }
 export type Command = { kind: string } & Record<string, unknown>
 
 export type ServerMessage =

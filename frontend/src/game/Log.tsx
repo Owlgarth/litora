@@ -6,6 +6,7 @@ import { useSettings } from '../settings'
 import { reactionKey, useGame, type Message } from '../store/game'
 import type { Track } from './mode'
 import { CardList, nameOf, seatColor, useCardName, type Pile } from './parts'
+import { Words } from './Words'
 import type { Card } from '../art/icons'
 import { Reactions } from './Reactions'
 
@@ -118,7 +119,7 @@ function NoteLine({ note, view, picking, onPick }: { note: Message; view: View }
         {note.to !== null && (
           <small>{note.to === me.seat ? t('table.to_you') : t('table.to', { name: nameOf(players, note.to) })}</small>
         )}{' '}
-        {note.text}
+        <Words message={note} />
       </p>
       <Reactions target="message" id={note.id} open={picking === key} onOpen={(open) => onPick(open ? key : null)} />
     </li>

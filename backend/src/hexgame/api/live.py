@@ -209,7 +209,15 @@ class GamePage:
     def table(self, entry: Message | Reaction, *, new: bool) -> None:
         if isinstance(entry, Message):
             self._page.send(
-                TalkMessage(id=entry.id, seat=entry.seat, to=entry.to, text=entry.text, seq=entry.seq, new=new)
+                TalkMessage(
+                    id=entry.id,
+                    seat=entry.seat,
+                    to=entry.to,
+                    text=entry.text,
+                    ready=entry.ready,
+                    seq=entry.seq,
+                    new=new,
+                )
             )
         else:
             self._page.send(
@@ -257,7 +265,7 @@ async def _handle(page: Page, game: LiveGame, connection: Connection, text: str)
 async def _to_table(game: LiveGame, connection: Connection, message: SayMessage | ReactMessage) -> CommandResultMessage:
     try:
         if isinstance(message, SayMessage):
-            await game.say(connection, message.to, message.text)
+            await game.say(connection, message.to, message.text, message.ready)
         else:
             await game.react(connection, message.target, message.target_id, message.emoji)
     except ServiceError as problem:

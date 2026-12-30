@@ -42,7 +42,7 @@ from hexgame.engine.words import Controller, Json
 from hexgame.services import lobby, store, testing
 from hexgame.services.errors import ServiceError
 from hexgame.services.store import Actor
-from hexgame.services.table import Emoji, Message, Reaction, Table, Target, clean
+from hexgame.services.table import Emoji, Message, Reaction, Ready, Table, Target, clean
 
 log = logging.getLogger(__name__)
 
@@ -310,14 +310,15 @@ class LiveGame:
 
     # --- The table: messages between people, and emojis. They are not moves, so they need no lock ---
 
-    async def say(self, connection: Connection, to: int | None, text: str) -> None:
+    async def say(self, connection: Connection, to: int | None, text: str | None, ready: Ready | None) -> None:
+        """Either a text or a ready sentence."""
         seat = self._need_player(connection.user_id)
-        text = clean(text)
+        text = None if text is None else clean(text)
         if to is not None and (to == seat or not 0 <= to < len(self._users)):
             raise ServiceError("INVALID_PARAMS")
         self._table.check_speed(seat)
         async with self._db.transaction() as db:
-            message = await self._table.save_message(db, seat, to, self.state.seq, text)
+            message = await self._table.save_message(db, seat, to, self.state.seq, text, ready)
         self._table.add(message)
         self._tell_table(message)
 

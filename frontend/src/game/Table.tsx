@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { LivePlayer, View } from '../api/types'
+import type { LivePlayer, Ready, View } from '../api/types'
 import { say, useGame } from '../store/game'
 import { EMOJIS } from './emojis'
 import { Log } from './Log'
@@ -8,7 +8,7 @@ import { nameOf } from './parts'
 import { EmojiPicker } from './Reactions'
 
 const LONGEST = 300 // letters, as on the server
-const READY = ['take', 'sorry', 'truce'] as const
+const READY: Ready[] = ['take', 'sorry', 'truce']
 
 /** What has happened and what was said, in one window. */
 export function Table({ view, onShow }: { view: View; onShow: (place: string) => void }) {
@@ -45,7 +45,7 @@ function Composer({ people }: { people: LivePlayer[] }) {
   const [picking, setPicking] = useState(false)
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (text.trim() && say(to, text.trim())) setText('')
+    if (text.trim() && say(to, { text: text.trim() })) setText('')
   }
   return (
     <form className="composer-talk" onSubmit={submit}>
@@ -56,7 +56,7 @@ function Composer({ people }: { people: LivePlayer[] }) {
             type="button"
             data-ready-text={name}
             disabled={!online}
-            onClick={() => say(to, t(`table.${name}`))}
+            onClick={() => say(to, { ready: name })}
           >
             {t(`table.${name}`)}
           </button>

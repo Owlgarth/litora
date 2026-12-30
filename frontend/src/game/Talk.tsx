@@ -5,6 +5,7 @@ import { EMOJIS } from './emojis'
 import { EventText } from './Log'
 import { useSettings } from '../settings'
 import { nameOf, seatColor } from './parts'
+import { Words } from './Words'
 
 const SHOWN = 12_000 // milliseconds. Whoever looks at the map needs time to notice it
 
@@ -32,7 +33,7 @@ function Talk({ message }: { message: Message | Given }) {
         <About given={message} />
       ) : (
         <>
-          {message.to === me && <small>{t('table.to_you')}</small>} {message.text}
+          {message.to === me && <small>{t('table.to_you')}</small>} <Words message={message} />
         </>
       )}
     </li>
@@ -53,7 +54,11 @@ function About({ given: { target, about, emoji } }: { given: Given }) {
       </span>{' '}
       <small>
         {event && <EventText event={event} />}
-        {said?.kind === 'talk' && <q>{said.text}</q>}
+        {said?.kind === 'talk' && (
+          <q>
+            <Words message={said} />
+          </q>
+        )}
       </small>
     </>
   )

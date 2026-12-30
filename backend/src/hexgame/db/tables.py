@@ -182,7 +182,8 @@ class TableMessage(Base):
     seat: Mapped[int] = mapped_column(SmallInteger)
     to_seat: Mapped[int | None] = mapped_column(SmallInteger)
     at_seq: Mapped[int] = mapped_column(BigInteger)
-    text: Mapped[str]
+    text: Mapped[str | None]
+    ready: Mapped[str | None]  # the name of a ready sentence, in place of a text
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 

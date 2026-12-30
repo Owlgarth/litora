@@ -1056,6 +1056,8 @@ export interface components {
              */
             type: "reaction";
         };
+        /** @enum {string} */
+        Ready: "take" | "sorry" | "truce";
         /** ReportIn */
         ReportIn: {
             /** Text */
@@ -1091,8 +1093,9 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            ready?: components["schemas"]["Ready"] | null;
             /** Text */
-            text: string;
+            text?: string | null;
             /** To */
             to: number | null;
             /**
@@ -1213,12 +1216,13 @@ export interface components {
             id: number;
             /** New */
             new: boolean;
+            ready: components["schemas"]["Ready"] | null;
             /** Seat */
             seat: number;
             /** Seq */
             seq: number;
             /** Text */
-            text: string;
+            text: string | null;
             /** To */
             to: number | null;
             /**

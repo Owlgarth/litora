@@ -6,7 +6,7 @@ They are not moves. Bots never get a message: they learn only what the emojis on
 import time
 from collections import defaultdict, deque
 from dataclasses import dataclass
-from typing import Any, Literal, cast
+from typing import Any, Literal, cast, get_args
 from uuid import UUID
 
 from sqlalchemy import Select, select
@@ -22,6 +22,8 @@ from hexgame.engine.words import Json
 from hexgame.services.errors import ServiceError
 
 type Target = Literal["event", "message"]
+type Ready = Literal["take", "sorry", "truce"]  # sentences that every page has in its own language
+READY: tuple[Ready, ...] = get_args(Ready.__value__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,7 +32,8 @@ class Message:
     seat: int
     to: int | None  # who is meant. Everybody reads it in any case
     seq: int  # it was said after this event
-    text: str
+    text: str | None
+    ready: Ready | None  # in place of the text
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,8 +121,10 @@ class Table:
 
     # --- Saving: in the transaction of the caller. `add` only when it has succeeded ---
 
-    async def save_message(self, db: AsyncSession, seat: int, to: int | None, seq: int, text: str) -> Message:
-        row = TableMessage(game_id=self._game_id, seat=seat, to_seat=to, at_seq=seq, text=text)
+    async def save_message(
+        self, db: AsyncSession, seat: int, to: int | None, seq: int, text: str | None, ready: Ready | None
+    ) -> Message:
+        row = TableMessage(game_id=self._game_id, seat=seat, to_seat=to, at_seq=seq, text=text, ready=ready)
         db.add(row)
         await db.flush()
         return _message(row)
@@ -180,7 +185,8 @@ def clean(text: str) -> str:
 
 
 def _message(row: TableMessage) -> Message:
-    return Message(row.id, row.seat, row.to_seat, row.at_seq, row.text)
+    ready = next((name for name in READY if name == row.ready), None)
+    return Message(row.id, row.seat, row.to_seat, row.at_seq, row.text, ready)
 
 
 def _reaction(row: TableReaction) -> Reaction:

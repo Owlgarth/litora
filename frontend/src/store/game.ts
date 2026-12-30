@@ -1,5 +1,16 @@
 import { create } from 'zustand'
-import type { Command, Emoji, Game, LivePlayer, SeenEvent, ServerMessage, Target, View } from '../api/types'
+import type {
+  Command,
+  Emoji,
+  Game,
+  LivePlayer,
+  Ready,
+  SeenEvent,
+  ServerMessage,
+  Target,
+  View,
+  Words,
+} from '../api/types'
 import { boardMap, type BoardMap } from '../board/geometry'
 import { IDLE, type Mode } from '../game/mode'
 import { momentsOf, type Moment } from '../game/moment'
@@ -22,7 +33,9 @@ export type Message = {
   seat: number
   to: number | null
   seq: number
-  text: string
+  text: string | null
+  /** The name of a ready sentence, in place of the text. */
+  ready: Ready | null
   fresh: boolean
 }
 /** An emoji that somebody has just given. */
@@ -208,8 +221,8 @@ function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
       useGame.setState({ players: message.players })
       break
     case 'talk': {
-      const { id, seat, to, seq, text } = message
-      const entry: Message = { kind: 'talk', id, seat, to, seq, text, fresh: message.new }
+      const { id, seat, to, seq, text, ready } = message
+      const entry: Message = { kind: 'talk', id, seat, to, seq, text, ready, fresh: message.new }
       useGame.setState(({ notes, said, seat: me }) => ({
         notes: [...notes, entry],
         said: message.new && seat !== me ? { ...said, [seat]: entry } : said,
@@ -338,8 +351,8 @@ export const sendQuietly = (command: Command) => Boolean(connection?.command(com
 export const refuseOffers = (refusing: boolean) => useGame.setState({ refusing })
 
 /** Say something to everybody. `to` only tells who is meant. Returns false without a connection. */
-export function say(to: number | null, text: string): boolean {
-  const id = connection?.say(to, text)
+export function say(to: number | null, words: Words): boolean {
+  const id = connection?.say(to, words)
   if (id) toTable.add(id)
   return Boolean(id)
 }

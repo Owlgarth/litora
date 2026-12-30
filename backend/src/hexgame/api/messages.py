@@ -2,15 +2,24 @@
 
 from dataclasses import MISSING, fields
 from datetime import datetime
-from typing import Annotated, Any, Literal, get_type_hints
+from typing import Annotated, Any, Literal, Self, get_type_hints
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, ValidationError, create_model
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    TypeAdapter,
+    ValidationError,
+    create_model,
+    model_validator,
+)
 
 from hexgame.engine.commands import COMMANDS, Command
 from hexgame.engine.view import MapShape, SeenEvent, View
 from hexgame.engine.words import Controller, ErrorCode, Json
-from hexgame.services.table import LONGEST_TEXT, Emoji, Target
+from hexgame.services.table import LONGEST_TEXT, Emoji, Ready, Target
 
 type Nickname = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=24)]
 type BotLevel = Literal["easy", "medium"]  # hard comes with its bot
@@ -231,7 +240,14 @@ class SayMessage(Strict):
     type: Literal["say"]
     id: UUID
     to: int | None
-    text: Annotated[str, Field(min_length=1, max_length=LONGEST_TEXT)]
+    text: Annotated[str, Field(min_length=1, max_length=LONGEST_TEXT)] | None = None
+    ready: Ready | None = None
+
+    @model_validator(mode="after")
+    def _either_or(self) -> Self:
+        if (self.text is None) == (self.ready is None):
+            raise ValueError("either a text or a ready sentence")
+        return self
 
 
 class ReactMessage(Strict):
@@ -311,7 +327,8 @@ class TalkMessage(BaseModel):
     id: int
     seat: int
     to: int | None
-    text: str
+    text: str | None
+    ready: Ready | None  # in place of the text. The page has the sentence in the language of its reader
     seq: int  # it was said after this event
     new: bool  # false: said before this page was opened
 
