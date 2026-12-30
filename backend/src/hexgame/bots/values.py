@@ -13,6 +13,9 @@ UNCHARTED = 3.0  # points for a hex that nobody knows yet
 NEW_CARD = 1.4  # a card that I do not earn yet is worth more
 
 
+AHEAD = 1  # points that a friend may have more than I
+
+
 @dataclass(frozen=True)
 class Position:
     """The view, with everything that is looked up often. All places are string IDs."""
@@ -26,6 +29,7 @@ class Position:
     knights: dict[str, int]  # crossing -> owner
     routes: dict[str, tuple[int, RouteKind]]  # edge -> owner and kind
     pressure: int | None = None  # a player who counts as more dangerous than they are
+    moods: tuple[float, ...] = ()  # of each player towards me, from -1 to 1
 
     @property
     def hand(self) -> Cards:
@@ -34,6 +38,11 @@ class Position:
     @property
     def others(self) -> list[int]:
         return [player["seat"] for player in self.view["players"] if player["seat"] != self.seat]
+
+    def mood(self, seat: int) -> float:
+        """How this player feels about me, as far as it counts. A friend who is ahead is still the one to stop."""
+        mood = self.moods[seat] if self.moods else 0.0
+        return min(0.0, mood) if self.vp(seat) > self.vp(self.seat) + AHEAD else mood
 
     def vp(self, seat: int) -> int:
         return self.view["players"][seat]["vp"]
@@ -52,7 +61,7 @@ class Position:
         return frozenset(vertex for edge in edges for vertex in ends_of(self.topo, edge))
 
 
-def position_of(view: View, topo: Topology, pressure: int | None = None) -> Position:
+def position_of(view: View, topo: Topology, pressure: int | None = None, moods: tuple[float, ...] = ()) -> Position:
     board = view["board"]
     return Position(
         view=view,
@@ -64,6 +73,7 @@ def position_of(view: View, topo: Topology, pressure: int | None = None) -> Posi
         knights={knight["vertex"]: knight["owner"] for knight in board["knights"]},
         routes={route["edge"]: (route["owner"], route["kind"]) for route in board["routes"]},
         pressure=pressure,
+        moods=moods,
     )
 
 

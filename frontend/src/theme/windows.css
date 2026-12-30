@@ -773,12 +773,29 @@
     z-index: 3;
     right: 0;
     bottom: calc(100% + calc(4 * var(--u)));
-    display: flex;
+    display: grid;
     gap: calc(3 * var(--u));
-    padding: calc(5 * var(--u)) calc(8 * var(--u));
-    border-radius: calc(24 * var(--u));
+    padding: calc(7 * var(--u)) calc(9 * var(--u));
+    border-radius: calc(12 * var(--u));
     background: #f4ead2;
     box-shadow: 0 calc(4 * var(--u)) calc(14 * var(--u)) #000a;
+  }
+  .picker .tone {
+    display: flex;
+    gap: calc(3 * var(--u));
+    border-radius: calc(8 * var(--u));
+  }
+  .picker .tone[data-tone='friendly'] {
+    background: #4f8a4a33;
+  }
+  .picker .tone[data-tone='hostile'] {
+    background: #a5313c33;
+  }
+  .table-talk .hint {
+    padding: calc(8 * var(--u)) calc(14 * var(--u)) calc(11 * var(--u));
+    border-top: 1px solid #a98a5560;
+    color: var(--color-muted);
+    font-size: var(--small);
   }
   .picker.below {
     top: calc(100% + calc(4 * var(--u)));

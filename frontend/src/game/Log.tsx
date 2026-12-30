@@ -181,6 +181,18 @@ const Amount = ({ cards }: { cards: Pile }) => (
   </span>
 )
 
+/** Who has done what, as one line. */
+export function EventText({ event }: { event: SeenEvent }) {
+  const players = useGame((state) => state.players)
+  const text = useText()
+  const seat = seatOf(event)
+  return (
+    <>
+      {seat !== undefined && <b>{nameOf(players, seat)}</b>} {text(event)}
+    </>
+  )
+}
+
 function useText(): (event: SeenEvent) => ReactNode {
   const { t } = useTranslation()
   const cardName = useCardName()

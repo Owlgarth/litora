@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { forgetTalk, useGame, type Message } from '../store/game'
+import { forgetTalk, useGame, type Given, type Message } from '../store/game'
+import { EMOJIS } from './emojis'
+import { EventText } from './Log'
 import { useSettings } from '../settings'
 import { nameOf, seatColor } from './parts'
 
@@ -15,17 +17,44 @@ export function Talks() {
 }
 
 /** The text of a stranger, so it is only ever plain text. */
-function Talk({ message: { seat, to, text } }: { message: Message }) {
+function Talk({ message }: { message: Message | Given }) {
   const { t } = useTranslation()
-  const me = useGame((state) => state.seat)
-  const players = useGame((state) => state.players)
+  const { players, seat: me } = useGame()
+  const { seat } = message
   useEffect(() => {
     const clock = window.setTimeout(() => forgetTalk(seat), SHOWN)
     return () => window.clearTimeout(clock)
   }, [seat])
   return (
     <li className="talk" role="status" data-talk={seat} style={{ borderColor: seatColor(seat) }}>
-      <b>{nameOf(players, seat)}</b> {to === me && <small>{t('table.to_you')}</small>} {text}
+      <b>{nameOf(players, seat)}</b>{' '}
+      {message.kind === 'emoji' ? (
+        <About given={message} />
+      ) : (
+        <>
+          {message.to === me && <small>{t('table.to_you')}</small>} {message.text}
+        </>
+      )}
     </li>
+  )
+}
+
+/** The emoji, and what it is about. */
+function About({ given: { target, about, emoji } }: { given: Given }) {
+  const { t } = useTranslation()
+  const event = useGame((state) => state.log.find((entry) => target === 'event' && entry.seq === about))
+  const said = useGame((state) =>
+    state.notes.find((note) => target === 'message' && note.kind === 'talk' && note.id === about),
+  )
+  return (
+    <>
+      <span className="emoji" role="img" aria-label={t(`table.emoji_${emoji}`)}>
+        {EMOJIS[emoji]}
+      </span>{' '}
+      <small>
+        {event && <EventText event={event} />}
+        {said?.kind === 'talk' && <q>{said.text}</q>}
+      </small>
+    </>
   )
 }

@@ -9,7 +9,7 @@ import yaml
 from examples import build, run_steps
 
 from hexgame.bots.easy import EasyBot
-from hexgame.bots.policy import BotInput, BotPolicy
+from hexgame.bots.policy import BotInput, BotPolicy, Wish
 from hexgame.bots.runner import POLICIES
 from hexgame.engine.engine import Rejected, handle_command
 from hexgame.engine.projection import project_view
@@ -30,8 +30,9 @@ def run(example: dict[str, Any], bot: BotPolicy) -> list[str]:
         else (next(iter(example["does"].items())))
     )
     offers_left = example.get("offers_left", 1)
+    wish = Wish(moods=tuple(example.get("moods", ())))
     for number in range(5):
-        command = bot.choose(BotInput(project_view(state, seat), state.topo, random.Random(number), offers_left))
+        command = bot.choose(BotInput(project_view(state, seat), state.topo, random.Random(number), offers_left, wish))
         got = to_plain(command)
         if command.kind != kind or any(got[name] != value for name, value in expected.items()):
             return [f"expected {kind} {expected}", f"but it is {command.kind} {got}"]

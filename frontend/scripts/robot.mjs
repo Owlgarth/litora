@@ -254,21 +254,20 @@ export class Robot {
     return this.tapOne('[data-action="propose_trade"]:enabled')
   }
 
-  /** Write something, react to it and to an event, and look only at the messages. */
+  /** Give an emoji to an event, take it back, and look at the messages. Alone with bots, there is nobody to write to. */
   async #talk() {
     const { page } = this
     await this.tapOne('[data-log]')
-    // The numbers are also keys for the bar. Here they are only text.
-    await page.locator('[data-say]').pressSequentially('1 2 3 Hello <b>all</b>!')
-    await page.keyboard.press('Enter')
-    const mine = page.locator('.said.mine')
-    await mine.filter({ hasText: '1 2 3 Hello <b>all</b>!' }).waitFor()
-    if (await this.any('[data-drawer]')) this.problems.push('a number in a message has pressed a button')
-    for (const line of [mine, page.locator('[data-event]')]) {
-      await line.last().locator('[data-react]').click()
-      await line.last().locator('[data-emoji="clap"]').click()
-      await line.last().locator('[data-given="clap"][aria-pressed="true"]').waitFor()
+    if (await this.any('[data-say]')) this.problems.push('there is a line to write, but only bots would read it')
+    const line = page.locator('[data-event]').last()
+    const give = async () => {
+      await line.locator('[data-react]').click()
+      await line.locator('[data-emoji="swords"]').click()
     }
+    await give()
+    await line.locator('[data-given="swords"][aria-pressed="true"]').waitFor()
+    await give()
+    await line.locator('[data-given]').waitFor({ state: 'detached' })
     await this.tapOne('[data-only-messages]')
     await page.locator('[data-event]').first().waitFor({ state: 'detached' })
     await this.tapOne('[data-log]')

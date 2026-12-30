@@ -80,7 +80,7 @@ class Server:
         command = [BIN / "uvicorn", "--factory", "hexgame.api.app:create_app", "--port", str(self.port)]
         self.process = subprocess.Popen(command, env=self.env, stdout=self.log.open("ab"), stderr=subprocess.STDOUT)
         async with httpx.AsyncClient() as client:
-            for _ in range(100):
+            for _ in range(300):  # longer than it ever takes, because other programs can keep the computer busy
                 try:
                     if (await client.get(f"{self.url}/readyz")).status_code == 200:
                         return

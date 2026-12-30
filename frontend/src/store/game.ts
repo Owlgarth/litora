@@ -45,8 +45,8 @@ type State = {
   log: SeenEvent[]
   /** What was said. It is not an event of the game. */
   notes: Message[]
-  /** The newest sentence of each seat, as long as it is shown. */
-  said: Record<number, Message>
+  /** The newest sentence or emoji of each seat, as long as it is shown. */
+  said: Record<number, Message | Given>
   /** Who has reacted to what: `reactionKey` -> seat -> emoji. */
   reactions: Record<string, Record<number, Emoji>>
   /** Why the server did not take my last message. */
@@ -219,6 +219,11 @@ function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
     case 'reaction': {
       const { seat, target, target_id: id, emoji } = message
       const key = reactionKey(target, id)
+      if (message.new && emoji)
+        useGame.setState(({ said, seat: me }) => {
+          const given: Given = { kind: 'emoji', id: `${key} ${emoji}`, seat, target, about: id, emoji }
+          return seat === me ? {} : { said: { ...said, [seat]: given } }
+        })
       useGame.setState(({ reactions }) => {
         const others = Object.fromEntries(Object.entries(reactions[key] ?? {}).filter(([n]) => Number(n) !== seat))
         return { reactions: { ...reactions, [key]: emoji ? { ...others, [seat]: emoji } : others } }

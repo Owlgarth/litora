@@ -308,7 +308,7 @@ class LiveGame:
         self._stale = False
         self._tell(old, await store.events_after(db, self.id, old, self.state.seq - old))
 
-    # --- The table: what people say. It is not a move, so it needs no lock and changes nothing in the game ---
+    # --- The table: messages between people, and emojis. They are not moves, so they need no lock ---
 
     async def say(self, connection: Connection, to: int | None, text: str) -> None:
         seat = self._need_player(connection.user_id)

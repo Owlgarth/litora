@@ -75,7 +75,7 @@ class EasyBot:
         if legal["decisions"]:
             decision = legal["decisions"][0]
             return ResolveDecision(decision["id"], answer(game, decision))
-        position = position_of(view, game.topo)
+        position = position_of(view, game.topo, moods=game.wish.moods)
         # Also in its own turn: the trade happens at once then (TRD-13).
         if offers := waits_for(view, position.seat):
             return respond(position, offers[0])

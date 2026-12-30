@@ -395,6 +395,15 @@
     pointer-events: none;
     animation: fade 0.2s;
   }
+  .players .talk small {
+    color: inherit;
+    opacity: 0.75;
+  }
+  .players .talk .emoji {
+    font-size: 1.5em;
+    line-height: 1;
+    vertical-align: middle;
+  }
 
   /* --- Small buttons for what is needed rarely --- */
   .tools {

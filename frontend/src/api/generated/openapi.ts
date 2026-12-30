@@ -584,7 +584,7 @@ export interface components {
             plain: number;
         };
         /** @enum {string} */
-        Emoji: "laugh" | "deal" | "clap" | "wow" | "sad" | "angry";
+        Emoji: "deal" | "heart" | "cheers" | "thanks" | "clap" | "smile" | "laugh" | "wink" | "cool" | "wow" | "think" | "sad" | "angry" | "revenge" | "swords" | "devil" | "watching" | "down";
         /** ErrorBody */
         ErrorBody: {
             /** Code */

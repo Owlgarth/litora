@@ -7,6 +7,7 @@ from hexgame.bots.answers import answer, robber_value, usefulness
 from hexgame.bots.building import setup_road
 from hexgame.bots.easy import ALMOST_WON, play_card, waits_for
 from hexgame.bots.goals import WORTH, Goal, Outlook, all_goals, cheap_city, minus, plus
+from hexgame.bots.moods import CLEAR
 from hexgame.bots.policy import BotInput
 from hexgame.bots.values import Position, hexes_at, position_of, vertices_of, yields
 from hexgame.engine.commands import (
@@ -40,6 +41,7 @@ from hexgame.engine.words import Cards, CardType, Json
 
 MAY_COST = 0.35  # so many rounds later may the first goal come because of something else
 BETTER = 0.01  # so much a trade has to improve my hand
+KINDNESS = 1.0  # how much a mood changes that, and how many points it is worth when two want the same trade
 # The setup: for each kind of card, at a harbor, and for a commodity from the first city
 KIND, HARBOR, COMMODITY = 0.12, 0.05, 0.1
 # What stays longest when cards have to go: a city, and a little of everything else
@@ -51,7 +53,7 @@ class MediumBot:
 
     def choose(self, game: BotInput) -> Command:
         view, legal = game.view, game.view["legal"]
-        position = position_of(view, game.topo, game.wish.pressure_seat)
+        position = position_of(view, game.topo, game.wish.pressure_seat, game.wish.moods)
         look = Outlook(position, game.wish.focus)
         if legal["decisions"]:
             decision = legal["decisions"][0]
@@ -142,6 +144,8 @@ def _offer(look: Outlook, goal: Goal) -> Command | None:
         if game.hand.get(card, 0) > goal.cost.get(card, 0) and card not in refused
     }
     seats = [seat for seat in game.others if game.view["players"][seat]["hand_count"] and may_help(game, seat)]
+    # Offers go to everybody who is not hostile. If all are, it is still better to ask.
+    seats = [seat for seat in seats if game.mood(seat) > -CLEAR] or seats
     if not spare or not seats:
         return None
     return ProposeTrade({max(spare, key=lambda card: spare[card]): 1}, {want: 1}, seats)
@@ -160,7 +164,9 @@ def _confirm(look: Outlook, goal: Goal) -> Command | None:
         if offer["seat"] != game.seat or not offer["accepted"]:
             continue
         if missing.keys() & offer["receive"].keys() and not missing_cards(spare, offer["give"]):
-            return ConfirmTrade(offer["id"], min(offer["accepted"], key=game.vp))
+            return ConfirmTrade(
+                offer["id"], min(offer["accepted"], key=lambda seat: game.vp(seat) - KINDNESS * game.mood(seat))
+            )
     return None
 
 
@@ -170,7 +176,8 @@ def respond(look: Outlook, offer: OfferView) -> Command:
     good = False
     if may_help(game, offer["seat"]) and not missing_cards(hand, offer["receive"]):
         after = plus(minus(hand, offer["receive"]), offer["give"])
-        good = hand_value(look, after) > hand_value(look, hand) + BETTER
+        enough = BETTER * (1 - KINDNESS * game.mood(offer["seat"]))
+        good = hand_value(look, after) > hand_value(look, hand) + enough
     return RespondTrade(offer["id"], "accept" if good else "decline")
 
 

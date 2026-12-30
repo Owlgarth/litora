@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Emoji, Target } from '../api/types'
 import { react, reactionKey, useGame } from '../store/game'
-import { EMOJI_NAMES, EMOJIS } from './emojis'
+import { EMOJI_NAMES, EMOJIS, TONES } from './emojis'
 import { nameOf, seatColor } from './parts'
 
-const ROOM = 60 // px, what the bar with the emojis needs above a line
+const ROOM = 150 // px, what the box with the emojis needs above a line
 
 type Props = { target: Target; id: number; open: boolean; onOpen: (open: boolean) => void }
 
@@ -72,17 +72,22 @@ export function EmojiPicker({ chosen, below, onPick }: PickerProps) {
   const { t } = useTranslation()
   return (
     <span className={`picker${below ? ' below' : ''}`} role="group" aria-label={t('table.react')}>
-      {EMOJI_NAMES.map((emoji) => (
-        <button
-          key={emoji}
-          data-emoji={emoji}
-          aria-label={t(`table.emoji_${emoji}`)}
-          title={t(`table.emoji_${emoji}`)}
-          aria-pressed={chosen === emoji}
-          onClick={() => onPick(emoji)}
-        >
-          {EMOJIS[emoji]}
-        </button>
+      {Object.entries(TONES).map(([tone, emojis]) => (
+        <span key={tone} className="tone" data-tone={tone} title={t(`table.tone_${tone}`)}>
+          {emojis.map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              data-emoji={emoji}
+              aria-label={t(`table.emoji_${emoji}`)}
+              title={t(`table.emoji_${emoji}`)}
+              aria-pressed={chosen === emoji}
+              onClick={() => onPick(emoji)}
+            >
+              {EMOJIS[emoji]}
+            </button>
+          ))}
+        </span>
       ))}
     </span>
   )

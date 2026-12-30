@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { View } from '../api/types'
+import type { LivePlayer, View } from '../api/types'
 import { say, useGame } from '../store/game'
 import { EMOJIS } from './emojis'
 import { Log } from './Log'
@@ -14,6 +14,11 @@ const READY = ['take', 'sorry', 'truce'] as const
 export function Table({ view, onShow }: { view: View; onShow: (place: string) => void }) {
   const { t } = useTranslation()
   const [only, setOnly] = useState(false)
+  const players = useGame((state) => state.players)
+  // Whoever has a bot in their place can still come back and read it.
+  const people = players.filter(
+    (player) => player.seat !== view.me.seat && (player.controller === 'human' || player.can_return),
+  )
   return (
     <section className="table-talk panel" aria-label={t('log.title')} data-table>
       <h2>
@@ -26,18 +31,18 @@ export function Table({ view, onShow }: { view: View; onShow: (place: string) =>
         </button>
       </h2>
       <Log key={String(only)} view={view} onlyMessages={only} onShow={onShow} />
-      <Composer view={view} />
+      {people.length ? <Composer people={people} /> : null}
+      {view.players.some(({ controller }) => controller === 'bot') && <p className="hint">{t('table.bots')}</p>}
     </section>
   )
 }
 
-function Composer({ view }: { view: View }) {
+function Composer({ people }: { people: LivePlayer[] }) {
   const { t } = useTranslation()
   const { players, online, notSaid } = useGame()
   const [text, setText] = useState('')
   const [to, setTo] = useState<number | null>(null)
   const [picking, setPicking] = useState(false)
-  const others = view.players.filter((player) => player.seat !== view.me.seat)
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (text.trim() && say(to, text.trim())) setText('')
@@ -96,14 +101,14 @@ function Composer({ view }: { view: View }) {
           onChange={(event) => setTo(event.target.value === '' ? null : Number(event.target.value))}
         >
           <option value="">{t('table.everybody')}</option>
-          {others.map(({ seat }) => (
+          {people.map(({ seat }) => (
             <option key={seat} value={seat}>
               {t('table.to', { name: nameOf(players, seat) })}
             </option>
           ))}
         </select>
         <small className={notSaid ? 'why' : ''} role={notSaid ? 'alert' : undefined}>
-          {notSaid ? t(`errors:${notSaid}`) : ''}
+          {notSaid && t(`errors:${notSaid}`)}
         </small>
       </div>
     </form>
