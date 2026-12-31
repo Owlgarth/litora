@@ -7,7 +7,7 @@ import { begin, buyLevel, startWarden } from './actions'
 import { HintButton } from './Hint'
 import { keyOf } from './keys'
 import type { Track } from './mode'
-import { nameOf, Price, PRICES, TRACK_CARD, TRACKS } from './parts'
+import { nameOf, Price, PRICES, Stock, TRACK_CARD, TRACKS } from './parts'
 
 const TILES = [
   { what: 'road', art: 'road' },
@@ -52,8 +52,9 @@ export function BuildView({ view }: { view: View }) {
             {point && <em>{t('now.point')}</em>}
             <Art name={art} />
             <b>{t(`names:piece.${what}`)}</b>
+            <Stock piece={what} count={count} />
             <Price cost={PRICES[what]} hand={view.me.hand} have />
-            <small className={why ? 'why' : ''}>{why ? t(why) : t('build.left', { count })}</small>
+            {why && <small className="why">{t(why)}</small>}
           </HintButton>
         )
       })}
@@ -74,6 +75,8 @@ export function BuildView({ view }: { view: View }) {
 }
 
 const WARDEN_TILES = ['recruit', 'activate', 'promote'] as const
+/** Which pieces each of them takes from the supply. */
+const PIECES_FOR = { recruit: ['knight_1'], activate: [], promote: ['knight_2', 'knight_3'] } as const
 
 export function whyNotWarden({ legal, me, players }: View, what: (typeof WARDEN_TILES)[number]): string | null {
   const entry = legal.knights?.[what]
@@ -88,10 +91,10 @@ export function WardensView({ view }: { view: View }) {
   const { t } = useTranslation()
   const { me, board } = view
   const mine = board.knights.filter((knight) => knight.owner === me.seat)
-  const count = view.players[me.seat]?.supply.knight_1 ?? 0
+  const supply = view.players[me.seat]?.supply
 
   return (
-    <div className="tiles">
+    <div className="tiles wardens">
       {WARDEN_TILES.map((what) => {
         const reason = whyNotWarden(view, what)
         return (
@@ -108,10 +111,14 @@ export function WardensView({ view }: { view: View }) {
             {what === 'recruit' && <kbd>{keyOf('recruit_knight')}</kbd>}
             <Art name={what} />
             <b>{t(`warden.${what}`)}</b>
+            {/* Room for two lines in each of the three, so that their prices stand side by side. */}
+            <span className="stocks">
+              {PIECES_FOR[what].map((piece) => (
+                <Stock key={piece} piece={piece} count={supply?.[piece] ?? 0} named />
+              ))}
+            </span>
             <Price cost={PRICES[what]} hand={me.hand} have />
-            <small className={reason ? 'why' : ''}>
-              {reason ? t(reason) : what === 'recruit' && t('build.left', { count })}
-            </small>
+            {reason && <small className="why">{t(reason)}</small>}
           </HintButton>
         )
       })}

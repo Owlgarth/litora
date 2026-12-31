@@ -391,7 +391,8 @@
     "why_cards": "Za mało kart",
     "why_no_place": "Brak wolnego miejsca",
     "why_no_ship": "Żaden statek nie może teraz płynąć",
-    "free": "Za darmo, raz na turę"
+    "free": "Za darmo, raz na turę",
+    "left_of": "{{name}}: zostało {{count}}"
   },
   "improve": {
     "done": "Najwyższy poziom",

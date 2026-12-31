@@ -373,7 +373,8 @@
     "why_cards": "Not enough cards",
     "why_no_place": "No place for it now",
     "why_no_ship": "No Ship can move now",
-    "free": "Free, once in each turn"
+    "free": "Free, once in each turn",
+    "left_of": "{{name}}: {{count}} left"
   },
   "improve": {
     "done": "Highest level",

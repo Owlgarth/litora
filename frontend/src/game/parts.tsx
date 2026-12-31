@@ -76,6 +76,16 @@ export function Price({ cost, hand, have }: { cost: Pile; hand: Pile; have?: boo
   )
 }
 
+/** How many pieces of one kind I still have. It stands at the same place whether I can build now or not. */
+export function Stock({ piece, count, named }: { piece: string; count: number; named?: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <small className={`stock${count ? '' : ' none'}`} data-stock={piece} data-count={count}>
+      {named ? t('build.left_of', { name: t(`names:piece.${piece}`), count }) : t('build.left', { count })}
+    </small>
+  )
+}
+
 type PickerProps = {
   cards: { card: Card; max: number; note?: ReactNode }[]
   value: Pile

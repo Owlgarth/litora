@@ -8,7 +8,8 @@
 //   data-strength, data-defence   the two numbers of the Raiders
 //   data-panel, data-flag     the card of a player, and why the game waits for them: "turn" or "awaited"
 //   data-details              the window about one player, with data-stat, data-part, data-piece and data-level
-//   data-left                 how many pieces of one kind are left
+//   data-left                 how many pieces of one kind are left, in that window
+//   data-stock, data-count    the same where something is built
 import { chromium } from '@playwright/test'
 
 const BASE = `http://localhost:${process.env.UI_PORT}`
@@ -461,6 +462,7 @@ export class Robot {
     if (what === 'harbors') return this.#harbors()
     if (what === 'tools') return this.#tools()
     if (what === 'card_order') return this.#cardOrder()
+    if (what === 'stock') return this.#stock()
     if (what === 'refuse') return this.tapOne('[data-refuse="all"][aria-pressed="false"]')
     if (what === 'refuse_poor') return this.#refusePoor()
     // An offer that nobody accepts: 1 card for many.
@@ -506,6 +508,48 @@ export class Robot {
     await check('in the next game')
     const ever = await page.evaluate(() => [...window.everShown])
     if (ever.join() !== cheap()?.id) this.problems.push(`an offer that I cannot pay was on the screen: ${ever}`)
+    return true
+  }
+
+  /**
+   * The pieces that are left stand in the windows for building and for Wardens, also while cards are missing and the
+   * reason stands there too, and in the box at a place on the map.
+   */
+  async #stock() {
+    const { page } = this
+    const { supply } = this.view.players[this.view.me.seat]
+    const check = async (where, pieces) => {
+      const shown = await page
+        .locator(`${where} [data-stock]`)
+        .evaluateAll((all) => all.map((stock) => [stock.dataset.stock, Number(stock.dataset.count)]))
+      const wrong = shown.filter(([piece, count]) => count !== supply[piece]).map(([piece]) => piece)
+      const missing = pieces.filter((piece) => !shown.some(([name]) => name === piece))
+      if (wrong.length || missing.length) this.problems.push(`${where}: wrong pieces left ${wrong}, missing ${missing}`)
+    }
+    await this.openTab('build')
+    await page.locator('.drawer [data-stock]').first().waitFor()
+    await check('.drawer', ['road', 'ship', 'settlement', 'city', 'city_wall'])
+    const poor = page.locator('.drawer .tile:has(.price .short)')
+    if (!(await poor.count())) this.problems.push('no tile misses a card, so there is nothing to check')
+    for (const tile of await poor.all())
+      if (!(await tile.locator('.why').count()) || !(await tile.locator('[data-stock]').count()))
+        this.problems.push('a tile with missing cards lacks the reason or the pieces left')
+    await this.openTab('wardens')
+    await page.locator('.wardens [data-stock]').first().waitFor()
+    await check('.wardens', ['knight_1', 'knight_2', 'knight_3'])
+    await this.tapOne('.drawer h2 .round')
+    await page.locator('.drawer').waitFor({ state: 'detached' })
+    if (await this.any('[data-spot]')) {
+      await this.tapOne('[data-spot]')
+      // A spot with a ship asks to move it instead, without a box.
+      if (await this.any('[data-build-here]')) {
+        const offered = await page.locator('[data-build-here] [data-action]').count()
+        const counted = await page.locator('[data-build-here] [data-stock]').count()
+        if (offered !== counted) this.problems.push('the box at a place does not say how many pieces are left')
+        await check('[data-build-here]', [])
+        await this.tapOne('[data-build-here] .round')
+      }
+    } else this.problems.push('there is no place to tap')
     return true
   }
 

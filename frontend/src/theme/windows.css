@@ -182,6 +182,37 @@
   .tile b {
     font-size: max(14px, calc(19 * var(--u)));
   }
+  /* The pieces that are left, between the name and the price. Red: none. */
+  .tile .stock,
+  [data-build-here] .stock {
+    padding: calc(1 * var(--u)) calc(9 * var(--u));
+    border-radius: calc(10 * var(--u));
+    background: #ffffff17;
+    color: var(--color-ink);
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .tile .stock.none,
+  [data-build-here] .stock.none {
+    background: var(--color-alarm);
+    color: #fff;
+  }
+  .wardens .tile {
+    min-width: calc(196 * var(--u));
+  }
+  .tile .stocks {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: calc(4 * var(--u));
+    min-height: calc(2.5em + 4 * var(--u));
+    font-size: var(--small);
+  }
+  .tile .stocks .stock {
+    font-size: 1em;
+  }
   .tile:not([aria-disabled='true']):not(:disabled) {
     box-shadow: inset 0 0 0 1px #cfae6e;
   }
@@ -1092,6 +1123,13 @@
   }
   [data-build-here] > .main small {
     color: #5b3f0c;
+  }
+  [data-build-here] > .main .stock {
+    background: #00000021;
+  }
+  [data-build-here] > .main .stock.none {
+    background: var(--color-alarm);
+    color: #fff;
   }
   [data-build-here] [aria-disabled='true'] > b {
     opacity: 0.6;

@@ -12,6 +12,7 @@ export const GOALS = {
     discover_tile: ['build_ship'],
     first_foreign_island: ['build_settlement'],
     longest_route_changes: ['build_road'],
+    'crowded_board stock': ['tap:stock'],
   },
   dice: {
     big_harvest: ['roll_dice', 'end_turn'],

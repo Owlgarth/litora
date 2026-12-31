@@ -5,7 +5,7 @@ import type { View } from '../api/types'
 import type { Ghost } from '../board/marks'
 import { cancel } from './AskBar'
 import { IDLE } from './mode'
-import { Price, PRICES } from './parts'
+import { Price, PRICES, Stock } from './parts'
 import type { Question } from './question'
 import type { Offer } from './quick'
 
@@ -40,6 +40,8 @@ export function AskHere({ question, chosen }: { question: Question; chosen: stri
 
 type Props = { view: View; offers: Offer[]; onHint: (ghost: Ghost['kind'] | null) => void }
 
+const pieceOf = (what: Offer['what']) => (what === 'recruit' ? 'knight_1' : what)
+
 /** What can be built in a place that was tapped, with its price. */
 export function BuildHere({ view, offers, onHint }: Props) {
   const { t } = useTranslation()
@@ -60,11 +62,8 @@ export function BuildHere({ view, offers, onHint }: Props) {
         >
           <b>{t(text)}</b>
           <Price cost={PRICES[what]} hand={view.me.hand} />
-          {affordable ? (
-            <small>{t('build.left', { count: supply[what === 'recruit' ? 'knight_1' : what] ?? 0 })}</small>
-          ) : (
-            <small className="why">{t('build.why_cards')}</small>
-          )}
+          <Stock piece={pieceOf(what)} count={supply[pieceOf(what)] ?? 0} />
+          {!affordable && <small className="why">{t('build.why_cards')}</small>}
         </button>
       ))}
       <button className="round" aria-label={t('ask.cancel')} onClick={() => setMode(IDLE)}>
