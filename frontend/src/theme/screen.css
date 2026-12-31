@@ -848,21 +848,6 @@
     z-index: 1;
     translate: 0 calc(-8 * var(--u));
   }
-  /* From three cards on, only the symbols have room. */
-  .fan:has(.mini:nth-child(3)) b {
-    display: none;
-  }
-  .fan:has(.mini:nth-child(3)) .mini {
-    padding: calc(4 * var(--u));
-  }
-  .fan:has(.mini:nth-child(4)) .art .glyph {
-    width: 82% !important;
-  }
-  .mini.on {
-    box-shadow:
-      0 0 0 calc(3 * var(--u)) var(--color-gold),
-      0 calc(5 * var(--u)) calc(16 * var(--u)) #0008;
-  }
   .mini:disabled {
     opacity: 0.75;
   }
@@ -888,6 +873,161 @@
   }
   .mini.none b {
     font: 700 var(--small) / 1.1 var(--font-sans);
+  }
+
+  /* My progress cards, held like a hand. Each button is only the strip of a card that shows, and it never moves. The
+     card itself is its child and takes no pointer. So pointing cannot flicker, however the cards overlap. */
+  .fan.held {
+    --w: calc(94 * var(--u));
+    --h: calc(132 * var(--u));
+    --lift: calc(18 * var(--u));
+    --centre: calc(120 * var(--u));
+    --span: calc(236 * var(--u));
+    --base: calc(4 * var(--u));
+    --arc: calc(6 * var(--u));
+    /* The more cards, the closer they lie and the less each one turns. */
+    --gaps: max(1, var(--cards) - 1);
+    --step: min(var(--w) * 0.8, (var(--span) - var(--w)) / var(--gaps));
+    --turn: min(3.5deg, 10deg / var(--gaps));
+    position: relative;
+    display: block;
+    height: calc(var(--h) + var(--base) + var(--arc));
+    pointer-events: none;
+  }
+  .held-card {
+    --off: calc(var(--place) - (var(--cards) - 1) / 2);
+    position: absolute;
+    left: calc(var(--centre) + var(--off) * var(--step) - var(--w) / 2);
+    bottom: calc(var(--base) + var(--arc) * (1 - var(--off) * var(--off) / max(0.25, var(--gaps) * var(--gaps) / 4)));
+    /* A little wider than the step: turned cards would leave a crack between two strips. */
+    width: calc(var(--step) + min(var(--step) / 3, 8 * var(--u)));
+    height: var(--h);
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    rotate: calc(var(--off) * var(--turn));
+    transform-origin: calc(var(--w) / 2) 100%;
+    pointer-events: auto;
+  }
+  .held-card:last-of-type {
+    width: var(--w);
+  }
+  .held-card:hover {
+    background: none;
+  }
+  .held-card:disabled {
+    opacity: 1;
+  }
+  .held-card .face {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: calc(3 * var(--u));
+    width: var(--w);
+    height: var(--h);
+    padding: calc(5 * var(--u)) calc(2 * var(--u)) calc(3 * var(--u));
+    border-radius: calc(8 * var(--u));
+    background: #efe4ca;
+    box-shadow:
+      calc(-3 * var(--u)) 0 calc(10 * var(--u)) #0007,
+      inset 0 0 0 1px #0004;
+    color: #2c2216;
+    transform-origin: 50% 100%;
+    transition:
+      translate 0.12s,
+      rotate 0.12s;
+    pointer-events: none;
+  }
+  /* A deeper gold than elsewhere: the pale one is lost between two cards, where only a narrow piece of it shows. */
+  .held-card.on .face {
+    box-shadow:
+      0 0 0 calc(3 * var(--u)) #f0b429,
+      inset 0 0 0 calc(2 * var(--u)) #8a6410,
+      calc(-3 * var(--u)) 0 calc(10 * var(--u)) #0007;
+  }
+  .held-card:disabled .face {
+    filter: brightness(0.75);
+  }
+  .held-card .art {
+    min-height: 0;
+    aspect-ratio: auto;
+    width: 100%;
+    height: 100%;
+  }
+  .held-card b {
+    display: grid;
+    align-content: center;
+    min-height: 2.5em;
+    min-width: 0;
+    overflow-wrap: break-word;
+    hyphens: auto;
+    /* By the width of the card: the longest words of all languages fit on a line, or nearly. */
+    font: 700 max(10px, min(calc(13.5 * var(--u)), var(--w) * 0.132)) / 1.02 var(--font-title);
+    text-align: center;
+  }
+  .held-card:focus-visible {
+    outline: none;
+    z-index: 1;
+  }
+  /* In front, upright and a little higher. */
+  .held-card:focus-visible .face {
+    outline: 3px solid var(--color-gold);
+    outline-offset: calc(4 * var(--u));
+    translate: 0 calc(-1 * var(--lift));
+    rotate: calc(-1 * var(--off) * var(--turn));
+    background: #f8efd9;
+  }
+  /* What the card does, always at the same place above the hand. */
+  .held-text {
+    position: absolute;
+    z-index: 3;
+    left: 0;
+    bottom: calc(100% + var(--lift) + 8 * var(--u));
+    width: calc(240 * var(--u));
+    margin: 0;
+    padding: calc(8 * var(--u)) calc(12 * var(--u));
+    font-size: max(13px, calc(16 * var(--u)));
+    line-height: 1.25;
+    visibility: hidden;
+  }
+  .held-card:focus-visible:not([aria-expanded='true']) + .held-text {
+    visibility: visible;
+  }
+  /* A finger opens the window with all cards instead, and nothing stays raised after it. */
+  @media (hover: hover) {
+    .held-card:hover {
+      z-index: 2;
+    }
+    .held-card:hover .face {
+      translate: 0 calc(-1 * var(--lift));
+      rotate: calc(-1 * var(--off) * var(--turn));
+      background: #f8efd9;
+    }
+    /* The part that rose above the hand belongs to it too. */
+    .held-card:hover::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: 100%;
+      width: var(--w);
+      height: calc(var(--lift) + 6 * var(--u));
+    }
+    .held-card:hover:not([aria-expanded='true']) + .held-text {
+      visibility: visible;
+    }
+    /* One text at a time: the pointer wins over the keyboard. */
+    .held:has(.held-card:hover) .held-card:focus-visible:not(:hover) + .held-text {
+      visibility: hidden;
+    }
+  }
+
+  /* The window with all my cards is the widest one. It ends above the hand, which reaches higher than other corners. */
+  &:has(.fan.held) .drawer[data-drawer='cards'] {
+    --tall: max(calc(226 * var(--u)), var(--low));
   }
 
   /* What I have reached with each improvement, and the window with everything. */
@@ -1297,6 +1437,17 @@
     }
     .fan {
       width: calc(222 * var(--u));
+    }
+    /* The hand is as high as the empty place, so that nothing above it moves. */
+    .fan.held {
+      --w: calc(78 * var(--u));
+      --h: calc(109 * var(--u));
+      --lift: calc(8 * var(--u));
+      --centre: calc(111 * var(--u));
+      --span: calc(208 * var(--u));
+      --arc: calc(4 * var(--u));
+      --base: var(--u);
+      height: calc(114 * var(--u));
     }
     .go {
       grid-area: go;

@@ -3,12 +3,12 @@
 import { Children, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
-import { Art, type ArtName } from '../art/Art'
+import type { ArtName } from '../art/Art'
 import { CardIcon, Die, Glyph, type Card } from '../art/icons'
 import type { GlyphName } from '../art/glyphs'
 import { useSettings } from '../settings'
 import { openDrawer, refuseOffers, send, toggleTrade, useGame, type Tab } from '../store/game'
-import { deckOf } from './CardsView'
+import { Fan } from './Fan'
 import { HintButton } from './Hint'
 import { useKeys } from './keys'
 import { possibleNow, type Now } from './now'
@@ -45,39 +45,6 @@ export function Bottom({ view, busy, children, onCancel }: Props) {
         <GoOn view={view} busy={busy} now={now} asks={asks} onCancel={onCancel} />
       </div>
     </footer>
-  )
-}
-
-/** My progress cards. A tap opens them with their text. */
-function Fan({ view, busy }: { view: View; busy: boolean }) {
-  const { t } = useTranslation()
-  const open = useGame((state) => state.drawer?.tab === 'cards')
-  const { progress } = view.me
-  const press = () => openDrawer(open ? null : { tab: 'cards' })
-  const playable = new Set(view.legal.playable_cards.map((card) => card.card_id))
-  return (
-    <div className="fan">
-      {progress.map(({ card_id: id, card_type: type }) => (
-        <button
-          key={id}
-          className={`mini ${deckOf(type)}${playable.has(id) ? ' on' : ''}`}
-          data-tab="cards"
-          aria-expanded={open}
-          disabled={busy}
-          title={t(`names:card.${type}`)}
-          onClick={press}
-        >
-          <Art name={type as ArtName} />
-          <b>{t(`names:card.${type}`)}</b>
-        </button>
-      ))}
-      {!progress.length && (
-        <button className="mini none" data-tab="cards" aria-expanded={open} disabled={busy} onClick={press}>
-          <Glyph name="progress" size={40} />
-          <b>{t('now.progress')}</b>
-        </button>
-      )}
-    </div>
   )
 }
 

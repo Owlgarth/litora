@@ -6,6 +6,8 @@
 //   data-pick, data-choose    something to choose in a sheet
 //   data-ready="true"         nothing moves and nothing is being sent
 //   data-strength, data-defence   the two numbers of the Raiders
+//   data-held="<card type>"       a progress card in my hand. The part of it that shows is the control, a card with the
+//                                 attribute data-tab="cards" like the empty place
 //   data-panel, data-flag     the card of a player, and why the game waits for them: "turn" or "awaited"
 //   data-details              the window about one player, with data-stat, data-part, data-piece and data-level
 //   data-left                 how many pieces of one kind are left, in that window
@@ -77,6 +79,7 @@ export class Robot {
     this.waiting = new Map()
     this.starter = null // who had the first turn
     this.order = null // the cards of the players when they were looked at first
+    this.hand = '' // the progress cards that were looked at last
     page.on('console', (message) => message.type() === 'error' && this.problems.push(`console: ${message.text()}`))
     page.on('pageerror', (error) => this.problems.push(`error in the page: ${error.message}`))
     page.on('websocket', (socket) => {
@@ -182,12 +185,84 @@ export class Robot {
     }
   }
 
+  /**
+   * My progress cards lie over each other. Every one of them can be reached where it shows, and is a whole card with its
+   * picture and name. The mouse brings it to the front with its text above; a finger opens the window with all cards.
+   * Looked at once for each hand.
+   */
+  async checkHand() {
+    const { page } = this
+    const hand = this.view.me.progress.map((card) => card.card_id).join()
+    if (!hand || hand === this.hand) return
+    // Only with nothing over the game.
+    const over = '[data-moment="dice"], [data-moment="attack"], [data-decision], [data-target], .drawer, .veil'
+    if (await this.any(over)) return
+    const cards = page.locator('[data-held]')
+    const count = this.view.me.progress.length
+    for (let i = 0; i < 30 && (await cards.count()) !== count; i++) await page.waitForTimeout(100)
+    if ((await cards.count()) !== count)
+      return this.problems.push(`I hold ${count} progress cards, the hand shows ${await cards.count()}`)
+    const covered = await page.evaluate(() => {
+      const faces = [...document.querySelectorAll('[data-held] .face')].map((face) => face.getBoundingClientRect())
+      return ['.shortcuts', '.hand', '.asks', '[data-panel]'].filter((selector) =>
+        [...document.querySelectorAll(selector)].some((element) => {
+          const other = element.getBoundingClientRect()
+          return faces.some(
+            (face) =>
+              face.right > other.left + 1 &&
+              other.right > face.left + 1 &&
+              face.bottom > other.top + 1 &&
+              other.bottom > face.top + 1,
+          )
+        }),
+      )
+    })
+    if (covered.length) this.problems.push(`my progress cards cover ${covered.join(', ')}`)
+    for (let i = 0; i < count; i++) {
+      const card = cards.nth(i)
+      const type = await card.getAttribute('data-held')
+      // Playwright points at the middle of the part that shows, and fails if something else lies there.
+      try {
+        if (!this.touch) await card.hover({ timeout: 1500 })
+        else if (await card.isEnabled()) {
+          await card.tap({ timeout: 1500 })
+          await page.locator(`.drawer [data-card="${type}"]`).first().waitFor()
+          await card.tap({ timeout: 1500 })
+          await page.locator('.drawer').waitFor({ state: 'detached' })
+        }
+      } catch (error) {
+        return this.problems.push(`cannot reach the ${type} card in my hand: ${error.message.split('\n')[0]}`)
+      }
+      const wrong = await card.evaluate((button, touch) => {
+        const face = button.querySelector('.face')
+        const shape = face.offsetHeight / face.offsetWidth
+        if (shape < 1.35 || shape > 1.45) return `is ${face.offsetWidth} wide and ${face.offsetHeight} high`
+        const name = face.querySelector('b')
+        if (!name.textContent || name.scrollWidth > name.clientWidth + 1) return 'does not show its whole name'
+        if (!face.querySelector('[data-art]').clientHeight) return 'has no picture'
+        if (touch) return ''
+        const fits = (element) => {
+          const { left, top, right, bottom } = element.getBoundingClientRect()
+          return left >= 0 && top >= 0 && right <= window.innerWidth && bottom <= window.innerHeight
+        }
+        const text = button.nextElementSibling
+        if (getComputedStyle(button).zIndex === 'auto') return 'does not come to the front'
+        const shown = getComputedStyle(text).visibility === 'visible' && text.clientHeight > 0
+        if (!shown && button.getAttribute('aria-expanded') !== 'true') return 'does not show its text'
+        return fits(face) && fits(text) ? '' : 'does not fit on the screen with its text'
+      }, this.touch)
+      if (wrong) this.problems.push(`the ${type} card in my hand ${wrong}`)
+    }
+    if (!this.touch) await page.mouse.move(0, 0)
+    this.hand = hand
+  }
+
   /** The top of the screen says what the server says. The page can be a moment behind, so look again before judging. */
   async checkTop() {
     let wrong = ''
     for (let i = 0; i < 30; i++) {
       wrong = await this.#wrongTop()
-      if (!wrong) return
+      if (!wrong) return this.checkHand()
       if (await this.any('[data-moment="dice"]')) await this.tapOne('[data-moment="dice"]')
       else await this.page.waitForTimeout(100)
     }
