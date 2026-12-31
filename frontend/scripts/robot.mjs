@@ -58,6 +58,8 @@ export class Robot {
     this.tapped = [] // places on the map that were tapped and still have to appear in a command
     this.said = '' // the commands since the first of these taps
     this.waiting = new Map()
+    this.starter = null // who had the first turn
+    this.order = null // the cards of the players when they were looked at first
     page.on('console', (message) => message.type() === 'error' && this.problems.push(`console: ${message.text()}`))
     page.on('pageerror', (error) => this.problems.push(`error in the page: ${error.message}`))
     page.on('websocket', (socket) => {
@@ -92,6 +94,7 @@ export class Robot {
 
   #received(message) {
     if (message.view) this.view = message.view
+    if (message.view?.meta.turn === 1) this.starter = message.view.meta.active
     if (message.type !== 'command_result' || message.ok) return
     const { name, command } = this.waiting.get(message.id) ?? {}
     // The game can move on between the look at the screen and the tap. Everything else must not be offered.
@@ -187,7 +190,7 @@ export class Robot {
         awaited: flagged('awaited'),
       }
     })
-    const { meta, barbarians, pending } = this.view
+    const { meta, barbarians, pending, players } = this.view
     const { strength, defence } = barbarians
     if (shown.strength !== strength || shown.defence !== defence || shown.losing !== strength > defence)
       return `the Raiders are ${strength} against ${defence}, the page shows ${JSON.stringify(shown)}`
@@ -197,6 +200,14 @@ export class Robot {
     const awaited = shown.order.filter((seat) => seat !== meta.active && deciding.has(seat))
     if (shown.turn.join() !== turn.join() || shown.awaited.join() !== awaited.join())
       return `it is the turn of ${turn}, waited for: ${awaited}; the cards say ${shown.turn} and ${shown.awaited}`
+    // All players, each followed by the next seat, from the one who started (SET-01). And the same all game.
+    const next = (seat, i) => i === 0 || seat === (shown.order[i - 1] + 1) % players.length
+    this.order ??= shown.order
+    if (shown.order.length !== players.length || !shown.order.every(next))
+      return `the cards are not in playing order: ${shown.order}`
+    if (this.starter !== null && shown.order[0] !== this.starter)
+      return `${this.starter} started, but the cards are in this order: ${shown.order}`
+    if (shown.order.join() !== this.order.join()) return `the cards have moved: ${this.order}, then ${shown.order}`
     return ''
   }
 

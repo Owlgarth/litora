@@ -9,6 +9,23 @@ import { Talks } from './Talk'
 
 const LONG = 5 // seconds of thinking, then the time is shown too
 
+/**
+ * The players from the one who started the game on (SET-01): the order stays the same until the game ends. The server
+ * does not say who started. It follows from who is active now, and in the setup from who has built already.
+ */
+function inPlayingOrder({ meta, board, players }: View): PlayerPublic[] {
+  const { active, turn, phase } = meta
+  const built = (kind?: 'city') =>
+    new Set(board.buildings.filter((b) => b.owner !== active && (!kind || b.kind === kind)).map((b) => b.owner)).size
+  let first = active - (turn - 1)
+  if (phase === 'SETUP_R1') first = active - built()
+  // The second round of the setup runs backwards (SET-04).
+  if (phase === 'SETUP_R2') first = active + 1 + built('city')
+  const count = players.length
+  const place = (seat: number) => (((seat - first) % count) + count) % count
+  return [...players].sort((a, b) => place(a.seat) - place(b.seat))
+}
+
 type Props = { view: View; focus: number | null; onFocus: (seat: number | null) => void }
 
 export function Players({ view, focus, onFocus }: Props) {
@@ -20,7 +37,7 @@ export function Players({ view, focus, onFocus }: Props) {
   const deciding = new Set(pending.map((entry) => entry.seat))
   return (
     <ul className="players">
-      {view.players.map((player) => {
+      {inPlayingOrder(view).map((player) => {
         const { seat, vp } = player
         const live = players.find((entry) => entry.seat === seat)
         let state = ''
