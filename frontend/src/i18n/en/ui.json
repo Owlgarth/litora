@@ -211,13 +211,16 @@
     "still_one": "{{count}} move still open",
     "still_other": "{{count}} moves still open",
     "safe": "{{limit}} are safe",
-    "trade_key": "T",
-    "trade_with": "All, bank",
     "setup": "First buildings",
     "others": "{{name}} plays",
     "others_trade": "You can trade",
     "refuse": "Refuse all offers",
-    "refusing": "Offers are refused"
+    "refuse_about": "Every new offer gets a No from you at once, until you switch this off.",
+    "on": "Now: on",
+    "off": "Now: off",
+    "key": "Key {{key}}",
+    "waiting_one": "{{count}} offer is waiting.",
+    "waiting_other": "{{count}} offers are waiting."
   },
   "task": {
     "setup": "Place your first buildings",

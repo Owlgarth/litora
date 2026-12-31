@@ -1,21 +1,24 @@
-// Everything that is mine, in one block at the bottom: my progress cards, what I can buy, my hand, and the button that
-// goes on.
+// Everything that is mine, at the bottom: my progress cards at the left, one row with my cards in the middle, then the
+// trade, and at the right the button that goes on.
 import { Children, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
 import { Art, type ArtName } from '../art/Art'
 import { CardIcon, Die, Glyph, type Card } from '../art/icons'
+import type { GlyphName } from '../art/glyphs'
 import { openDrawer, refuseOffers, send, useGame, type Tab } from '../store/game'
 import { deckOf } from './CardsView'
-import { Commands } from './Commands'
+import { HintButton } from './Hint'
+import { useKeys } from './keys'
 import { possibleNow, type Now } from './now'
-import { CARDS, nameOf, RESOURCES, total, useCardName } from './parts'
+import { useOffers } from './offers'
+import { CARDS, nameOf, Price, RESOURCES, total, useCardName } from './parts'
 
 type Props = {
   view: View
   /** Something else has to be answered first. */
   busy: boolean
-  /** A question about the map. It takes the place of the bar, so that it never covers the map. */
+  /** A question about the map. It lies above my cards, so that they never move. */
   children: ReactNode
   /** Ends the question, if that is allowed. */
   onCancel?: () => void
@@ -24,14 +27,20 @@ type Props = {
 export function Bottom({ view, busy, children, onCancel }: Props) {
   const now = busy ? [] : possibleNow(view)
   const asks = Children.toArray(children).length > 0
+  useKeys(now, busy, asks)
   return (
     <footer>
-      <Fan view={view} busy={busy} />
+      <div className="corner">
+        <Fan view={view} busy={busy} />
+      </div>
       <div className="desk">
-        {asks ? <div className="bar panel asks">{children}</div> : <Commands view={view} now={now} busy={busy} />}
+        {asks && <div className="asks panel">{children}</div>}
         <Hand view={view} />
       </div>
-      <GoOn view={view} busy={busy} now={now} asks={asks} onCancel={onCancel} />
+      <div className="side">
+        <Deals view={view} busy={busy} />
+        <GoOn view={view} busy={busy} now={now} asks={asks} onCancel={onCancel} />
+      </div>
     </footer>
   )
 }
@@ -89,40 +98,118 @@ function Hand({ view }: { view: View }) {
   )
 }
 
+/** The trade, and the switch that says No to offers for me. */
+function Deals({ view, busy }: { view: View; busy: boolean }) {
+  const { t } = useTranslation()
+  const { drawer, refusing } = useGame()
+  const { seat } = view.me
+  const waiting = useOffers(view).filter((offer) => offer.seat !== seat && !offer.accepted.includes(seat)).length
+  const open = drawer?.tab === 'trade'
+  return (
+    <div className="deals">
+      <HintButton
+        className="trade panel"
+        name={t('tab.trade')}
+        about={
+          <>
+            {t('help.trade')}
+            {waiting > 0 && <b>{t('now.waiting', { count: waiting })}</b>}
+            <small>{t('now.key', { key: 'T' })}</small>
+          </>
+        }
+        data-tab="trade"
+        aria-keyshortcuts="t"
+        aria-expanded={open}
+        disabled={busy}
+        onClick={() => openDrawer(open ? null : { tab: 'trade' })}
+      >
+        <Glyph name="exchange" size={30} />
+        <b>{t('tab.trade')}</b>
+        {waiting > 0 && <sup>{waiting}</sup>}
+      </HintButton>
+      <Switch
+        on={refusing}
+        symbol="no_offers"
+        name={t('now.refuse')}
+        about={t('now.refuse_about')}
+        onClick={() => refuseOffers(!refusing)}
+        data-refuse="all"
+      />
+    </div>
+  )
+}
+
+type SwitchProps = {
+  on: boolean
+  symbol: GlyphName
+  name: string
+  about: string
+  onClick: () => void
+  'data-refuse': string
+}
+
+/** A small button that stays on. A tick at its corner says so, not only its colour. */
+function Switch({ on, symbol, name, about, ...button }: SwitchProps) {
+  const { t } = useTranslation()
+  return (
+    <HintButton
+      className="switch panel"
+      name={name}
+      about={
+        <>
+          {about}
+          <b>{t(on ? 'now.on' : 'now.off')}</b>
+        </>
+      }
+      aria-pressed={on}
+      {...button}
+    >
+      <Glyph name={symbol} size={30} />
+      {on && <i aria-hidden>✓</i>}
+    </HintButton>
+  )
+}
+
 type GoOnProps = { view: View; busy: boolean; now: Now[]; asks: boolean; onCancel?: () => void }
-/** What can be done without a button in the bar. It is easy to forget, so it stands right above "End turn". */
+/** What is easy to forget. Each one has its own place above "End turn". */
 const REMINDERS = ['activate_knight', 'promote_knight', 'move_ship']
 
 function GoOn({ view, busy, now, asks, onCancel }: GoOnProps) {
   const { t } = useTranslation()
-  const { sending, players, refusing } = useGame()
+  const { sending, players } = useGame()
   const { phase, active } = view.meta
   const { can_roll: canRoll, can_end_turn: canEnd, end_turn_blockers: blockers } = view.legal
   const setup = phase.startsWith('SETUP')
   const mine = active === view.me.seat && !setup && phase !== 'GAME_OVER'
   const command = phase === 'TURN_START' ? 'roll_dice' : 'end_turn'
-  let quiet = t('now.others', { name: nameOf(players, active) })
-  if (phase === 'GAME_OVER') quiet = t('task.game_over')
-  else if (active === view.me.seat) quiet = t('now.setup')
-  const playing = !setup && phase !== 'GAME_OVER'
+  // Whose turn it is stands on the cards of the players, so here a symbol is enough. The words are in its box.
+  let quiet: { symbol: GlyphName; name: string } = {
+    symbol: 'hourglass',
+    name: t('now.others', { name: nameOf(players, active) }),
+  }
+  if (phase === 'GAME_OVER') quiet = { symbol: 'laurel', name: t('task.game_over') }
+  else if (active === view.me.seat) quiet = { symbol: 'settlement', name: t('now.setup') }
   return (
     <div className="go">
-      {/* In my own turn, people can make offers too. But then there is little space, so it is only there if it is on. */}
-      {playing && !asks && (refusing || !mine) && (
-        <button className="reminder panel" data-refuse aria-pressed={refusing} onClick={() => refuseOffers(!refusing)}>
-          <Glyph name="trade" size={24} />
-          {t(refusing ? 'now.refusing' : 'now.refuse')}
-        </button>
+      {!asks && (
+        <div className="reminders">
+          {now
+            .filter(({ id }) => REMINDERS.includes(id))
+            .map(({ id, art, text, price, run, command: sent }) => (
+              <HintButton
+                key={id}
+                className={`reminder panel ${id}`}
+                name={t(text)}
+                about={price ? <Price cost={price} hand={view.me.hand} have /> : t('build.free')}
+                data-now={sent}
+                disabled={sending !== null}
+                onClick={run}
+              >
+                <Glyph name={art} size={32} />
+              </HintButton>
+            ))}
+        </div>
       )}
-      {!asks &&
-        now
-          .filter(({ id }) => REMINDERS.includes(id))
-          .map(({ id, art, text, run, command: sent }) => (
-            <button key={id} className="reminder panel" data-now={sent} disabled={sending !== null} onClick={run}>
-              <Glyph name={art} size={24} />
-              {t(text)}
-            </button>
-          ))}
       {asks && onCancel && (
         <button className="end calm" data-action="cancel" onClick={onCancel}>
           {t('ask.cancel')}
@@ -150,10 +237,14 @@ function GoOn({ view, busy, now, asks, onCancel }: GoOnProps) {
         </button>
       )}
       {!mine && !(asks && onCancel) && (
-        <p className="end calm">
-          {quiet}
-          {active !== view.me.seat && view.legal.trade && <small>{t('now.others_trade')}</small>}
-        </p>
+        <HintButton
+          className="end calm"
+          name={quiet.name}
+          about={active !== view.me.seat && view.legal.trade ? t('now.others_trade') : undefined}
+          aria-disabled
+        >
+          <Glyph name={quiet.symbol} size={46} />
+        </HintButton>
       )}
     </div>
   )

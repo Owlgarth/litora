@@ -32,7 +32,7 @@ export function AskBar({ question }: { question: Question }) {
   const values = { ...question.values, track: question.track && t(`names:track.${question.track}`) }
   return (
     <section className="ask" aria-label={t('ask.label')}>
-      <Seal name={symbolOf(question, mode)} color="#2c4a54" size={72} />
+      <Seal name={symbolOf(question, mode)} color="#2c4a54" size={46} />
       <p>
         <b>{t(question.text, values)}</b>
         {mode.kind === 'build' && <small>{t(`help.${mode.what}`)}</small>}
@@ -115,7 +115,7 @@ export function WardenBar({ view, map, at }: { view: View; map: BoardMap; at: st
   ]
   return (
     <section className="ask" aria-label={t(`names:piece.knight_${level}`)}>
-      <Seal name="recruit" color="#2c4a54" size={72} />
+      <Seal name="recruit" color="#2c4a54" size={46} />
       <p>
         <b>{t(`names:piece.knight_${level}`)}</b>
         <small>{t(active ? 'warden.active' : 'warden.resting')}</small>

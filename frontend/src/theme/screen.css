@@ -10,7 +10,8 @@
   --safe-top: calc(calc(12 * var(--u)) + env(safe-area-inset-top));
   --safe-bottom: calc(calc(12 * var(--u)) + env(safe-area-inset-bottom));
   --side: calc(400 * var(--u));
-  --low: calc(208 * var(--u)); /* the height of my things */
+  --low: calc(152 * var(--u)); /* my cards and, above them, a question about the map */
+  --tall: calc(190 * var(--u)); /* what stands higher than that, in the corners. Windows end above it */
   --small: max(11.5px, calc(15 * var(--u)));
   small {
     font-size: var(--small);
@@ -504,6 +505,7 @@
   }
 
   /* --- My things --- */
+  /* One row: what I can open at the left, my cards in the middle, the trade and the button that goes on at the right. */
   footer {
     position: absolute;
     z-index: 3;
@@ -511,7 +513,9 @@
     right: calc(12 * var(--u));
     bottom: var(--safe-bottom);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) calc(944 * var(--u)) minmax(0, 1fr);
+    grid-template-columns:
+      minmax(calc(226 * var(--u)), 1fr) auto
+      minmax(calc(384 * var(--u)), 1fr);
     align-items: end;
     gap: calc(14 * var(--u));
     pointer-events: none;
@@ -519,233 +523,33 @@
   footer > * > * {
     pointer-events: auto;
   }
-  .desk {
-    display: grid;
-    gap: calc(7 * var(--u));
-  }
-  .bar {
-    position: relative;
+  .corner {
     display: flex;
-    justify-content: space-between;
-    height: calc(128 * var(--u));
-    padding: calc(9 * var(--u)) calc(12 * var(--u));
-  }
-  .group {
-    display: flex;
-    gap: calc(5 * var(--u));
-  }
-  .group + .group {
-    padding-left: calc(13 * var(--u));
-    border-left: 1px solid #a98a5540;
-  }
-  .slot {
-    position: relative;
-    width: calc(84 * var(--u));
-    min-width: 0;
-    min-height: 0;
-    padding: 0;
-    display: grid;
-    justify-items: center;
-    align-content: start;
-    gap: calc(3 * var(--u));
-    background: none !important;
-    box-shadow: none !important;
-    color: #87959b;
-  }
-  .slot:disabled {
-    opacity: 1;
-  }
-  .face {
-    position: relative;
-    width: calc(72 * var(--u));
-    height: calc(62 * var(--u));
-    display: grid;
-    place-items: center;
-    border-radius: calc(7 * var(--u));
-    background: #0d161b;
-    box-shadow: inset 0 0 0 1px #ffffff1c;
-  }
-  .slot.on {
-    color: #f4ecd9;
-  }
-  .slot.on .face {
-    background: linear-gradient(#416069, #24373e);
-    box-shadow:
-      inset 0 0 0 1px #cfae6e,
-      inset 0 2px #ffffff30;
-    color: #f7e6bd;
-  }
-  .slot.science.on .face {
-    background: linear-gradient(#3b73ae, #244c78);
-  }
-  .slot.trade.on .face {
-    background: linear-gradient(#a87f22, #6d4f0e);
-  }
-  .slot.politics.on .face {
-    background: linear-gradient(#954052, #5f2230);
-  }
-  .slot.on:hover .face {
-    filter: brightness(1.18);
-  }
-  .slot[aria-expanded='true'] .face {
-    background: linear-gradient(#f0cf86, #c79a44);
-    color: #2a1c05;
-  }
-  .slot b {
-    max-width: calc(90 * var(--u));
-    overflow: hidden;
-    font-size: max(12px, calc(16 * var(--u)));
-    font-weight: 700;
-    line-height: 1.1;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .slot kbd {
-    position: absolute;
-    left: calc(5 * var(--u));
-    top: calc(3 * var(--u));
-    font: 700 max(10px, calc(13 * var(--u))) / 1 var(--font-sans);
-    opacity: 0.6;
-  }
-  .slot em {
-    position: absolute;
-    right: calc(-6 * var(--u));
-    top: calc(-8 * var(--u));
-    padding: 0 calc(8 * var(--u));
-    border-radius: calc(11 * var(--u));
-    background: var(--color-gold);
-    color: #2a1c05;
-    font-size: max(12px, calc(15 * var(--u)));
-    font-style: normal;
-    font-weight: 800;
-    line-height: calc(22 * var(--u));
-  }
-  .slot sup {
-    position: absolute;
-    right: calc(-6 * var(--u));
-    top: calc(-7 * var(--u));
-  }
-  .slot:has(.level) b {
-    font-size: max(11px, calc(14.5 * var(--u)));
-    letter-spacing: -0.2px;
-  }
-  .cost {
-    height: calc(20 * var(--u));
-    display: flex;
-    align-items: center;
-    gap: calc(2 * var(--u));
-    font-size: max(11px, calc(14 * var(--u)));
-  }
-  .cost > b {
-    font-size: max(11px, calc(14 * var(--u)));
-  }
-  .slot:not(.on) .cost {
-    opacity: 0.6;
-  }
-  .level {
-    position: absolute;
-    bottom: calc(4 * var(--u));
-    display: flex;
-    gap: calc(4 * var(--u));
-  }
-  .level i {
-    width: calc(6 * var(--u));
-    height: calc(6 * var(--u));
-    rotate: 45deg;
-    background: #0007;
-    box-shadow: 0 0 0 1px #ffffff50;
-  }
-  .level .done {
-    background: var(--color-gold);
-  }
-  .slot:has(.level) .glyph {
-    translate: 0 calc(-4 * var(--u));
-  }
-  .tip {
-    position: absolute;
-    z-index: 5;
-    bottom: calc(100% + calc(16 * var(--u)));
-    left: 50%;
-    translate: -50%;
-    width: calc(292 * var(--u));
-    padding: calc(14 * var(--u)) calc(16 * var(--u));
-    display: grid;
+    flex-direction: column;
     gap: calc(8 * var(--u));
-    justify-items: start;
-    color: var(--color-ink);
-    font-size: max(13px, calc(17 * var(--u)));
-    font-weight: 500;
-    line-height: 1.25;
-    text-align: left;
-    white-space: normal;
-    pointer-events: none;
-    visibility: hidden;
-    opacity: 0;
-    transition:
-      opacity 0.12s 0.25s,
-      visibility 0s 0.25s;
+    width: calc(226 * var(--u));
   }
-  .slot:hover > .tip,
-  .slot:focus-visible > .tip {
-    visibility: visible;
-    opacity: 1;
+  .desk {
+    position: relative;
+    width: calc(736 * var(--u));
   }
-  .tip strong,
-  h2,
-  h3 {
-    color: var(--color-gold);
-    font-family: var(--font-title);
-    font-weight: 700;
-    line-height: 1.05;
+  .side {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: calc(8 * var(--u));
   }
-  .tip strong {
-    font-size: max(17px, calc(24 * var(--u)));
-  }
-  .tip .price {
-    justify-content: flex-start;
-  }
-
-  /* A question about the map lies where the bar was. */
-  .asks {
-    display: block;
-    padding: 0;
-    border-color: var(--color-gold);
-  }
-  .asks .ask {
-    position: static;
-    translate: none;
-    width: 100%;
-    max-width: none;
-    height: 100%;
-    padding: 0 calc(24 * var(--u));
-    gap: calc(20 * var(--u));
-    box-shadow: none;
-    animation: none;
-  }
-  .asks .ask > p {
-    flex: 1;
-    gap: calc(4 * var(--u));
-  }
-  .asks .ask > p b {
-    font: 700 max(18px, calc(27 * var(--u))) / 1.05 var(--font-title);
-    color: var(--color-gold);
-  }
-  .asks .ask > button {
-    padding: 0 calc(22 * var(--u));
-    min-height: max(44px, calc(56 * var(--u)));
-  }
-
   .hand {
     display: flex;
     align-items: center;
     height: calc(64 * var(--u));
-    padding: 0 calc(16 * var(--u));
+    padding: 0 calc(12 * var(--u));
   }
   .hand ul {
     flex: 1;
     display: flex;
     justify-content: space-between;
-    margin-right: calc(18 * var(--u));
+    margin-right: calc(10 * var(--u));
   }
   .hand li {
     position: relative;
@@ -753,11 +557,11 @@
     grid-template-columns: auto auto;
     justify-content: center;
     align-items: center;
-    gap: 0 calc(7 * var(--u));
-    width: calc(76 * var(--u));
+    gap: 0 calc(5 * var(--u));
+    width: calc(72 * var(--u));
   }
   .hand li:nth-child(6) {
-    margin-left: calc(14 * var(--u));
+    margin-left: calc(10 * var(--u));
   }
   .hand li b {
     min-width: calc(24 * var(--u));
@@ -794,7 +598,8 @@
     background: var(--color-alarm);
   }
   .hand p {
-    padding-left: calc(16 * var(--u));
+    min-width: calc(96 * var(--u));
+    padding-left: calc(10 * var(--u));
     border-left: 1px solid #a98a5540;
     display: grid;
     line-height: 1.1;
@@ -808,17 +613,49 @@
     color: var(--color-bad);
   }
 
+  /* A question about the map lies above my cards. */
+  .asks {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + calc(8 * var(--u)));
+    height: calc(72 * var(--u));
+    border-color: var(--color-gold);
+  }
+  .asks .ask {
+    position: static;
+    translate: none;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    padding: 0 calc(14 * var(--u));
+    gap: calc(12 * var(--u));
+    box-shadow: none;
+    animation: none;
+  }
+  .asks .ask > p {
+    flex: 1;
+    gap: calc(2 * var(--u));
+    line-height: 1.1;
+  }
+  .asks .ask > p b {
+    font: 700 max(16px, calc(22 * var(--u))) / 1.05 var(--font-title);
+    color: var(--color-gold);
+  }
+  .asks .ask > button {
+    padding: 0 calc(16 * var(--u));
+    min-height: max(44px, calc(52 * var(--u)));
+  }
+
   .fan {
-    justify-self: end;
-    width: calc(222 * var(--u));
     display: flex;
-    justify-content: end;
+    justify-content: start;
     gap: calc(6 * var(--u));
   }
   .mini {
     position: relative;
-    flex: 0 1 calc(106 * var(--u));
-    height: calc(138 * var(--u));
+    flex: 0 1 calc(92 * var(--u));
+    height: calc(114 * var(--u));
     min-width: 0;
     min-height: 0;
     padding: calc(5 * var(--u));
@@ -880,10 +717,104 @@
     font: 700 var(--small) / 1.1 var(--font-sans);
   }
 
+  /* --- Small buttons without words. Their box says what they are. --- */
+  .hinted {
+    position: relative;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  .deals {
+    display: flex;
+    gap: calc(6 * var(--u));
+  }
+  .deals button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: calc(2 * var(--u));
+    height: calc(64 * var(--u));
+    min-width: 0;
+    padding: 0;
+    border-radius: calc(8 * var(--u));
+    color: #f4ecd9;
+  }
+  .deals button:hover:not(:disabled) {
+    background: #2a3d46;
+  }
+  .trade {
+    width: max(52px, calc(80 * var(--u)));
+  }
+  .trade b {
+    font-size: max(12px, calc(16 * var(--u)));
+    line-height: 1;
+  }
+  .deals .trade[aria-expanded='true'] {
+    background: linear-gradient(#f0cf86, #c79a44);
+    color: #2a1c05;
+  }
+  .hinted > sup {
+    position: absolute;
+    right: calc(-6 * var(--u));
+    top: calc(-7 * var(--u));
+  }
+  .switch {
+    width: max(44px, calc(50 * var(--u)));
+  }
+  .deals .switch[aria-pressed='true'] {
+    border-color: var(--color-gold);
+    background: linear-gradient(#f0cf86, #c79a44);
+    box-shadow: none;
+    color: #2a1c05;
+  }
+  .switch > i {
+    position: absolute;
+    right: calc(-5 * var(--u));
+    top: calc(-7 * var(--u));
+    display: grid;
+    place-items: center;
+    width: calc(21 * var(--u));
+    height: calc(21 * var(--u));
+    border: 1.5px solid #fff;
+    border-radius: 50%;
+    background: #2f7a46;
+    color: #fff;
+    font: 800 max(11px, calc(14 * var(--u))) / 1 var(--font-sans);
+  }
+
   .go {
-    width: calc(222 * var(--u));
+    width: calc(184 * var(--u));
     display: grid;
     gap: calc(6 * var(--u));
+  }
+  /* Three fixed places, so that a reminder is always found where it was. */
+  .reminders {
+    display: grid;
+    grid-template-columns: repeat(3, max(44px, calc(56 * var(--u))));
+    justify-content: space-between;
+  }
+  .reminder {
+    grid-row: 1;
+    display: grid;
+    place-items: center;
+    height: max(44px, calc(52 * var(--u)));
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border-color: #cfae6e;
+    background: linear-gradient(#2d444d, #1c2d34);
+    color: var(--color-gold);
+  }
+  .reminder:hover:not(:disabled) {
+    background: #39545e;
+  }
+  .reminder.activate_knight {
+    grid-column: 1;
+  }
+  .reminder.promote_knight {
+    grid-column: 2;
+  }
+  .reminder.move_ship {
+    grid-column: 3;
   }
   .end {
     display: flex;
@@ -894,7 +825,7 @@
     gap: calc(5 * var(--u)) calc(12 * var(--u));
     width: 100%;
     height: calc(110 * var(--u));
-    padding: 0 calc(10 * var(--u));
+    padding: 0 calc(8 * var(--u));
     border-radius: calc(9 * var(--u));
     font: 700 max(20px, calc(31 * var(--u))) / 1 var(--font-title);
     text-align: center;
@@ -920,44 +851,88 @@
     box-shadow: inset 0 0 0 1px var(--color-line);
     color: var(--color-gold);
   }
-  .end.calm:not(button) {
-    font-size: max(16px, calc(23 * var(--u)));
-  }
-  button.end.calm:hover {
+  button.end.calm:hover:not([aria-disabled='true']) {
     background: #2f464f;
   }
-  .reminder {
-    display: flex;
-    align-items: center;
-    gap: calc(10 * var(--u));
-    min-height: calc(42 * var(--u));
-    padding: 0 calc(14 * var(--u));
-    border-color: #cfae6e;
-    background: linear-gradient(#2d444d, #1c2d34);
-    color: var(--color-gold);
-    font-size: max(13px, calc(17 * var(--u)));
-    text-align: left;
-  }
-  .reminder:hover {
-    background: #39545e;
-  }
-  .reminder[aria-pressed='true'] {
-    border-color: transparent;
-    background: var(--color-gold);
-    color: #1c2d34;
+  button.end.calm[aria-disabled='true'] {
+    cursor: default;
   }
 
-  /* Without a mouse there are no keys, and a tap on a lit button already starts it. */
+  /* The box of a small button. It is there under the mouse, with the keyboard, or while a finger holds. */
+  .tip {
+    position: absolute;
+    z-index: 5;
+    bottom: calc(100% + calc(12 * var(--u)));
+    left: 50%;
+    translate: -50%;
+    width: max-content;
+    max-width: calc(292 * var(--u));
+    padding: calc(10 * var(--u)) calc(14 * var(--u));
+    display: grid;
+    gap: calc(6 * var(--u));
+    justify-items: start;
+    border-radius: calc(8 * var(--u));
+    color: var(--color-ink);
+    font: 500 max(13px, calc(17 * var(--u))) / 1.25 var(--font-sans);
+    text-align: left;
+    white-space: normal;
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 0.12s 0.25s,
+      visibility 0s 0.25s;
+  }
+  .tip > span {
+    display: grid;
+    gap: calc(4 * var(--u));
+    justify-items: start;
+  }
+  .hinted:hover > .tip,
+  .hinted:focus-visible > .tip,
+  .hinted.held > .tip {
+    visibility: visible;
+    opacity: 1;
+  }
+  .hinted.held > .tip {
+    transition: none;
+  }
+  .tip strong,
+  h2,
+  h3 {
+    color: var(--color-gold);
+    font-family: var(--font-title);
+    font-weight: 700;
+    line-height: 1.05;
+  }
+  .tip strong {
+    font-size: max(17px, calc(22 * var(--u)));
+  }
+  .tip .price {
+    justify-content: flex-start;
+  }
+  /* At the right edge of the screen, the box opens to the left. */
+  .side .tip {
+    left: auto;
+    right: 0;
+    translate: 0;
+  }
+
+  /* Without a mouse there are no keys, and a box must not stay after a tap. */
   @media (hover: none) {
-    .slot kbd,
-    .slot.on > .tip {
+    .tip small {
       display: none;
+    }
+    .hinted:hover:not(.held) > .tip {
+      visibility: hidden;
+      opacity: 0;
     }
   }
 
   /* iPad held upright: much space above and below the map. */
   @media (max-aspect-ratio: 1/1) {
-    --low: calc(324 * var(--u));
+    --low: calc(262 * var(--u));
+    --tall: var(--low);
     --side: calc(420 * var(--u));
     header {
       left: calc(12 * var(--u));
@@ -1033,46 +1008,56 @@
       padding: calc(calc(160 * var(--u)) + var(--safe-top)) calc(8 * var(--u))
         calc(var(--low) + calc(56 * var(--u)) + var(--safe-bottom));
     }
+    /* My cards and the trade in one row. Below it what I can open, and the button that goes on. */
     footer {
-      grid-template-columns: calc(228 * var(--u)) minmax(0, 1fr);
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'desk desk deals' 'corner go go';
       gap: calc(8 * var(--u));
     }
     .desk {
-      grid-area: 1 / 1 / 2 / 3;
+      grid-area: desk;
+      width: auto;
     }
-    .slot {
-      width: calc(82 * var(--u));
+    /* The question is as wide as the screen. */
+    .asks {
+      right: calc(-196 * var(--u));
+    }
+    .side {
+      display: contents;
+    }
+    .deals {
+      grid-area: deals;
+    }
+    .corner {
+      grid-area: corner;
+      flex-direction: row-reverse;
+      justify-content: flex-end;
+      align-items: end;
+      width: auto;
     }
     .fan {
-      justify-content: start;
-    }
-    .mini {
-      height: calc(110 * var(--u));
+      width: calc(222 * var(--u));
     }
     .go {
+      grid-area: go;
       width: auto;
       display: flex;
       flex-wrap: wrap;
-      gap: calc(8 * var(--u));
+      align-items: end;
     }
-    .reminder {
-      flex: 1;
-      justify-content: center;
-      white-space: nowrap;
+    .reminders {
+      grid-template-columns: repeat(3, max(44px, calc(56 * var(--u))));
+      gap: calc(6 * var(--u));
+      padding-right: calc(8 * var(--u));
     }
     .end {
-      flex: 1 0 100%;
+      flex: 1;
+      width: auto;
       height: calc(88 * var(--u));
     }
-    .tip {
-      translate: 0;
+    .corner .tip {
       left: 0;
-    }
-    .group:nth-child(1) .slot:nth-child(n + 4) .tip,
-    .group:nth-child(2) .tip,
-    .group:nth-child(3) .tip {
-      left: auto;
-      right: 0;
+      translate: 0;
     }
   }
 }

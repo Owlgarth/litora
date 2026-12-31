@@ -220,5 +220,11 @@ export const GLYPHS = {
   // Drawn for this game: the game waits for this player
   hourglass:
     'M80 24H432V80H80ZM80 432H432V488H80ZM128 96H384C384 176 344 224 292 256C344 288 384 336 384 416H128C128 336 168 288 220 256C168 224 128 176 128 96Z',
+  // Drawn for this game: no offers at all
+  no_offers:
+    'M256 16a240 240 0 1 1 0 480a240 240 0 1 1 0-480zM404.4 364.8A184 184 0 0 0 147.2 107.6zM107.6 147.2A184 184 0 0 0 364.8 404.4z',
+  // Drawn for this game: a card that I do not have
+  no_cards:
+    'M144 32h224a40 40 0 0 1 40 40v368a40 40 0 0 1-40 40H144a40 40 0 0 1-40-40V72a40 40 0 0 1 40-40zM152 80v352h208V80zM194 163l62 62 62-62 31 31-62 62 62 62-31 31-62-62-62 62-31-31 62-62-62-62z',
 } satisfies Record<string, string>
 export type GlyphName = keyof typeof GLYPHS

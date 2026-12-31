@@ -219,13 +219,18 @@
     "still_many": "jeszcze {{count}} możliwych ruchów",
     "still_other": "jeszcze {{count}} możliwego ruchu",
     "safe": "bezpiecznie do {{limit}}",
-    "trade_key": "T",
-    "trade_with": "Gracze, bank",
     "setup": "Pierwsze budynki",
     "others": "Tura: {{name}}",
     "others_trade": "Możesz handlować",
     "refuse": "Odrzucaj wszystkie oferty",
-    "refusing": "Oferty są odrzucane"
+    "refuse_about": "Każda nowa oferta od razu dostaje od ciebie „nie”, dopóki tego nie wyłączysz.",
+    "on": "Teraz: włączone",
+    "off": "Teraz: wyłączone",
+    "key": "Klawisz {{key}}",
+    "waiting_one": "Czeka {{count}} oferta.",
+    "waiting_few": "Czekają {{count}} oferty.",
+    "waiting_many": "Czeka {{count}} ofert.",
+    "waiting_other": "Czeka {{count}} oferty."
   },
   "task": {
     "setup": "Postaw swoje pierwsze budynki",
