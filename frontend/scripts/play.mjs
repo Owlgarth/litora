@@ -68,6 +68,7 @@ async function game(seed) {
   await robot.go('/', LOOK)
   await robot.tapOne('[data-action="create_game"]')
   await page.locator('[data-invite]').waitFor()
+  await robot.tapOne('[data-fold="players"]')
   while (await robot.any('[data-controller="open"]')) {
     const open = await robot.all('[data-controller="open"]').count()
     await robot.tapOne('[data-action="add_bot"]')
