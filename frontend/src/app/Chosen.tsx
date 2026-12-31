@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { Game, Scenario } from '../api/types'
 import { MapPreview } from './MapPreview'
-import { Panel } from './Page'
+import { Fold } from './Fold'
 
 /** What the host has chosen, for everybody who cannot change it: only the values, without any controls. */
 export function Chosen({ game, scenarios }: { game: Game; scenarios: Scenario[] }) {
@@ -11,7 +11,7 @@ export function Chosen({ game, scenarios }: { game: Game; scenarios: Scenario[] 
   const limit = (seconds: number | null) =>
     seconds === null ? t('lobby.no_limit') : t('lobby.minutes', { count: seconds / 60 })
   return (
-    <Panel title={t('lobby:chosen.title')}>
+    <Fold name="chosen" title={t('lobby:chosen.title')} summary={<InShort game={game} />}>
       <Facts
         facts={{
           map: [t('lobby.map'), t(`names:map.${game.scenario_id}.name`)],
@@ -34,8 +34,14 @@ export function Chosen({ game, scenarios }: { game: Game; scenarios: Scenario[] 
           />
         </>
       )}
-    </Panel>
+    </Fold>
   )
+}
+
+/** The map and the points, for the folded card. */
+export function InShort({ game }: { game: Game }) {
+  const { t } = useTranslation()
+  return `${t(`names:map.${game.scenario_id}.name`)} · ${game.vp_target} ${t('game.vp')}`
 }
 
 /** The name of each value -> its label and what was chosen. */

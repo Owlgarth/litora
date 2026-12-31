@@ -6,11 +6,13 @@ import { api, type BotLevel, type GameChanges } from '../api/client'
 import type { ColorKey, Game, Scenario, Seat } from '../api/types'
 import { BotSettings } from './BotSettings'
 import { Choice } from './Choice'
-import { Chosen } from './Chosen'
+import { Chosen, InShort } from './Chosen'
+import { Fold } from './Fold'
 import { MapPreview } from './MapPreview'
 import { Page, Panel, Problem } from './Page'
 import { colorOf } from './paint'
 import { RoomTalk } from './RoomTalk'
+import { SeatIcons } from './SeatIcons'
 
 const COLORS: ColorKey[] = [
   ...(['yellow', 'violet', 'magenta', 'black', 'lime', 'mint', 'turquoise', 'cyan'] as const),
@@ -72,7 +74,7 @@ export function LobbyRoom({ game }: { game: Game }) {
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           <Players game={game} work={work} />
-          {game.you_are_host && <BotSettings game={game} disabled={busy} />}
+          {game.you_are_host && <BotSettings game={game} disabled={busy} folds />}
           {game.you_are_host ? (
             <Options game={game} work={work} scenarios={scenarios.data ?? []} />
           ) : (
@@ -90,7 +92,7 @@ function Players({ game, work }: { game: Game; work: Work }) {
   // Bots give way, so only the colours of other people are taken.
   const taken = game.seats.flatMap((seat) => (seat.controller === 'human' && !seat.you ? [seat.color_key] : []))
   return (
-    <Panel title={t('lobby.players')}>
+    <Fold name="players" title={t('lobby.players')} summary={<SeatIcons seats={game.seats} />}>
       <ul className="flex flex-col gap-2">
         {game.seats.map((seat) => (
           <SeatLine key={seat.seat} game={game} seat={seat} work={work} />
@@ -112,7 +114,7 @@ function Players({ game, work }: { game: Game; work: Work }) {
           />
         ))}
       </div>
-    </Panel>
+    </Fold>
   )
 }
 
@@ -194,7 +196,7 @@ function Options({ game, work, scenarios }: { game: Game; work: Work; scenarios:
     />
   )
   return (
-    <Panel title={t('lobby.settings')}>
+    <Fold name="settings" title={t('lobby.settings')} summary={<InShort game={game} />}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Choice
           label={t('lobby.map')}
@@ -221,6 +223,6 @@ function Options({ game, work, scenarios }: { game: Game; work: Work; scenarios:
         {limit('decision_timeout_s')}
       </div>
       {scenario && <MapPreview scenario={scenario} />}
-    </Panel>
+    </Fold>
   )
 }
