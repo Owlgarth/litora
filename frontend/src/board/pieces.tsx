@@ -18,15 +18,10 @@ export type Piece = {
 }
 
 // Small enough that Tiles, borders and harbors stay visible on a full board. Tap areas do not shrink with them.
-const SCALE: Record<PieceKind, number> = { road: 0.9, ship: 0.84, settlement: 1, city: 0.94, knight: 0.9 }
+const SCALE: Record<PieceKind, number> = { road: 1, ship: 0.84, settlement: 1, city: 0.94, knight: 0.9 }
 // The parts with `light` or `shade` lie over the colour of the player and give the piece its form.
 const SHAPE: Record<PieceKind, ReactNode> = {
-  road: (
-    <>
-      <rect x="-.35" y="-.085" width=".7" height=".17" rx=".035" />
-      <path d="M-.31-.045H.31" className="light" />
-    </>
-  ),
+  road: null, // see Road
   ship: (
     <>
       <path d="M-.3.05H.3Q.27.2.15.2H-.17Q-.28.2-.3.05Z" />
@@ -52,6 +47,21 @@ const SHAPE: Record<PieceKind, ReactNode> = {
     </>
   ),
   knight: null, // see Warden
+}
+/**
+ * How long a road is, in units of the map. It ends as far before its Crossings as the pieces there reach, so that a line
+ * of roads looks connected whatever the sizes are.
+ */
+export const roadLength = (size: number) => 1 - 0.37 * size
+
+const Road = ({ size }: { size: number }) => {
+  const [half, width] = [roadLength(size) / 2, 0.153 * size]
+  return (
+    <g strokeWidth={0.029 * size}>
+      <rect x={-half} y={-width / 2} width={2 * half} height={width} rx={0.032 * size} />
+      <path d={`M${-half + 0.036 * size} ${-0.26 * width}H${half - 0.036 * size}`} className="light" />
+    </g>
+  )
 }
 const CROWN = { science: '#6fa3d6', trade: '#e9c14c', politics: '#d0647c' }
 
@@ -91,11 +101,13 @@ export function pose(map: BoardMap, kind: PieceKind, id: string) {
 type Props = {
   map: BoardMap
   piece: Piece
+  /** How large it is drawn, in units of the map. */
+  size: number
   ghost?: boolean
   dim?: boolean
   onHover?: (seat: number | null) => void
 }
-export function PieceShape({ map, piece, ghost, dim, onHover }: Props) {
+export function PieceShape({ map, piece, size, ghost, dim, onHover }: Props) {
   const { x, y, angle } = pose(map, piece.kind, piece.at)
   const color = `var(--seat-${piece.seat})`
   return (
@@ -114,9 +126,12 @@ export function PieceShape({ map, piece, ghost, dim, onHover }: Props) {
       opacity={ghost ? 0.65 : 1}
     >
       <circle r=".22" fill="transparent" stroke="none" />
-      {piece.kind !== 'road' && <ellipse cy=".22" rx=".3" ry=".09" fill="#0b0a08" opacity=".32" stroke="none" />}
+      {piece.kind !== 'road' && (
+        <ellipse cy={0.22 * size} rx={0.3 * size} ry={0.09 * size} fill="#0b0a08" opacity=".32" stroke="none" />
+      )}
       <g
-        transform={`scale(${SCALE[piece.kind]})`}
+        // A road is drawn in its size: its length follows the Path, its width the size of the pieces.
+        transform={piece.kind === 'road' ? undefined : `scale(${size * SCALE[piece.kind]})`}
         style={
           { '--mark': `var(--mark-${piece.seat})`, '--shade': `var(--shade-${piece.seat})` } as React.CSSProperties
         }
@@ -129,10 +144,18 @@ export function PieceShape({ map, piece, ghost, dim, onHover }: Props) {
             strokeWidth=".03"
           />
         )}
-        {piece.kind === 'knight' ? <Warden level={piece.level} active={piece.active} /> : SHAPE[piece.kind]}
+        {piece.kind === 'road' ? (
+          <Road size={size} />
+        ) : piece.kind === 'knight' ? (
+          <Warden level={piece.level} active={piece.active} />
+        ) : (
+          SHAPE[piece.kind]
+        )}
         {piece.laidDown && <path d="M-.26.27H.26" stroke="#2b1f18" strokeWidth=".06" strokeDasharray=".09 .06" />}
         {piece.capital && (
           <path
+            // A larger City would lift its crown into the Number marker above it, so the crown sits lower.
+            transform={`translate(0 ${0.68 * (1 - 1 / Math.max(1, size))})`}
             d="M-.2-.36-.24-.62-.1-.5 0-.68.1-.5.24-.62.2-.36Z"
             fill={CROWN[piece.capital]}
             stroke="#38271a"

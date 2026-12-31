@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { placeOf, type Point } from '../geometry'
 import { useGestures } from '../gestures'
 import { Marks, usePlaceBox, type BoardProps } from '../marks'
+import { scaleOf, TILE_ZOOM } from '../sizes'
+import { useView, type Lens } from '../view'
 import { MapCamera } from './camera'
 import { Ground, HARBOR_OUT } from './Ground'
 import { release, SEA } from './models'
@@ -27,7 +29,9 @@ export default function Board3D(props: Props) {
     chosen,
     fresh,
     spots,
-    recenter,
+    recenter = 0,
+    place = null,
+    sizes,
     test,
     onPick,
     onSpot,
@@ -41,14 +45,37 @@ export default function Board3D(props: Props) {
   const marks = useRef<SVGSVGElement>(null)
   const [camera] = useState(() => new MapCamera(map))
   const [colors] = useState(readSeatColors) // they never change during a game
+  const scale = scaleOf(sizes)
+  const [fitted, setFitted] = useState(false) // the camera knows the size of the board
 
   const inside = ({ x, y }: Point): Point => {
     const frame = root.current?.getBoundingClientRect()
     return { x: x - (frame?.left ?? 0), y: y - (frame?.top ?? 0) }
   }
+  const lens: Lens = {
+    now: () => camera.now(),
+    whole: () => camera.whole(),
+    show: (view) => camera.show(view),
+    toShow: (places) =>
+      camera.toShow(
+        places.flatMap(({ at, around }) => {
+          const point = placeOf(map, at)
+          return point ? [{ x: point.x, y: point.y, height: groundAt(map, at), around }] : []
+        }),
+      ),
+  }
+  const wanted = targets.map(({ id, look }) => ({ at: id, around: look === 'hex' ? 0.9 : 0.45 }))
+  const zoomed = TILE_ZOOM[sizes?.tile ?? 'M']
+  const taken = useView(lens, { map, hexes, zoom: zoomed, recenter, wanted, place, ready: fitted })
   const { handlers, wasTap } = useGestures(root, {
-    pan: (from, to) => camera.pan(inside(from), inside(to)),
-    zoom: (factor, point) => camera.zoom(factor, inside(point)),
+    pan: (from, to) => {
+      taken()
+      camera.pan(inside(from), inside(to))
+    },
+    zoom: (factor, point) => {
+      taken()
+      camera.zoom(factor, inside(point))
+    },
   })
 
   const lay = ({ x, y }: Point, angle: number, id: string) => {
@@ -110,13 +137,13 @@ export default function Board3D(props: Props) {
   }
   const at = (id: string) => {
     const place = placeOf(map, id)
-    return place ? camera.project(place.x, groundAt(map, id) + PIECE_HEIGHT, place.y) : null
+    return place ? camera.project(place.x, groundAt(map, id) + PIECE_HEIGHT * scale.piece, place.y) : null
   }
 
   // Whatever changes on the map changes the shadows.
   const shadows = useMemo(
-    () => ({ pieces, hexes, robber, pirate, merchant, focus, ghost, style }),
-    [pieces, hexes, robber, pirate, merchant, focus, ghost, style],
+    () => ({ pieces, hexes, robber, pirate, merchant, focus, ghost, style, size: scale.piece }),
+    [pieces, hexes, robber, pirate, merchant, focus, ghost, style, scale.piece],
   )
 
   return (
@@ -141,8 +168,12 @@ export default function Board3D(props: Props) {
         <Water map={map} />
         {/* Shapes and materials are kept for the whole visit, so they are not thrown away with the board. */}
         <group dispose={null}>
-          <Ground {...{ map, hexes, harbors, style }} robber={ghost?.kind === 'robber' ? ghost.at : (robber ?? null)} />
-          <Pieces {...{ map, pieces, robber, pirate, merchant, focus, ghost, colors }} />
+          <Ground
+            {...{ map, hexes, harbors, style }}
+            robber={ghost?.kind === 'robber' ? ghost.at : (robber ?? null)}
+            size={scale.sign}
+          />
+          <Pieces {...{ map, pieces, robber, pirate, merchant, focus, ghost, colors }} size={scale.piece} />
         </group>
         <Shadows of={shadows} />
         {test && <Cost />}
@@ -150,7 +181,7 @@ export default function Board3D(props: Props) {
           camera={camera}
           root={root}
           free={free}
-          recenter={recenter}
+          onFit={() => setFitted(true)}
           onMove={onMove}
           onDrawn={onDrawn}
           onLost={onLost}
@@ -159,7 +190,23 @@ export default function Board3D(props: Props) {
       <svg ref={marks} className="marks">
         <title>{t('board.label')}</title>
         <Marks
-          {...{ map, hexes, harbors, pieces, targets, ghost, chosen, fresh, spots, onPick, onSpot, lay, meant, wasTap }}
+          {...{
+            map,
+            hexes,
+            harbors,
+            pieces,
+            targets,
+            ghost,
+            chosen,
+            fresh,
+            scale,
+            spots,
+            onPick,
+            onSpot,
+            lay,
+            meant,
+            wasTap,
+          }}
           harborOut={HARBOR_OUT}
           round
         />
@@ -235,14 +282,15 @@ type RigProps = {
   camera: MapCamera
   root: RefObject<HTMLDivElement | null>
   free: RefObject<HTMLDivElement | null>
-  recenter?: number
+  onFit: () => void
   onMove: () => void
   onDrawn: () => void
   onLost: () => void
 }
 
 /** Connects the camera with the canvas and with the space that no panel covers. */
-function Rig({ camera, root, free, recenter, onMove, onDrawn, onLost }: RigProps) {
+function Rig({ camera, root, free, onFit, onMove, onDrawn, onLost }: RigProps) {
+  const fitted = useRef(onFit)
   const set = useThree((three) => three.set)
   const invalidate = useThree((three) => three.invalidate)
   const canvas = useThree((three) => three.gl.domElement)
@@ -274,10 +322,11 @@ function Rig({ camera, root, free, recenter, onMove, onDrawn, onLost }: RigProps
       ] as const
     }
     camera.fit(...measure())
+    fitted.current()
     const watch = new ResizeObserver(() => camera.resize(...measure()))
     watch.observe(inner)
     return () => watch.disconnect()
-  }, [camera, root, free, recenter])
+  }, [camera, root, free])
 
   useEffect(() => {
     // Two pictures later, the first one is on the screen.

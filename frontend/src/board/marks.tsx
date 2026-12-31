@@ -7,6 +7,7 @@ import { ART, type Style } from '../art/pictures'
 import { placeOf, type BoardMap, type Point } from './geometry'
 import { HarborMarks, type Harbor } from './harbors'
 import { pose, type Piece, type PieceKind } from './pieces'
+import type { Scale, Sizes } from './sizes'
 
 export type Hex = View['board']['hexes'][number]
 /** A place that can be tapped. `path`: a line, `spot`: a Crossing, `push`: a Crossing with a Warden, `hex`: a whole Tile. */
@@ -21,6 +22,8 @@ export type BoardProps = {
   hexes: Hex[]
   harbors: Harbor[]
   style: Style
+  /** Without it, the sizes that are the default. */
+  sizes?: Sizes
   pieces?: Piece[]
   robber?: string | null
   pirate?: string | null
@@ -36,6 +39,8 @@ export type BoardProps = {
   focus?: number | null
   /** Change it to show the whole map again. */
   recenter?: number
+  /** A place that was asked for in the log. */
+  place?: string | null
   /** Places that can be tapped although nothing was asked. They are visible only under the mouse. */
   spots?: string[]
   /** It stays at its place while the map moves. */
@@ -62,6 +67,7 @@ type Props = Pick<
   'map' | 'hexes' | 'harbors' | 'targets' | 'ghost' | 'chosen' | 'fresh' | 'spots' | 'onPick' | 'onSpot'
 > & {
   pieces: Piece[]
+  scale: Scale
   /** How far out at sea the marker of a harbor lies, see `harborPlace`. */
   harborOut: number
   /** The `transform` of something that lies on the ground at this point. The angle is in degrees. */
@@ -75,7 +81,9 @@ type Props = Pick<
 }
 
 export function Marks({ map, hexes, pieces, targets = [], ghost, chosen, fresh = [], spots = [], ...props }: Props) {
-  const { harbors, harborOut, lay, meant, round, wasTap, onPick, onSpot } = props
+  const { harbors, harborOut, scale, lay, meant, round, wasTap, onPick, onSpot } = props
+  // A ring around a piece is as large as the piece. It stays easy to see.
+  const around = (radius: number) => radius * Math.min(1.2, Math.max(0.75, scale.piece))
   const { t } = useTranslation()
   const byId = useMemo(() => new Map(hexes.map((hex) => [hex.id, hex])), [hexes])
   const label = (id: string) => {
@@ -109,13 +117,13 @@ export function Marks({ map, hexes, pieces, targets = [], ghost, chosen, fresh =
   return (
     <>
       {/* First, so that every place that can be tapped lies on top of them. */}
-      <HarborMarks {...{ map, harbors, lay, wasTap }} out={harborOut} />
+      <HarborMarks {...{ map, harbors, lay, wasTap }} out={harborOut} size={scale.sign} />
       {fresh.map((id) => (
         <g key={id} {...ground(id, false)}>
           <circle className="flat-fresh" r=".5" />
         </g>
       ))}
-      {chosen && !ghost && <circle className="flat-chosen" r=".34" {...ground(chosen, false)} />}
+      {chosen && !ghost && <circle className="flat-chosen" r={around(0.34)} {...ground(chosen, false)} />}
       {spots.map((id) => {
         const used = pieces.some((piece) => piece.at === id)
         const path = map.edges.has(id) && !used // on a used Path there is a ship
@@ -141,7 +149,7 @@ export function Marks({ map, hexes, pieces, targets = [], ghost, chosen, fresh =
             ) : (
               <>
                 <circle className="hit" r=".24" />
-                <circle className={used ? 'hint around' : 'hint'} r=".19" />
+                <circle className={used ? 'hint around' : 'hint'} r={used ? around(0.19) : 0.19} />
               </>
             )}
           </g>
@@ -160,7 +168,7 @@ export function Marks({ map, hexes, pieces, targets = [], ghost, chosen, fresh =
             {look === 'hex' ? <path d={TILE} /> : <circle className="hit" r=".34" />}
             {look === 'path' && <rect x="-.27" y="-.075" width=".54" height=".15" rx=".05" />}
             {look === 'spot' && <circle className="ring" r=".19" />}
-            {look === 'push' && <circle className="ring" r=".36" />}
+            {look === 'push' && <circle className="ring" r={around(0.36)} />}
             {seats.map((seat, i) => (
               <circle
                 key={seat}
@@ -176,7 +184,7 @@ export function Marks({ map, hexes, pieces, targets = [], ghost, chosen, fresh =
       {markAt && markPoint && (
         <circle
           className="flat-chosen"
-          r=".42"
+          r={around(0.42)}
           transform={lay(markPoint, 0, markAt)}
           data-lay={`${markAt} ${markPoint.x} ${markPoint.y} 0`}
         />

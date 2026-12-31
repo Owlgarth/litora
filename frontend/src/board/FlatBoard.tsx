@@ -1,5 +1,5 @@
 // The flat board. It draws what it gets and reports taps by ID. It knows no rules, no modes and no commands.
-import { memo, useEffect, useRef } from 'react'
+import { memo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
 import type { GlyphName } from '../art/glyphs'
@@ -10,6 +10,8 @@ import { useGestures } from './gestures'
 import { harborPlace, type Harbor } from './harbors'
 import { hexPath, Marks, TILE, usePlaceBox, type BoardProps, type Hex } from './marks'
 import { PieceShape, type Piece, type PieceKind } from './pieces'
+import { scaleOf, TILE_ZOOM } from './sizes'
+import { toShowFlat, useView, type Lens } from './view'
 
 const SEA = { deep: '#1d4a5a', shallow: '#2b6473', shore: '#4a8a92' }
 const SAND = '#d6c397'
@@ -29,12 +31,15 @@ const Tile = memo(function Tile({
   y,
   style,
   blocked,
+  sign,
 }: {
   hex: Hex
   x: number
   y: number
   style: Style
   blocked: boolean
+  /** How large the Number marker is drawn. */
+  sign: number
 }) {
   const { number } = hex
   const color = number === 6 || number === 8 ? '#b3261e' : '#2b2520'
@@ -55,7 +60,7 @@ const Tile = memo(function Tile({
       )}
       {blocked && <path d={TILE} fill="#1d1522" opacity=".5" />}
       {number && (
-        <g transform="translate(0 .19) scale(.86)" opacity={blocked ? 0.6 : 1}>
+        <g transform={`translate(0 .19) scale(${0.86 * sign})`} opacity={blocked ? 0.6 : 1}>
           <circle cy=".025" r=".345" fill="#0003" />
           <circle r=".33" fill="#f6edd8" stroke="#241b12" strokeOpacity=".5" strokeWidth=".018" />
           <text y=".1" fontSize=".37" fontWeight="700" fill={color}>
@@ -71,7 +76,8 @@ const Tile = memo(function Tile({
 })
 
 /** Sea, land and harbors: never changes during a game. */
-const Ground = memo(function Ground({ map, harbors }: { map: BoardMap; harbors: Harbor[] }) {
+type GroundProps = { map: BoardMap; harbors: Harbor[]; sign: number }
+const Ground = memo(function Ground({ map, harbors, sign }: GroundProps) {
   const land = [...map.hexes].filter(([, hex]) => !hex.sea)
   const layer = (shape: string, fill: string) => (
     <g fill={fill}>
@@ -114,14 +120,16 @@ const Ground = memo(function Ground({ map, harbors }: { map: BoardMap; harbors: 
               fill="none"
               strokeDasharray=".07 .045"
             />
-            <circle cx={x} cy={y} r=".3" fill="#14222a" stroke="#d9b264" strokeWidth=".03" />
-            <text x={x} y={y + (color ? -0.05 : 0.08)} fontSize=".22" fontWeight="700" fill="#f3e6c8">
-              {type && (color ? '2:1' : '3:1')}
-            </text>
-            {color && <circle cx={x} cy={y + 0.11} r=".135" fill={color} />}
-            <g fill="#f3e6c8">
-              {color && <GlyphAt name={type as GlyphName} x={x} y={y + 0.11} size={0.19} />}
-              {!type && <GlyphAt name="harbor" x={x} y={y} size={0.34} />}
+            <g transform={`translate(${x} ${y}) scale(${sign}) translate(${-x} ${-y})`}>
+              <circle cx={x} cy={y} r=".3" fill="#14222a" stroke="#d9b264" strokeWidth=".03" />
+              <text x={x} y={y + (color ? -0.05 : 0.08)} fontSize=".22" fontWeight="700" fill="#f3e6c8">
+                {type && (color ? '2:1' : '3:1')}
+              </text>
+              {color && <circle cx={x} cy={y + 0.11} r=".135" fill={color} />}
+              <g fill="#f3e6c8">
+                {color && <GlyphAt name={type as GlyphName} x={x} y={y + 0.11} size={0.19} />}
+                {!type && <GlyphAt name="harbor" x={x} y={y} size={0.34} />}
+              </g>
             </g>
           </g>
         )
@@ -165,7 +173,9 @@ const lay = ({ x, y }: Point, angle: number) => `translate(${x} ${y})${angle ? `
 
 export function FlatBoard(props: BoardProps) {
   const { map, hexes, harbors, style, pieces = [], robber, pirate, merchant, targets = [], ghost, chosen } = props
-  const { glow = [], fresh, focus = null, recenter = 0, spots, onPick, onSpot, onHover, onSelect } = props
+  const { glow = [], fresh, focus = null, recenter = 0, place = null, spots, onPick, onSpot, onHover } = props
+  const { sizes, onSelect } = props
+  const scale = scaleOf(sizes)
   const { t } = useTranslation()
   const svg = useRef<SVGSVGElement>(null)
   const world = useRef<SVGGElement>(null)
@@ -186,6 +196,17 @@ export function FlatBoard(props: BoardProps) {
     const { paddingLeft, paddingRight } = getComputedStyle(svg.current)
     return { width, height, left: parseFloat(paddingLeft), right: parseFloat(paddingRight) }
   }
+  /** The part of the map that no panel covers, in units of the whole map. */
+  const free = () => {
+    const element = svg.current
+    if (!element) return { w: box.w, h: box.h }
+    const { width, height } = element.getBoundingClientRect()
+    const style = getComputedStyle(element)
+    const w = width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    const h = height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+    const unit = Math.max(0.001, Math.min(w / box.w, h / box.h)) // pixels for one unit of the whole map
+    return { w: w / unit, h: h / unit }
+  }
   const { layBox, content } = usePlaceBox(props.box, where, room)
 
   const apply = () => {
@@ -197,16 +218,40 @@ export function FlatBoard(props: BoardProps) {
     world.current?.setAttribute('transform', `translate(${c.x} ${c.y}) scale(${c.zoom})`)
     layBox()
   }
+  const now = () => {
+    const { x, y, zoom } = camera.current
+    return { x: -x / zoom, y: -y / zoom, zoom }
+  }
+  const lens: Lens = {
+    now,
+    whole: () => ({ x: 0, y: 0, zoom: 1 }),
+    show: ({ x, y, zoom }) => {
+      camera.current = { x: -x * zoom, y: -y * zoom, zoom }
+      apply()
+    },
+    toShow: (places) => {
+      const points = places.flatMap(({ at, around }) => {
+        const point = placeOf(map, at)
+        return point ? [{ x: point.x, y: point.y, around }] : []
+      })
+      return toShowFlat(now(), points, free())
+    },
+  }
+  const wanted = targets.map(({ id, look }) => ({ at: id, around: look === 'hex' ? 0.9 : 0.45 }))
+  const zoomed = TILE_ZOOM[sizes?.tile ?? 'M']
+  const taken = useView(lens, { map, hexes, zoom: zoomed, recenter, wanted, place, ready: true })
   const toView = ({ x, y }: Point) =>
     new DOMPoint(x, y).matrixTransform(svg.current?.getScreenCTM()?.inverse() ?? new DOMMatrix())
   const { handlers, wasTap } = useGestures(svg, {
     pan: (from, to) => {
+      taken()
       const [a, b] = [toView(from), toView(to)]
       camera.current.x += b.x - a.x
       camera.current.y += b.y - a.y
       apply()
     },
     zoom: (factor, pixel) => {
+      taken()
       const c = camera.current
       const point = toView(pixel)
       const zoom = Math.min(3, Math.max(0.6, c.zoom * factor))
@@ -216,11 +261,6 @@ export function FlatBoard(props: BoardProps) {
       apply()
     },
   })
-  useEffect(() => {
-    camera.current = { x: 0, y: 0, zoom: 1 }
-    world.current?.removeAttribute('transform')
-  }, [recenter, map])
-
   const figures = [
     { kind: 'bandit' as const, hex: ghost?.kind === 'robber' ? ghost.at : robber, up: 0.42 },
     { kind: 'corsair' as const, hex: ghost?.kind === 'pirate' ? ghost.at : pirate, up: 0 },
@@ -244,18 +284,21 @@ export function FlatBoard(props: BoardProps) {
       >
         <title>{t('board.label')}</title>
         <g ref={world}>
-          <Ground map={map} harbors={harbors} />
+          <Ground map={map} harbors={harbors} sign={scale.sign} />
           {hexes.map((hex) => {
             const place = map.hexes.get(hex.id)
             if (!place || place.sea) return null
             const blocked = figures[0]?.hex === hex.id
-            return <Tile key={hex.id} hex={hex} x={place.x} y={place.y} style={style} blocked={blocked} />
+            return (
+              <Tile key={hex.id} hex={hex} x={place.x} y={place.y} style={style} blocked={blocked} sign={scale.sign} />
+            )
           })}
           {pieces.map((piece) => (
             <PieceShape
               key={piece.id ?? `${piece.kind}:${piece.at}`}
               map={map}
               piece={piece}
+              size={scale.piece}
               dim={focus !== null && focus !== piece.seat}
               onHover={onHover}
             />
@@ -274,7 +317,7 @@ export function FlatBoard(props: BoardProps) {
                   data-figure={kind}
                   style={{ transform: `translate(${place.x}px, ${place.y - raised}px)` }}
                 >
-                  {FIGURE[kind]}
+                  <g transform={`scale(${scale.piece})`}>{FIGURE[kind]}</g>
                 </g>
               )
             )
@@ -286,6 +329,8 @@ export function FlatBoard(props: BoardProps) {
               transform={at(map.hexes.get(merchant.hex) ?? { x: 0, y: 0 })}
             >
               <path
+                // Drawn smaller or larger around its own middle, so that it stays at its place beside the number.
+                transform={`translate(.4 -.18) scale(${scale.piece}) translate(-.4 .18)`}
                 d="M.4-.12V-.5M.4-.5.72-.4.4-.28ZM.28-.02h.24l.05.16H.23Z"
                 fill={`var(--seat-${merchant.owner})`}
                 stroke={`var(--edge-${merchant.owner})`}
@@ -295,10 +340,30 @@ export function FlatBoard(props: BoardProps) {
             </g>
           )}
           {ghost && ORDER.includes(ghost.kind as PieceKind) && (
-            <PieceShape map={map} piece={{ ...ghost, kind: ghost.kind as PieceKind, active: true }} ghost />
+            <PieceShape
+              map={map}
+              piece={{ ...ghost, kind: ghost.kind as PieceKind, active: true }}
+              size={scale.piece}
+              ghost
+            />
           )}
           <Marks
-            {...{ map, hexes, harbors, pieces, targets, ghost, chosen, fresh, spots, onPick, onSpot, lay, wasTap }}
+            {...{
+              map,
+              hexes,
+              harbors,
+              pieces,
+              targets,
+              ghost,
+              chosen,
+              fresh,
+              scale,
+              spots,
+              onPick,
+              onSpot,
+              lay,
+              wasTap,
+            }}
             harborOut={HARBOR_OUT}
           />
         </g>

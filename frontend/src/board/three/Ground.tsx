@@ -35,8 +35,8 @@ const lineMaterial = keep(
 
 const TURN = 0.7 // seconds
 export const HARBOR_OUT = 0.8 // how far out at sea the marker of a harbor lies
-type TileProps = { hex: Hex; x: number; y: number; style: BoardProps['style']; blocked: boolean }
-const Tile = memo(function Tile({ hex: now, x, y, style, blocked }: TileProps) {
+type TileProps = { hex: Hex; x: number; y: number; style: BoardProps['style']; blocked: boolean; size: number }
+const Tile = memo(function Tile({ hex: now, x, y, style, blocked, size }: TileProps) {
   const [shown, setShown] = useState(now)
   // An Uncharted Tile that was discovered turns around. The new landscape appears when it stands on its edge.
   const turns = now.terrain !== shown.terrain && rate() > 0
@@ -66,6 +66,7 @@ const Tile = memo(function Tile({ hex: now, x, y, style, blocked }: TileProps) {
       material={material}
       position={[0, TILE_TOP + height, z]}
       rotation-x={SIGN_TILT}
+      scale={size}
     />
   )
   return (
@@ -114,7 +115,7 @@ function SeaGrid({ map }: { map: BoardMap }) {
   return <mesh geometry={geometry} material={lineMaterial} />
 }
 
-function Harbors({ map, harbors }: Pick<BoardProps, 'map' | 'harbors'>) {
+function Harbors({ map, harbors, size }: Pick<BoardProps, 'map' | 'harbors'> & { size: number }) {
   return harbors.map(({ edge: id, type }) => {
     const edge = map.edges.get(id)
     const sea = edge?.hexes.map((hex) => map.hexes.get(hex)).find((hex) => hex?.sea)
@@ -135,25 +136,28 @@ function Harbors({ map, harbors }: Pick<BoardProps, 'map' | 'harbors'>) {
           material={harborMaterial(type ?? 'generic')}
           position={[edge.x + dx * HARBOR_OUT, 0.27, edge.y + dy * HARBOR_OUT]}
           rotation-x={SIGN_TILT}
+          scale={size}
         />
       </group>
     )
   })
 }
 
-type Props = Pick<BoardProps, 'map' | 'hexes' | 'harbors' | 'style'> & { robber: string | null }
+type Props = Pick<BoardProps, 'map' | 'hexes' | 'harbors' | 'style'> & { robber: string | null; size: number }
 
 /** Land, borders of the sea, and harbors. */
-export function Ground({ map, hexes, harbors, style, robber }: Props) {
+export function Ground({ map, hexes, harbors, style, robber, size }: Props) {
   return (
     <>
       <SeaGrid map={map} />
       {hexes.map((hex) => {
         const place = map.hexes.get(hex.id)
         if (!place || place.sea) return null
-        return <Tile key={hex.id} hex={hex} x={place.x} y={place.y} style={style} blocked={robber === hex.id} />
+        return (
+          <Tile key={hex.id} hex={hex} x={place.x} y={place.y} style={style} blocked={robber === hex.id} size={size} />
+        )
       })}
-      <Harbors map={map} harbors={harbors} />
+      <Harbors map={map} harbors={harbors} size={size} />
     </>
   )
 }

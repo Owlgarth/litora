@@ -8,6 +8,7 @@ import { BotSettings } from '../app/BotSettings'
 import { LanguageChoice } from '../app/LanguageChoice'
 import { Problem } from '../app/Page'
 import { STYLES } from '../art/pictures'
+import { SIZES } from '../board/sizes'
 import { canShow3D, chooseBoard, useShown, useSolid } from '../board/solid'
 import { CardIcon, Glyph, type EventFace } from '../art/icons'
 import { useSettings, type Motion } from '../settings'
@@ -21,7 +22,7 @@ type Props = { game: Game; view: View; onWhole: () => void }
 /** The settings, and what else is done rarely. */
 export function Menu({ game, view, onWhole }: Props) {
   const { t } = useTranslation()
-  const { style, motion, confirm, talk, change } = useSettings()
+  const { style, tile, motion, confirm, talk, change } = useSettings()
   return (
     <section className="sheet menu panel" data-open-menu data-window="menu">
       <WindowHead title={t('menu.title')} />
@@ -33,6 +34,19 @@ export function Menu({ game, view, onWhole }: Props) {
         {STYLES.map((name) => (
           <button key={name} aria-pressed={style === name} onClick={() => change({ style: name })}>
             {t(`menu.style_${name}`)}
+          </button>
+        ))}
+      </div>
+      <h3>{t('menu.tile')}</h3>
+      <div className="row">
+        {SIZES.map((size) => (
+          <button
+            key={size}
+            data-action={`tile_${size}`}
+            aria-pressed={tile === size}
+            onClick={() => change({ tile: size })}
+          >
+            {size}
           </button>
         ))}
       </div>

@@ -526,6 +526,7 @@
     "style": "Pictures",
     "style_Drawn": "Drawn",
     "style_Blocks": "Blocks",
+    "tile": "Tile size",
     "motion": "Animations",
     "motion_normal": "Normal",
     "motion_fast": "Fast",

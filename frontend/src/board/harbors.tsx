@@ -24,11 +24,13 @@ type Props = {
   map: BoardMap
   harbors: Harbor[]
   out: number
+  /** How large the signs are drawn. */
+  size: number
   lay: (point: Point, angle: number, id: string) => string
   wasTap: () => boolean
 }
 
-export function HarborMarks({ map, harbors, out, lay, wasTap }: Props) {
+export function HarborMarks({ map, harbors, out, size, lay, wasTap }: Props) {
   const { t } = useTranslation()
   const [shown, setShown] = useState<Shown | null>(null)
   // It goes away with the next tap somewhere else, and when the map moves.
@@ -85,7 +87,7 @@ export function HarborMarks({ map, harbors, out, lay, wasTap }: Props) {
             onKeyDown={(event) => event.key === 'Enter' && show(event.currentTarget)}
           >
             <circle className="hit" r=".4" />
-            <circle className="ring" r=".35" />
+            <circle className="ring" r={0.35 * size} />
           </g>
         )
       })}
