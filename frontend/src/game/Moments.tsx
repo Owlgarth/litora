@@ -1,27 +1,79 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
 import { Art, type ArtName } from '../art/Art'
 import { CardIcon, Die, EventIcon, type EventFace } from '../art/icons'
 import { pace } from '../settings'
-import { closeMoment, diceLanded, useGame } from '../store/game'
+import { closeCard, closeMoment, diceLanded, useGame } from '../store/game'
 import { AttackBox, AttackWaits } from './AttackBox'
-import type { DiceMoment, NoteMoment } from './moment'
+import type { CardMoment, DiceMoment, NoteMoment } from './moment'
 import { CardList, nameOf, total, useCardName, seatPaint } from './parts'
+import { WholeCard } from './WholeCard'
 
 const TUMBLE = 1050 // ms until all dice lie still
 // Times for reading, in ms. They do not depend on the speed of the animations.
-const READ = { mine: 2800, others: 2000, trade: 1900, note: 2600 }
+// A progress card: `card` to find it and see the picture, and `letter` for each letter of its name and its text.
+const READ = { mine: 2800, others: 2000, trade: 1900, note: 2600, card: 3000, letter: 60 }
+
+export function Moments({ view }: { view: View }) {
+  return (
+    <>
+      <PlayedCards />
+      <NextMoment view={view} />
+    </>
+  )
+}
 
 /** The first of the moments that wait. If a tab is open, nothing may cover it: then the space above it is used. */
-export function Moments({ view }: { view: View }) {
+function NextMoment({ view }: { view: View }) {
   const { moments, drawer } = useGame()
   const beside = drawer !== null
   const moment = beside ? moments.find(({ kind }) => kind !== 'attack') : moments[0]
   if (!moment) return beside && moments.length ? <AttackWaits /> : null
   if (moment.kind === 'dice') return <DiceBox key={moment.id} moment={moment} view={view} beside={beside} />
   if (moment.kind === 'attack') return <AttackBox key={moment.id} moment={moment} />
+  // Cards are never among the moments: they have their own place.
+  if (moment.kind === 'card') return null
   return <Note key={moment.id} moment={moment} view={view} beside={beside} />
+}
+
+// --- Progress cards. They stay to be read, and nothing waits for them. ---
+
+function PlayedCards() {
+  const cards = useGame((state) => state.cards)
+  // Dice or an attack over the whole screen: nobody can read now, so the time stands still.
+  const covered = useGame(
+    ({ drawer, moments }) => drawer === null && moments.some(({ kind }) => kind === 'dice' || kind === 'attack'),
+  )
+  return (
+    <div className="played" role="status">
+      {cards.map((moment) => (
+        <PlayedCard key={moment.id} moment={moment} covered={covered} />
+      ))}
+    </div>
+  )
+}
+
+/** A tap takes it away early. */
+function PlayedCard({ moment, covered }: { moment: CardMoment; covered: boolean }) {
+  const { t } = useTranslation()
+  const { id, seat, card, how } = moment
+  const letters = t(`names:card.${card}`).length + t(`cards:${card}`).length
+  const left = useRef(READ.card + READ.letter * letters)
+  useEffect(() => {
+    if (covered) return
+    const since = performance.now()
+    const end = window.setTimeout(() => closeCard(id), left.current)
+    return () => {
+      window.clearTimeout(end)
+      left.current -= performance.now() - since
+    }
+  }, [covered, id])
+  return (
+    <button data-moment="card" onClick={() => closeCard(id)}>
+      <WholeCard type={card} seat={seat} how={how} />
+    </button>
+  )
 }
 
 // --- The dice ---
@@ -229,20 +281,6 @@ function NoteText({ moment, me }: { moment: NoteMoment; me: number }) {
           </span>
           <small>{cardName(moment.card)}</small>
         </div>
-      )
-    }
-    case 'card': {
-      const mine = moment.seat === me && moment.how !== 'played'
-      return (
-        <>
-          <span className="mini">
-            <Art name={moment.card as ArtName} />
-          </span>
-          <div>
-            <small>{t(`note.${mine ? 'you_' : ''}${moment.how}`, { name: nameOf(players, moment.seat) })}</small>
-            <b>{t(`names:card.${moment.card}`)}</b>
-          </div>
-        </>
       )
     }
     case 'shortage':

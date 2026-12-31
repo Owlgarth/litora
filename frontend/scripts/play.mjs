@@ -1,10 +1,12 @@
 // Play prepared situations or whole games through the screen. Usage:
 //   ./dev.sh proof play [group or situation ...]         two_people: two people at one table write to each other
+//                                                played_card: the card that everybody sees, at several screens
 //   ./dev.sh proof play --tablet [...]           with animations, and every place has to be confirmed
 //   ./dev.sh proof play --3d [...]               on the 3D board
 //   ./dev.sh proof play --whole [seed ...]        one game for each number, at the same time
 import { BASE, launch, Robot } from './robot.mjs'
 import { GOALS } from './goals.mjs'
+import { playedCards, watchCards } from './played.mjs'
 
 const wanted = process.argv.slice(2)
 const seeds = wanted.filter((word) => /^\d+$/.test(word)).map(Number)
@@ -67,6 +69,7 @@ async function situation(name, goals) {
 async function game(seed) {
   const robot = await Robot.open(browser, { seed })
   const { page } = robot
+  const cards = await watchCards(robot)
   await robot.go('/', LOOK)
   await robot.tapOne('[data-action="create_game"]')
   await page.locator('[data-invite]').waitFor()
@@ -107,6 +110,7 @@ async function game(seed) {
   for (let i = 0; i < 100 && !robot.problems.length && !(await robot.any('[data-summary]')); i++)
     if (!(await robot.answer())) await page.waitForTimeout(200)
   if (!(await robot.any('[data-summary]'))) robot.problems.push('the result is not shown')
+  const played = await cards()
   if (!(await robot.any(`[data-board="${SOLID ? '3d' : 'flat'}"]`)))
     robot.problems.push('the wrong board is on the screen')
   await page.screenshot({
@@ -114,7 +118,8 @@ async function game(seed) {
   })
   const kinds = [...new Set(robot.sent)].sort()
   console.log(
-    `whole game ${seed}: ${robot.view.meta.turn} turns, ${robot.sent.length} commands of ${kinds.length} kinds`,
+    `whole game ${seed}: ${robot.view.meta.turn} turns, ${robot.sent.length} commands of ${kinds.length} kinds, ` +
+      `${played} cards of others shown`,
   )
   if (wanted.includes('--kinds')) console.log(kinds.join('\n'))
   return robot.problems
@@ -219,6 +224,13 @@ const jobs = whole
       .filter(([group, name]) => !words.length || words.includes(group) || words.includes(name))
       .map(([, name, goals]) => [`${name}: ${goals.join(', ')}`, () => situation(name, goals)])
 if (!whole && (!words.length || words.includes('two_people'))) jobs.push(['two people and their messages', twoPeople])
+if (!whole && (!words.length || words.includes('played_card'))) {
+  const screens = wanted.includes('--tablet')
+    ? [{ size: '820x1180', touch: true, lang: 'uk' }]
+    : [{}, { size: '1024x768', lang: 'pl' }, { size: '820x1180', touch: true, lang: 'uk' }]
+  for (const screen of screens)
+    jobs.push([`the card that was played, ${screen.size ?? '1366x768'}`, () => playedCards(browser, LOOK, screen)])
+}
 
 let correct = 0
 const total = jobs.length

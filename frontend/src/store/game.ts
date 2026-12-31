@@ -14,7 +14,7 @@ import type {
 } from '../api/types'
 import { boardMap, type BoardMap } from '../board/geometry'
 import { IDLE, type Mode } from '../game/mode'
-import { momentsOf, type Moment } from '../game/moment'
+import { isCard, momentsOf, type CardMoment, type Moment } from '../game/moment'
 import type { Answers, Step } from '../game/question'
 import { rate } from '../settings'
 import { connect, type Connection } from './connection'
@@ -83,6 +83,8 @@ type State = {
   prepared: Answers
   /** What is shown for a moment: the dice or a note. The first one is on the screen. */
   moments: Moment[]
+  /** The progress cards that lie on the screen to be read, at most two. They do not wait in line with the moments. */
+  cards: CardMoment[]
   /** Why the server refused the last command, or the whole connection: a code for t('errors:…'). */
   problem: { code: string; details: Record<string, unknown> } | null
   /** The person wants no trade offers: the page says no to all of them. Only in this game, and not after a reload. */
@@ -113,6 +115,7 @@ const EMPTY: State = {
   times: NO_TIMES,
   prepared: {},
   moments: [],
+  cards: [],
   problem: null,
   refusing: false,
 }
@@ -198,6 +201,7 @@ function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
         times: NO_TIMES,
         prepared: {},
         moments: [],
+        cards: [],
         problem: null,
       }))
       break
@@ -284,8 +288,7 @@ function showNext() {
   while (!rolling) {
     const update = queue.shift()
     if (!update) return
-    // Nobody looks at a page in the background, and the browser slows down its timers.
-    const moments = document.hidden ? [] : momentsOf(update.events, update.view)
+    const moments = seen(update).filter((moment) => !isCard(moment))
     const dice = moments[0]?.kind === 'dice'
     if (moments.length) {
       // A new roll is more important than an old note. Only an attack stays until the person goes on.
@@ -296,6 +299,9 @@ function showNext() {
     else show(update)
   }
 }
+
+/** Nobody looks at a page in the background, and the browser slows down its timers. */
+const seen = ({ events, view }: Update) => (document.hidden ? [] : momentsOf(events, view))
 
 /** The dice lie still: now everybody sees what they brought. */
 export function diceLanded() {
@@ -312,8 +318,12 @@ export function closeMoment(id: number) {
   useGame.setState((old) => ({ moments: old.moments.filter((moment) => moment.id !== id) }))
 }
 
+export const closeCard = (id: number) =>
+  useGame.setState(({ cards }) => ({ cards: cards.filter((card) => card.id !== id) }))
+
 /** Show a new position. What the person was doing goes on, unless it does not fit any more. */
-function show({ view, events }: Update) {
+function show(update: Update) {
+  const { view, events } = update
   useGame.setState((old) => {
     const before = old.view?.meta
     if (before && view.meta.seq < before.seq) return old
@@ -321,6 +331,8 @@ function show({ view, events }: Update) {
     const asked = view.legal.decisions.length > 0
     return {
       view,
+      // Only now, so that no card gives away what the dice have brought while they are still in the air.
+      cards: [...old.cards, ...seen(update).filter(isCard)].slice(-2),
       log: [...old.log, ...events.filter((event) => event.seq > (before?.seq ?? 0))].slice(-LOG),
       chosen: null,
       mode: other || asked ? IDLE : old.mode,

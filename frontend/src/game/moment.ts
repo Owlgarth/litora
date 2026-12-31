@@ -1,4 +1,4 @@
-// What is shown for a moment after something happened: the dice, or a small note.
+// What is shown for a moment after something happened: the dice, a small note, or a progress card.
 import type { SeenEvent, View } from '../api/types'
 import type { Card, EventFace } from '../art/icons'
 import type { Pile } from './parts'
@@ -36,7 +36,9 @@ type Content =
 export type Moment = Content & { id: number }
 export type DiceMoment = Extract<Moment, { kind: 'dice' }>
 export type AttackMoment = Extract<Moment, { kind: 'attack' }>
-export type NoteMoment = Exclude<Moment, DiceMoment | AttackMoment>
+export type CardMoment = Extract<Moment, { kind: 'card' }>
+export type NoteMoment = Exclude<Moment, DiceMoment | AttackMoment | CardMoment>
+export const isCard = (moment: Moment): moment is CardMoment => moment.kind === 'card'
 
 type Payload = {
   seat: number
@@ -63,7 +65,7 @@ export function momentsOf(events: SeenEvent[], view: View): Moment[] {
   const me = view.me.seat
   const rolled = events.find((event) => event.type === 'DiceRolled')
   const notes = events.flatMap((event): Moment[] => {
-    const note = noteOf(event, me, Boolean(rolled))
+    const note = noteOf(event, me)
     return note ? [{ ...note, id: event.seq }] : []
   })
   if (!rolled) return notes
@@ -84,7 +86,7 @@ export function momentsOf(events: SeenEvent[], view: View): Moment[] {
   ]
 }
 
-function noteOf(event: SeenEvent, me: number, rolled: boolean): Content | null {
+function noteOf(event: SeenEvent, me: number): Content | null {
   const { seat, with_seat, from_seat, to_seat, give, receive, card_type: card } = payloadOf(event)
   switch (event.type) {
     case 'BankTraded':
@@ -96,7 +98,7 @@ function noteOf(event: SeenEvent, me: number, rolled: boolean): Content | null {
       // Only the two players of the theft learn which card it was.
       return card ? { kind: 'stolen', from: from_seat, to: to_seat, card: card as Card } : null
     case 'ProgressCardDrawn':
-      return card && seat === me && !rolled ? { kind: 'card', seat, card, how: 'drawn' } : null
+      return card && seat === me ? { kind: 'card', seat, card, how: 'drawn' } : null
     case 'VpCardRevealed':
       return card ? { kind: 'card', seat, card, how: 'shown' } : null
     case 'ProgressCardPlayed':

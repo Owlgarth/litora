@@ -1304,17 +1304,57 @@
     gap: calc(16 * var(--u));
     animation-duration: 2.8s;
   }
-  .notice .mini {
-    width: calc(84 * var(--u));
-    height: calc(84 * var(--u));
-    padding: 0;
-    background: none;
-    box-shadow: none;
-    display: block;
-  }
   .notice div:first-child .deal-cards,
   .notice div:last-child .deal-cards {
     animation: pop 0.5s 0.2s backwards;
+  }
+
+  /* A progress card that somebody has played: at the right side, below the small buttons, and beside what is open there.
+     The newest card is at the right. On an upright screen it lies under the players, see below. */
+  .played {
+    position: absolute;
+    z-index: 1;
+    top: calc(calc(64 * var(--u)) + var(--safe-top));
+    right: calc(12 * var(--u));
+    display: flex;
+    align-items: flex-start;
+    gap: calc(10 * var(--u));
+    pointer-events: none;
+  }
+  .played > button {
+    width: calc(214 * var(--u));
+    min-width: calc(150 * var(--u));
+    min-height: 0;
+    display: flex;
+    padding: 0;
+    border-radius: calc(8 * var(--u));
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    text-align: center;
+    pointer-events: auto;
+  }
+  .played .progress {
+    flex: 1;
+    min-width: 0;
+  }
+  .progress .by {
+    color: inherit;
+    font-weight: 800;
+  }
+  .progress .by .dot-seat {
+    margin-right: calc(6 * var(--u));
+  }
+  .map:has(.offer-tray) .played {
+    right: calc((330 + 24) * var(--u));
+  }
+  .with-side .played {
+    top: calc(calc(80 * var(--u)) + var(--safe-top)); /* below the bar in the middle */
+    right: calc(var(--side) + calc(24 * var(--u)));
+  }
+  .with-side:has(.offer-tray) .played {
+    right: calc(var(--side) + calc((330 + 36) * var(--u)));
   }
 
   .veil {
@@ -1691,6 +1731,31 @@
     .beside,
     .trade-done.high {
       top: calc(calc(166 * var(--u)) + var(--safe-top));
+    }
+    /* Above the map is room for a card that lies: the picture at the left, the words beside it. The same place whatever
+       else is open, so the offers and the windows keep the right side. */
+    .map .played,
+    .map:has(.offer-tray) .played,
+    .with-side.map .played,
+    .with-side.map:has(.offer-tray) .played {
+      top: calc(calc(246 * var(--u)) + var(--safe-top)); /* below the line that says what I have to do */
+      right: auto;
+      left: calc(12 * var(--u));
+      flex-direction: column;
+    }
+    .played > button {
+      width: calc(490 * var(--u));
+      text-align: left;
+    }
+    .played .progress {
+      display: grid;
+      grid-template: auto auto 1fr / calc(132 * var(--u)) minmax(0, 1fr);
+      align-items: start;
+      column-gap: calc(12 * var(--u));
+    }
+    .played .progress .art {
+      grid-area: 1 / 1 / 4 / 2;
+      aspect-ratio: 1;
     }
     .info {
       grid-template-columns: 1fr 1.2fr;

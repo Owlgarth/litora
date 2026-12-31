@@ -25,11 +25,12 @@ const DECKS: Record<Track, string[]> = {
 export const deckOf = (type: string) =>
   (Object.keys(DECKS) as Track[]).find((track) => DECKS[track].includes(type)) ?? ''
 
-/** One progress card with its text, and the buttons below it. */
-export function ProgressCard({ type, children }: { type: string; children?: ReactNode }) {
+/** One progress card with its text, what stands above it, and the buttons below it. */
+export function ProgressCard({ type, above, children }: { type: string; above?: ReactNode; children?: ReactNode }) {
   const { t } = useTranslation()
   return (
     <article className={`progress ${deckOf(type)}`} data-card={type}>
+      {above}
       <Art name={type as ArtName} />
       <b>{t(`names:card.${type}`)}</b>
       <p>{t(`cards:${type}`)}</p>
