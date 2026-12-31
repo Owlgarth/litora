@@ -30,6 +30,7 @@ Quality
   proof <name>        Run one proof and print its details:
                       layers, names, shortcuts   how the code is built
                       translations               every language has all texts
+                      pictures                   every progress card has a picture of its own
                       foundation, map            the base of the engine, and a new board as text
                       examples, PRD-07           all worked examples, or those of one rule or card
                       random [--games 200]       whole games with random and forbidden moves
@@ -165,7 +166,7 @@ types_are_current() {
 
 proof() {
     case "${1:-}" in
-        layers | names | shortcuts | translations) tool "check_$1" ;;
+        layers | names | pictures | shortcuts | translations) tool "check_$1" ;;
         foundation) tool check_foundation "${@:2}" ;;
         map) tool print_map "${@:2}" ;;
         random) tool random_games "${@:2}" ;;
@@ -223,6 +224,7 @@ check() {
     fi
     if [ -f frontend/package.json ]; then
         step "names" proof names
+        step "pictures" proof pictures
         step "translations" proof translations
         step "frontend format" frontend_run format:check
         step "frontend lint" frontend_run lint
