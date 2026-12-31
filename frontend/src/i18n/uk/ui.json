@@ -560,7 +560,7 @@
     "title": "Налаштування",
     "language": "Мова",
     "board": "Мапа",
-    "board_flat": "Пласка",
+    "board_flat": "2D",
     "board_3d": "3D",
     "board_loading": "3D-мапа завантажується",
     "board_missing": "Цей пристрій не підтримує 3D-мапу",

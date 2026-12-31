@@ -518,7 +518,7 @@
     "title": "Settings",
     "language": "Language",
     "board": "Map",
-    "board_flat": "Flat",
+    "board_flat": "2D",
     "board_3d": "3D",
     "board_loading": "The 3D map is loading",
     "board_missing": "This device cannot show the 3D map",

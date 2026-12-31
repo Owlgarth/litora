@@ -560,7 +560,7 @@
     "title": "Ustawienia",
     "language": "Język",
     "board": "Mapa",
-    "board_flat": "Płaska",
+    "board_flat": "2D",
     "board_3d": "3D",
     "board_loading": "Mapa 3D się wczytuje",
     "board_missing": "To urządzenie nie obsługuje mapy 3D",
