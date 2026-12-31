@@ -248,12 +248,13 @@
     "progress_hand_over_limit": "You can keep only 4 progress cards. Play one or put one back."
   },
   "raiders": {
-    "position": "Raiders: {{position}} of {{length}}",
-    "explain": "The Raiders are as strong as the number of Cities. The defence is the strength of all active Wardens.",
     "steps_one": "Raiders land in {{count}} step",
     "steps_other": "Raiders land in {{count}} steps",
-    "balance": "their <they>{{strength}}</they> against our <we>{{defence}}</we>",
-    "steps_zero": "The Raiders are here"
+    "steps_zero": "The Raiders are here",
+    "theirs": "Their strength is {{strength}}: one for each City",
+    "ours": "Our defence is {{defence}}: the strength of all active Wardens",
+    "holding": "That is enough to hold them off",
+    "losing": "Too weak: the Raiders would win"
   },
   "player": {
     "hand": "Cards in hand",

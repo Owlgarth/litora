@@ -22,6 +22,7 @@ async function situation(name, goals) {
   const tablet = wanted.includes('--tablet')
   const robot = await Robot.open(browser, { seed, size: tablet ? '820x1180' : '1366x768', touch: tablet })
   await robot.go(`/test/${name}`, LOOK)
+  await robot.checkTop()
   let from = 0
   for (const goal of goals) {
     const until = Date.now() + 25_000
@@ -53,6 +54,7 @@ async function situation(name, goals) {
   await robot.page.waitForTimeout(200) // the answer of the server to the last command
   robot.checkPlaces(true)
   await robot.checkCardOrder()
+  await robot.checkTop()
   if (!(await robot.any(`[data-board="${SOLID ? '3d' : 'flat'}"]`)))
     robot.problems.push('the wrong board is on the screen')
   await robot.page.context().close()
@@ -80,6 +82,7 @@ async function game(seed) {
       break
     }
     await robot.ready().catch(() => undefined)
+    await robot.checkTop()
     if (await robot.answer()) continue
     if (await robot.any('[data-action="roll_dice"]:enabled')) {
       await robot.tapOne('[data-action="roll_dice"]:enabled')

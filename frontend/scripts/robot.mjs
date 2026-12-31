@@ -5,6 +5,7 @@
 //   data-decision="<kind>"    a sheet that asks for cards
 //   data-pick, data-choose    something to choose in a sheet
 //   data-ready="true"         nothing moves and nothing is being sent
+//   data-strength, data-defence   the two numbers of the Raiders
 import { chromium } from '@playwright/test'
 
 const BASE = `http://localhost:${process.env.UI_PORT}`
@@ -157,6 +158,30 @@ export class Robot {
       if (places.some((place, i) => place < 0 || place < places[i - 1]))
         this.problems.push(`cards are not in the usual order: ${row.join(', ')}`)
     }
+  }
+
+  /** The two numbers of the Raiders say what the server says. The page can be a moment behind, so look again. */
+  async checkTop() {
+    let wrong = ''
+    for (let i = 0; i < 30; i++) {
+      wrong = await this.#wrongTop()
+      if (!wrong) return
+      if (await this.any('[data-moment="dice"]')) await this.tapOne('[data-moment="dice"]')
+      else await this.page.waitForTimeout(100)
+    }
+    this.problems.push(wrong)
+  }
+
+  async #wrongTop() {
+    const shown = await this.page.evaluate(() => ({
+      strength: Number(document.querySelector('[data-strength]')?.dataset.strength),
+      defence: Number(document.querySelector('[data-defence]')?.dataset.defence),
+      losing: Boolean(document.querySelector('[data-defence].bad')),
+    }))
+    const { strength, defence } = this.view.barbarians
+    if (shown.strength !== strength || shown.defence !== defence || shown.losing !== strength > defence)
+      return `the Raiders are ${strength} against ${defence}, the page shows ${JSON.stringify(shown)}`
+    return ''
   }
 
   /** Choose cards until the main button can be pressed. */

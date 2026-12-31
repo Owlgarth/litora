@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
 import type { GlyphName } from '../art/glyphs'
 import { Die, EventIcon, Glyph } from '../art/icons'
@@ -49,36 +49,43 @@ export function Top({ view }: { view: View }) {
   )
 }
 
-/** The fleet of the Raiders on its way to the island. */
+/** The fleet of the Raiders on its way to the island, their strength before it and our defence behind it. */
 function Raiders({ view }: { view: View }) {
   const { t } = useTranslation()
   const { position, length, strength, defence } = view.barbarians
   const steps = length - position
   const safe = defence >= strength
+  const words = [
+    t('raiders.steps', { count: steps }),
+    t('raiders.theirs', { strength }),
+    t('raiders.ours', { defence }),
+    t(safe ? 'raiders.holding' : 'raiders.losing'),
+  ]
   return (
     <section
       className={`raiders${steps <= NEAR ? ' near' : ''}`}
-      title={t('raiders.explain')}
-      aria-label={t('raiders.position', { position, length })}
+      role="img"
+      title={words.join('\n')}
+      aria-label={words.join('. ')}
+      data-raiders
     >
-      <div className="way" aria-hidden>
+      <b className="force" data-strength={strength}>
+        <Glyph name="swords" size={24} />
+        {strength}
+      </b>
+      <div className="way">
         {Array.from({ length: length + 1 }, (_, i) => (
           <i key={i} className={i < position ? 'done' : ''} style={{ left: `${(100 * i) / length}%` }} />
         ))}
         <span style={{ left: `${(100 * position) / length}%` }}>
           <Glyph name="raiders" size={36} />
         </span>
-        <Glyph name="island" size={28} />
       </div>
-      <small>
-        {t('raiders.steps', { count: steps })} ·{' '}
-        <Trans
-          t={t}
-          i18nKey="raiders.balance"
-          values={{ strength, defence }}
-          components={{ they: <b />, we: <b className={safe ? 'good' : 'bad'} /> }}
-        />
-      </small>
+      {/* A broken shield says it without color too: the Raiders would win. */}
+      <b className={`force ${safe ? 'good' : 'bad'}`} data-defence={defence}>
+        <Glyph name={safe ? 'shield' : 'breach'} size={24} />
+        {defence}
+      </b>
     </section>
   )
 }

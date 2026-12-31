@@ -256,14 +256,15 @@
     "progress_hand_over_limit": "Możesz mieć tylko 4 karty postępu. Zagraj jedną albo odłóż."
   },
   "raiders": {
-    "position": "Najeźdźcy: {{position}} z {{length}}",
-    "explain": "Siła najeźdźców to liczba miast. Siła obrony to suma poziomów wszystkich aktywnych strażników.",
     "steps_one": "Najeźdźcy za {{count}} krok",
     "steps_few": "Najeźdźcy za {{count}} kroki",
     "steps_many": "Najeźdźcy za {{count}} kroków",
     "steps_other": "Najeźdźcy za {{count}} kroku",
     "steps_zero": "Najeźdźcy już tu są",
-    "balance": "ich <they>{{strength}}</they> na nasze <we>{{defence}}</we>"
+    "theirs": "Siła najeźdźców: {{strength}}, po jednym za każde miasto",
+    "ours": "Nasza obrona: {{defence}}, suma poziomów wszystkich aktywnych strażników",
+    "holding": "To wystarczy, żeby ich odeprzeć",
+    "losing": "Obrona za słaba: najeźdźcy by wygrali"
   },
   "player": {
     "hand": "Na ręce",

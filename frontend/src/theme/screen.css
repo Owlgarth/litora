@@ -144,26 +144,32 @@
     font-variant-numeric: lining-nums;
   }
   .raiders {
-    width: calc(282 * var(--u));
+    display: flex;
+    align-items: center;
+    gap: calc(8 * var(--u));
   }
-  .raiders small {
-    display: block;
-    text-align: center;
+  .force {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(4 * var(--u));
+    min-width: calc(54 * var(--u));
+    height: calc(36 * var(--u));
+    padding: 0 calc(4 * var(--u));
+    border: 1px solid #0000;
+    border-radius: calc(7 * var(--u));
+    font: 800 max(17px, calc(26 * var(--u))) / 1 var(--font-sans);
   }
-  .raiders small b {
-    font-size: 1.12em;
-    color: var(--color-ink);
-  }
-  .raiders small .good {
-    color: var(--color-good);
-  }
-  .raiders small .bad {
-    color: var(--color-bad);
+  /* A broken shield and a box around it: the defence is too weak. */
+  .force.bad {
+    border-color: currentColor;
+    background: #a5313c55;
   }
   .way {
     position: relative;
+    width: calc(224 * var(--u));
     height: calc(36 * var(--u));
-    margin: 0 calc(30 * var(--u)) 0 calc(14 * var(--u));
+    margin: 0 calc(16 * var(--u));
     background: linear-gradient(var(--color-line), var(--color-line)) 0 50% / 100% 1px no-repeat;
   }
   .way i {
@@ -187,20 +193,9 @@
     color: var(--color-gold);
     transition: left 0.6s ease-in-out;
   }
-  .way > .glyph {
-    position: absolute;
-    top: calc(3 * var(--u));
-    right: calc(-30 * var(--u));
-    color: #efe7d6;
-    background: #18242b;
-  }
   .raiders.near .way span,
   .raiders.near .way .done {
     color: #ff8c6b;
-  }
-  .raiders.near small {
-    color: #ffb59c;
-    font-weight: 700;
   }
   .test-mark {
     color: var(--color-muted);
