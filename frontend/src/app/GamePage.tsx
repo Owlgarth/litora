@@ -15,6 +15,7 @@ import { CardsView } from '../game/CardsView'
 import { seatColors } from '../game/colors'
 import { BackToSheet, DecisionSheet, sheetOf, StealWindow } from '../game/Decisions'
 import { DiceStats } from '../game/DiceStats'
+import { GameInfo } from '../game/GameInfo'
 import { logged, LogWindow } from '../game/Log'
 import { AwayBar, Menu } from '../game/Menu'
 import { actingAt, IDLE } from '../game/mode'
@@ -238,6 +239,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
         {side === 'log' && <LogWindow view={view} onShow={setPlace} />}
         {side === 'talk' && <Messages view={view} />}
         {side === 'dice' && game && <DiceStats game={game} view={view} />}
+        {side === 'info' && game && <GameInfo game={game} view={view} />}
         {over && closed && (
           <button className="result main" onClick={() => setClosed(false)}>
             {t('summary.title')}

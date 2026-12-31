@@ -1,31 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { PlayerPublic, View } from '../api/types'
+import type { View } from '../api/types'
 import { Glyph } from '../art/icons'
 import { useGame } from '../store/game'
 import { Clock } from './Clock'
 import { PlayerDetails } from './PlayerDetails'
-import { nameOf, seatPaint } from './parts'
+import { inPlayingOrder, nameOf, seatPaint, useRole } from './parts'
 import { Talks } from './Talk'
 
 const LONG = 5 // seconds of thinking, then the time is shown too
-
-/**
- * The players from the one who started the game on (SET-01): the order stays the same until the game ends. The server
- * does not say who started. It follows from who is active now, and in the setup from who has built already.
- */
-function inPlayingOrder({ meta, board, players }: View): PlayerPublic[] {
-  const { active, turn, phase } = meta
-  const built = (kind?: 'city') =>
-    new Set(board.buildings.filter((b) => b.owner !== active && (!kind || b.kind === kind)).map((b) => b.owner)).size
-  let first = active - (turn - 1)
-  if (phase === 'SETUP_R1') first = active - built()
-  // The second round of the setup runs backwards (SET-04).
-  if (phase === 'SETUP_R2') first = active + 1 + built('city')
-  const count = players.length
-  const place = (seat: number) => (((seat - first) % count) + count) % count
-  return [...players].sort((a, b) => place(a.seat) - place(b.seat))
-}
 
 type Props = { view: View; focus: number | null; onFocus: (seat: number | null) => void }
 
@@ -37,6 +20,7 @@ export function Players({ view, focus, onFocus }: Props) {
   const over = meta.phase === 'GAME_OVER'
   const deciding = new Set(pending.map((entry) => entry.seat))
   const order = inPlayingOrder(view)
+  const role = useRole(view)
   const id = useId()
   // Whose details are open: under the mouse, else under the keyboard, else the card that was tapped. A click of the
   // mouse marks the pieces on the map, but the window goes away with the mouse: it must not stay in front of them.
@@ -51,14 +35,7 @@ export function Players({ view, focus, onFocus }: Props) {
     <ul className="players" onPointerLeave={(event) => event.pointerType === 'mouse' && setHovered(null)}>
       {order.map((player) => {
         const { seat, vp } = player
-        const live = players.find((entry) => entry.seat === seat)
-        let state = ''
-        if (seat === view.me.seat) state = t('game.you')
-        else if (player.controller === 'bot') {
-          // Without a level, a bot plays for a person. A level without a text is no reason to show its key.
-          const level = player.difficulty && t(`level.${player.difficulty}`, { defaultValue: '' })
-          state = level ? t('game.bot_level', { level }) : t('game.bot')
-        } else if (!live?.online) state = t('game.offline')
+        const state = role(player)
         const turn = !over && meta.active === seat
         // The game waits for this player although it is not their turn.
         const awaited = !over && !turn && deciding.has(seat)

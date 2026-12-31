@@ -499,6 +499,9 @@
     "steals_from_you": "{{name}} steals from you",
     "shortage": "The bank does not have enough {{card}}"
   },
+  "about": {
+    "title": "About the game"
+  },
   "log": {
     "title": "Log",
     "nothing": "Nothing has happened yet."

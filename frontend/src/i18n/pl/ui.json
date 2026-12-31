@@ -539,6 +539,9 @@
     "steals_from_you": "{{name}} kradnie ci",
     "shortage": "W banku brakuje kart: {{card}}"
   },
+  "about": {
+    "title": "O grze"
+  },
   "log": {
     "title": "Dziennik",
     "nothing": "Na razie nic się nie wydarzyło."

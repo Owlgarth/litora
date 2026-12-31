@@ -137,10 +137,9 @@ async function twoPeople() {
   const game = await ask(ann, '/games')
   const joined = await ask(bo, `/games/code/${game.invite_code}/join`, {})
   await ask(ann, `/games/${game.id}/start`)
-  for (const robot of [ann, bo]) await robot.go(`/game/${game.id}`, LOOK)
+  for (const robot of [ann, bo]) await robot.go(`/game/${game.id}`, `${LOOK}&lang=en`)
 
-  const number = (robot) =>
-    robot.page.evaluate(() => document.querySelector('[data-messages] sup')?.textContent ?? '0')
+  const number = (robot) => robot.page.evaluate(() => document.querySelector('[data-messages] sup')?.textContent ?? '0')
   const expect = async (robot, who, wanted, when) => {
     for (let i = 0; i < 50 && (await number(robot)) !== wanted; i++) await robot.page.waitForTimeout(100)
     const shown = await number(robot)
@@ -166,6 +165,20 @@ async function twoPeople() {
     if (shown.length !== texts.length || !texts.every((text, i) => shown[i].includes(text)))
       problems.push(`${when}: ${who} reads ${JSON.stringify(shown)}, not ${JSON.stringify(texts)}`)
   }
+
+  // What the guest reads about the game is what was chosen for it, and nothing about it is a secret to them.
+  await bo.page.locator('[data-info]').click()
+  const facts = await bo.page
+    .locator('[data-window="info"] [data-fact]')
+    .evaluateAll((all) => Object.fromEntries(all.map((fact) => [fact.dataset.fact, fact.textContent])))
+  const chosen = { code: game.invite_code, vp_target: String(game.vp_target), speed: 'Normal' }
+  for (const [name, value] of Object.entries(chosen))
+    if (facts[name] !== value) problems.push(`about the game, ${name} is ${facts[name]}, not ${value}`)
+  if (!facts.map || facts.map.includes('.')) problems.push(`about the game, the map is ${facts.map}`)
+  const levels = await bo.page.locator('[data-window="info"] [data-who] small').allInnerTexts()
+  if (levels.filter((level) => level.includes('Easy')).length !== 2)
+    problems.push(`about the game, the bots are ${JSON.stringify(levels)}, not two Easy ones`)
+  await bo.page.locator('[data-window="info"] [data-close]').click()
 
   const theirs = joined.seats.find((seat) => seat.you).seat
   await open(ann)

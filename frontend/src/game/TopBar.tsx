@@ -132,6 +132,7 @@ export function Tools({ side, news, messages }: ToolsProps) {
         messages,
       )}
       {tool('dice', 'dice', t('stats.title'), { 'data-stats': true, about: t('stats.open') })}
+      {tool('info', 'info', t('about.title'), { 'data-info': true })}
       {tool('menu', 'menu', t('menu.title'), { 'data-menu': true })}
     </nav>
   )

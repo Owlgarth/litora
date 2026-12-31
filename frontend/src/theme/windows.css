@@ -1031,6 +1031,54 @@
   .window-head > span {
     margin-right: auto;
   }
+  /* What was chosen for this game: the name of it on the left, the value on the right. */
+  .game-info h3 {
+    padding-top: calc(9 * var(--u));
+    border-top: 1px solid #a98a5560;
+    font-size: max(15px, calc(19 * var(--u)));
+  }
+  .game-info dl,
+  .game-info ul {
+    display: grid;
+    gap: calc(5 * var(--u));
+  }
+  .game-info dl > div,
+  .game-info li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: calc(12 * var(--u));
+  }
+  .game-info dt,
+  .game-info li small {
+    color: var(--color-muted);
+  }
+  .game-info dd {
+    font-weight: 800;
+    text-align: right;
+  }
+  .game-info li {
+    justify-content: flex-start;
+  }
+  .game-info li b {
+    min-width: 0;
+    margin-right: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .game-info li .dot-seat {
+    margin-right: calc(-4 * var(--u));
+    align-self: center;
+  }
+  .game-info .room {
+    padding-top: calc(9 * var(--u));
+    border-top: 1px solid #a98a5560;
+  }
+  .game-info .code {
+    letter-spacing: 0.18em;
+    user-select: text;
+  }
   .menu .whole {
     display: flex;
     align-items: center;

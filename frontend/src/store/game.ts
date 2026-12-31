@@ -26,7 +26,7 @@ export type Tab = 'cards' | 'build' | 'wardens' | 'improve' | 'trade' | 'info'
 /** `card`: the progress card that asks something before it is played. */
 export type Drawer = { tab: Tab; repliesTo?: string; card?: string }
 /** A window at the right side of the map, opened by one of the small buttons at the top. */
-export type Side = 'log' | 'talk' | 'dice' | 'menu'
+export type Side = 'log' | 'talk' | 'dice' | 'info' | 'menu'
 
 /** `seq`: the event after which it happened. */
 /** `fresh`: it came while this page was open. */

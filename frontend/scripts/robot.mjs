@@ -12,6 +12,7 @@
 //   data-stock, data-count    the same where something is built
 //   data-window               a window at the right side, opened by a small button; data-close is its ✕
 //   data-log, data-messages   the buttons of the log and of the messages, with the number of what is new
+//   data-info                 the button of the window about the game, with data-turn, data-who and data-fact
 import { chromium } from '@playwright/test'
 
 export const BASE = `http://localhost:${process.env.UI_PORT}`
@@ -674,6 +675,7 @@ export class Robot {
       if ((await open.count()) !== 1) this.problems.push(`${await open.count()} windows are open, ${language}`)
       names.push(await open.first().getAttribute('data-window'))
       await this.#checkWindow(names.at(-1))
+      if (names.at(-1) === 'info') await this.#checkInfo()
     }
     if (new Set(names).size !== names.length) this.problems.push(`two buttons open the same window: ${names}`)
     // The last one is still open. It closes with its ✕, with Escape and with its button.
@@ -688,6 +690,16 @@ export class Robot {
       await close()
       await open.waitFor({ state: 'detached' })
     }
+  }
+
+  /** The window about the game says what the server says: the turn, and every player with the level of a bot. */
+  async #checkInfo() {
+    const window = this.page.locator('[data-window="info"]')
+    const turn = await window.locator('[data-turn]').getAttribute('data-turn')
+    if (Number(turn) !== this.view.meta.turn) this.problems.push(`the turn is ${this.view.meta.turn}, shown: ${turn}`)
+    const shown = await window.locator('[data-who]').evaluateAll((all) => all.map((who) => Number(who.dataset.who)))
+    const seats = this.view.players.map((player) => player.seat)
+    if (shown.slice().sort().join() !== seats.join()) this.problems.push(`the game has ${seats}, shown: ${shown}`)
   }
 
   /** The trade table waits under a window, and a window that is open at the bottom leaves the small buttons free. */

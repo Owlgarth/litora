@@ -25,9 +25,6 @@ export function Menu({ game, view, onWhole }: Props) {
   return (
     <section className="sheet menu panel" data-open-menu data-window="menu">
       <WindowHead title={t('menu.title')} />
-      <small data-turn={view.meta.turn}>
-        {view.meta.turn ? t('game.turn', { turn: view.meta.turn }) : t('game.setup')}
-      </small>
       <h3>{t('menu.language')}</h3>
       <LanguageChoice />
       <ChooseMap onWhole={onWhole} />
@@ -107,7 +104,7 @@ function ChooseMap({ onWhole }: { onWhole: () => void }) {
 }
 
 /** The host and the settings can change while the game runs. */
-const useFreshGame = (game: Game) =>
+export const useFreshGame = (game: Game) =>
   useQuery({ queryKey: ['game', game.id], queryFn: () => api.game(game.id), staleTime: 0 }).data ?? game
 
 function Bots({ game, view }: { game: Game; view: View }) {

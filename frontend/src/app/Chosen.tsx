@@ -8,8 +8,7 @@ export function Chosen({ game, scenarios }: { game: Game; scenarios: Scenario[] 
   const { t } = useTranslation()
   const scenario = scenarios.find((entry) => entry.id === game.scenario_id)
   const { offers_per_turn: offers, speed } = game.bots
-  const limit = (seconds: number | null) =>
-    seconds === null ? t('lobby.no_limit') : t('lobby.minutes', { count: seconds / 60 })
+  const limit = useLimit()
   return (
     <Fold name="chosen" title={t('lobby:chosen.title')} summary={<InShort game={game} />}>
       <Facts
@@ -36,6 +35,13 @@ export function Chosen({ game, scenarios }: { game: Game; scenarios: Scenario[] 
       )}
     </Fold>
   )
+}
+
+/** How a time limit is named. */
+export function useLimit() {
+  const { t } = useTranslation()
+  return (seconds: number | null) =>
+    seconds === null ? t('lobby.no_limit') : t('lobby.minutes', { count: seconds / 60 })
 }
 
 /** The map and the points, for the folded card. */

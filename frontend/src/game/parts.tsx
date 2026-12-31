@@ -1,9 +1,9 @@
 // Small things that several parts of the game screen use.
 import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { LivePlayer } from '../api/types'
+import type { LivePlayer, PlayerPublic, View } from '../api/types'
 import { CardIcon, type Card } from '../art/icons'
-import { openSide } from '../store/game'
+import { openSide, useGame } from '../store/game'
 
 /** The order in which players see cards, in every row of them. The order in the engine is another one. */
 export const RESOURCES: Card[] = ['lumber', 'brick', 'wool', 'grain', 'ore']
@@ -161,4 +161,35 @@ export function WindowHead({ title, children }: { title: string; children?: Reac
       </button>
     </h2>
   )
+}
+
+/**
+ * The players from the one who started the game on (SET-01): the order stays the same until the game ends. The server
+ * does not say who started. It follows from who is active now, and in the setup from who has built already.
+ */
+export function inPlayingOrder({ meta, board, players }: View): PlayerPublic[] {
+  const { active, turn, phase } = meta
+  const built = (kind?: 'city') =>
+    new Set(board.buildings.filter((b) => b.owner !== active && (!kind || b.kind === kind)).map((b) => b.owner)).size
+  let first = active - (turn - 1)
+  if (phase === 'SETUP_R1') first = active - built()
+  // The second round of the setup runs backwards (SET-04).
+  if (phase === 'SETUP_R2') first = active + 1 + built('city')
+  const count = players.length
+  const place = (seat: number) => (((seat - first) % count) + count) % count
+  return [...players].sort((a, b) => place(a.seat) - place(b.seat))
+}
+
+/** What stands beside the name of a player: "You", what kind of bot it is, or that the person is away. */
+export function useRole({ me }: View) {
+  const { t } = useTranslation()
+  const players = useGame((state) => state.players)
+  return ({ seat, controller, difficulty }: PlayerPublic) => {
+    const live = players.find((entry) => entry.seat === seat)
+    if (seat === me.seat) return t('game.you')
+    if (controller !== 'bot') return live?.online ? '' : t('game.offline')
+    // Without a level, a bot plays for a person. A level without a text is no reason to show its key.
+    const level = difficulty && t(`level.${difficulty}`, { defaultValue: '' })
+    return level ? t('game.bot_level', { level }) : t('game.bot')
+  }
 }
