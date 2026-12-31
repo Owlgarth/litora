@@ -1,0 +1,9 @@
+Litora: Sail and Settle
+Copyright 2026 Owlgarth
+
+The Apache License 2.0 covers the code of this repository. It does not cover the name Litora and the artwork of the game.
+
+Parts of others, under their own licenses:
+- Symbols from https://game-icons.net by Delapouite, Lorc, HeavenlyDog, Skoll, Pierre Leducq, DarkZaitzev and Faithtoken,
+  CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). frontend/src/art/glyphs.ts says who drew which.
+- The typeface Alegreya, SIL Open Font License 1.1

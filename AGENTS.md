@@ -65,6 +65,10 @@ checks all of it with a stand-in.
 
 Not available yet.
 
+## License
+
+The code is under the Apache License 2.0, see `LICENSE`. `NOTICE` says what it does not cover.
+
 ## Rules for changes
 
 - Never commit `.env` files, API keys or other secrets.
