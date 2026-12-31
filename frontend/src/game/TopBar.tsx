@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
 import type { GlyphName } from '../art/glyphs'
 import { Die, EventIcon, Glyph } from '../art/icons'
-import { openDrawer, useGame } from '../store/game'
+import { useGame } from '../store/game'
 import { nameOf, total } from './parts'
 
 const NEAR = 1 // step before the coast
@@ -114,8 +114,6 @@ export type Side = 'log' | 'dice'
 /** Small buttons for what is needed rarely. */
 export function Tools({ side, news, messages, onMenu, onSide, onWhole, children }: ToolsProps) {
   const { t } = useTranslation()
-  const drawer = useGame((state) => state.drawer)
-  const overview = drawer !== null && drawer.tab !== 'trade' && drawer.tab !== 'cards'
   const tool = (symbol: GlyphName, label: string, onClick: () => void, more: object) => (
     <button aria-label={label} title={label} onClick={onClick} {...more}>
       <Glyph name={symbol} size={28} />
@@ -126,10 +124,6 @@ export function Tools({ side, news, messages, onMenu, onSide, onWhole, children 
   )
   return (
     <div className="tools panel">
-      {tool('overview', t('now.overview'), () => openDrawer(overview ? null : { tab: 'build' }), {
-        'data-everything': true,
-        'aria-pressed': overview,
-      })}
       {tool('log', t('log.title'), () => onSide('log'), { 'data-log': true, 'aria-pressed': side === 'log' })}
       {tool('dice', t('stats.open'), () => onSide('dice'), { 'data-stats': true, 'aria-pressed': side === 'dice' })}
       {tool('whole', t('board.recenter'), onWhole, {})}

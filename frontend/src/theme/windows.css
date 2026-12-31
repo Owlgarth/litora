@@ -197,6 +197,64 @@
     color: #a9b2b5;
   }
 
+  .tile {
+    position: relative;
+  }
+  .tile .price {
+    gap: calc(2 * var(--u)) calc(8 * var(--u));
+  }
+  .tile .price i {
+    gap: calc(3 * var(--u));
+    white-space: nowrap;
+  }
+  .tile .price .seal {
+    width: calc(20 * var(--u)) !important;
+    height: calc(20 * var(--u)) !important;
+  }
+  /* What it does lies on the tile while it is pointed at, so that nothing sticks out of the window. */
+  .tile > .tip {
+    top: 0;
+    bottom: auto;
+    left: 0;
+    translate: 0;
+    width: 100%;
+    max-width: none;
+    min-height: 60%;
+    align-content: center;
+    justify-items: center;
+    text-align: center;
+    pointer-events: none;
+  }
+  .tile > .tip:not(:has(> span)) {
+    display: none;
+  }
+  .tile > em {
+    position: absolute;
+    z-index: 1;
+    right: calc(-5 * var(--u));
+    top: calc(-8 * var(--u));
+    padding: 0 calc(8 * var(--u));
+    border-radius: calc(11 * var(--u));
+    background: var(--color-gold);
+    color: #2a1c05;
+    font: 800 max(12px, calc(15 * var(--u))) / calc(22 * var(--u)) var(--font-sans);
+  }
+  .tile > kbd {
+    position: absolute;
+    z-index: 1;
+    left: calc(15 * var(--u));
+    top: calc(13 * var(--u));
+  }
+  .drawer kbd {
+    font: 700 max(10px, calc(13 * var(--u))) / 1 var(--font-sans);
+    opacity: 0.65;
+  }
+  @media (hover: none) {
+    .drawer kbd {
+      display: none;
+    }
+  }
+
   /* A progress card: paper, with the colour of its deck. */
   .progress {
     flex: 0 1 calc(214 * var(--u));

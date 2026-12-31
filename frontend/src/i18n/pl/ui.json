@@ -208,16 +208,11 @@
     "info": "Koszty"
   },
   "now": {
-    "overview": "Przegląd",
     "progress": "Karty postępu",
     "point": "+1",
     "capital": "+2",
     "activate": "Obudź strażnika",
     "promote": "Awansuj strażnika",
-    "still_one": "jeszcze {{count}} możliwy ruch",
-    "still_few": "jeszcze {{count}} możliwe ruchy",
-    "still_many": "jeszcze {{count}} możliwych ruchów",
-    "still_other": "jeszcze {{count}} możliwego ruchu",
     "safe": "bezpiecznie do {{limit}}",
     "setup": "Pierwsze budynki",
     "others": "Tura: {{name}}",
@@ -230,7 +225,14 @@
     "waiting_one": "Czeka {{count}} oferta.",
     "waiting_few": "Czekają {{count}} oferty.",
     "waiting_many": "Czeka {{count}} ofert.",
-    "waiting_other": "Czeka {{count}} oferty."
+    "waiting_other": "Czeka {{count}} oferty.",
+    "window": "Buduj, werbuj, ulepszaj",
+    "possible_one": "Teraz możliwy jest {{count}} ruch:",
+    "possible_few": "Teraz możliwe są {{count}} ruchy:",
+    "possible_many": "Teraz możliwych jest {{count}} ruchów:",
+    "possible_other": "Teraz możliwe są {{count}} ruchu:",
+    "nothing": "Teraz nic nie można zrobić.",
+    "can_improve": "Możesz teraz ulepszyć"
   },
   "task": {
     "setup": "Postaw swoje pierwsze budynki",
@@ -398,7 +400,9 @@
     "ability_trade": "Poziom 3: wymieniaj 2 takie same towary na 1 dowolną kartę",
     "ability_politics": "Poziom 3: awansuj weteranów na czempionów",
     "capital_of": "Stolica: {{name}}",
-    "buy": "Kup poziom {{level}}"
+    "buy": "Kup poziom {{level}}",
+    "reached": "Poziom {{level}} z {{all}}",
+    "next": "Następny: {{name}}"
   },
   "card": {
     "none": "Nie masz kart postępu.",

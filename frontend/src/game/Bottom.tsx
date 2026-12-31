@@ -13,6 +13,7 @@ import { useKeys } from './keys'
 import { possibleNow, type Now } from './now'
 import { useOffers } from './offers'
 import { CARDS, nameOf, Price, RESOURCES, total, useCardName } from './parts'
+import { Shortcuts } from './Shortcuts'
 
 type Props = {
   view: View
@@ -32,6 +33,7 @@ export function Bottom({ view, busy, children, onCancel }: Props) {
     <footer>
       <div className="corner">
         <Fan view={view} busy={busy} />
+        <Shortcuts view={view} now={now} />
       </div>
       <div className="desk">
         {asks && <div className="asks panel">{children}</div>}
@@ -108,7 +110,7 @@ function Deals({ view, busy }: { view: View; busy: boolean }) {
   return (
     <div className="deals">
       <HintButton
-        className="trade panel"
+        className="trade-button panel"
         name={t('tab.trade')}
         about={
           <>
@@ -233,7 +235,6 @@ function GoOn({ view, busy, now, asks, onCancel }: GoOnProps) {
             </span>
           )}
           {t(command === 'roll_dice' ? 'game.roll' : 'game.end_turn')}
-          {command === 'end_turn' && now.length > 0 && <small>{t('now.still', { count: now.length })}</small>}
         </button>
       )}
       {!mine && !(asks && onCancel) && (
@@ -250,7 +251,7 @@ function GoOn({ view, busy, now, asks, onCancel }: GoOnProps) {
   )
 }
 
-/** What "Overview" shows. Trade and my progress cards have buttons of their own. */
+/** What the window of everything shows. Trade and my progress cards have windows of their own. */
 const TABS: { tab: Tab; symbol: ArtName }[] = [
   { tab: 'build', symbol: 'overview' },
   { tab: 'wardens', symbol: 'shield' },
@@ -258,11 +259,11 @@ const TABS: { tab: Tab; symbol: ArtName }[] = [
   { tab: 'info', symbol: 'costs' },
 ]
 
-/** The parts of the overview, at the top of its window. */
+/** The parts of that window, at its top. */
 export function Tabs({ tab }: { tab: Tab }) {
   const { t } = useTranslation()
   return (
-    <nav aria-label={t('now.overview')}>
+    <nav aria-label={t('now.window')}>
       {TABS.map(({ tab: name, symbol }) => (
         <button key={name} data-tab={name} aria-pressed={tab === name} onClick={() => openDrawer({ tab: name })}>
           <Glyph name={symbol} size={22} />

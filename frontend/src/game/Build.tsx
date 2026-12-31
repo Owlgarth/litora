@@ -4,6 +4,8 @@ import { Art, type ArtName } from '../art/Art'
 import { CardIcon, EventIcon } from '../art/icons'
 import { useGame } from '../store/game'
 import { begin, buyLevel, startWarden } from './actions'
+import { HintButton } from './Hint'
+import { keyOf } from './keys'
 import type { Track } from './mode'
 import { nameOf, Price, PRICES, TRACK_CARD, TRACKS } from './parts'
 
@@ -34,19 +36,25 @@ export function BuildView({ view }: { view: View }) {
       {TILES.map(({ what, art }) => {
         const why = whyNotBuild(view, what)
         const count = view.players[view.me.seat]?.supply[what] ?? 0
+        const point = why === null && (what === 'settlement' || what === 'city')
         return (
-          <button
+          <HintButton
             key={what}
             className="tile"
+            name={t(`names:piece.${what}`)}
+            about={t(`help.${what}`)}
+            aria-label={undefined} // the price and the reason are read too
             data-action={`build_${what}`}
             aria-disabled={why !== null}
             onClick={() => why === null && begin({ kind: 'build', what })}
           >
+            <kbd>{keyOf(`build_${what}`)}</kbd>
+            {point && <em>{t('now.point')}</em>}
             <Art name={art} />
             <b>{t(`names:piece.${what}`)}</b>
-            <Price cost={PRICES[what]} hand={view.me.hand} />
+            <Price cost={PRICES[what]} hand={view.me.hand} have />
             <small className={why ? 'why' : ''}>{why ? t(why) : t('build.left', { count })}</small>
-          </button>
+          </HintButton>
         )
       })}
       {owned && (
@@ -87,20 +95,24 @@ export function WardensView({ view }: { view: View }) {
       {WARDEN_TILES.map((what) => {
         const reason = whyNotWarden(view, what)
         return (
-          <button
+          <HintButton
             key={what}
             className="tile"
+            name={t(`warden.${what}`)}
+            about={what === 'recruit' ? t('help.knight') : undefined}
+            aria-label={undefined}
             data-action={`${what}_knight`}
             aria-disabled={reason !== null}
             onClick={() => reason === null && startWarden(view, what)}
           >
+            {what === 'recruit' && <kbd>{keyOf('recruit_knight')}</kbd>}
             <Art name={what} />
             <b>{t(`warden.${what}`)}</b>
-            <Price cost={PRICES[what]} hand={me.hand} />
+            <Price cost={PRICES[what]} hand={me.hand} have />
             <small className={reason ? 'why' : ''}>
               {reason ? t(reason) : what === 'recruit' && t('build.left', { count })}
             </small>
-          </button>
+          </HintButton>
         )
       })}
       <div className="troop">
@@ -148,7 +160,9 @@ export function ImproveView({ view }: { view: View }) {
           <section key={track} className={`track ${track}`}>
             <Art name={track} />
             <div>
-              <h3>{t(`names:track.${track}`)}</h3>
+              <h3>
+                {t(`names:track.${track}`)} <kbd>{keyOf(`improve_${track}`)}</kbd>
+              </h3>
               <small>{level ? t('improve.draw', { count: level + 1 }) : t('improve.draw_none')}</small>
               {capital && (
                 <small className="block">{t('improve.capital_of', { name: nameOf(players, capital.owner) })}</small>
@@ -159,7 +173,7 @@ export function ImproveView({ view }: { view: View }) {
                 <li key={step} className={step <= level ? 'done' : step === level + 1 ? 'next' : ''}>
                   <i className="not-italic">{step <= level ? '✓' : step}</i>
                   {t(`names:level.${track}.${step}`)}
-                  <Price cost={{ [TRACK_CARD[track]]: step }} hand={me.hand} />
+                  <Price cost={{ [TRACK_CARD[track]]: step }} hand={me.hand} have={step === level + 1} />
                 </li>
               ))}
             </ol>

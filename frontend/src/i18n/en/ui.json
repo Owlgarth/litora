@@ -202,14 +202,11 @@
     "info": "Costs"
   },
   "now": {
-    "overview": "Overview",
     "progress": "Progress cards",
     "point": "+1",
     "capital": "+2",
     "activate": "Wake a Warden",
     "promote": "Train a Warden",
-    "still_one": "{{count}} move still open",
-    "still_other": "{{count}} moves still open",
     "safe": "{{limit}} are safe",
     "setup": "First buildings",
     "others": "{{name}} plays",
@@ -220,7 +217,12 @@
     "off": "Now: off",
     "key": "Key {{key}}",
     "waiting_one": "{{count}} offer is waiting.",
-    "waiting_other": "{{count}} offers are waiting."
+    "waiting_other": "{{count}} offers are waiting.",
+    "window": "Build, recruit, improve",
+    "possible_one": "{{count}} thing is possible now:",
+    "possible_other": "{{count}} things are possible now:",
+    "nothing": "Nothing is possible right now.",
+    "can_improve": "You can improve now"
   },
   "task": {
     "setup": "Place your first buildings",
@@ -380,7 +382,9 @@
     "ability_trade": "Level 3: trade 2 equal commodities for any 1 card",
     "ability_politics": "Level 3: promote Veterans to Champions",
     "capital_of": "Capital: {{name}}",
-    "buy": "Buy level {{level}}"
+    "buy": "Buy level {{level}}",
+    "reached": "Level {{level}} of {{all}}",
+    "next": "Next: {{name}}"
   },
   "card": {
     "none": "You have no progress cards.",
