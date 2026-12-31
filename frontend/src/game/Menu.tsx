@@ -9,30 +9,28 @@ import { LanguageChoice } from '../app/LanguageChoice'
 import { Problem } from '../app/Page'
 import { STYLES } from '../art/pictures'
 import { canShow3D, chooseBoard, useShown, useSolid } from '../board/solid'
-import { CardIcon, type EventFace } from '../art/icons'
+import { CardIcon, Glyph, type EventFace } from '../art/icons'
 import { useSettings, type Motion } from '../settings'
 import { useGame } from '../store/game'
-import { CARDS, nameOf, useCardName } from './parts'
+import { CARDS, nameOf, useCardName, WindowHead } from './parts'
 
 const MOTIONS: Motion[] = ['normal', 'fast', 'off']
 
-export function Menu({ game, view, onClose }: { game: Game; view: View; onClose: () => void }) {
+type Props = { game: Game; view: View; onWhole: () => void }
+
+/** The settings, and what else is done rarely. */
+export function Menu({ game, view, onWhole }: Props) {
   const { t } = useTranslation()
   const { style, motion, confirm, talk, change } = useSettings()
   return (
-    <section className="sheet menu panel" data-open-menu>
-      <h2>
-        {t('menu.title')}
-        <button className="round" aria-label={t('game.close')} onClick={onClose}>
-          ✕
-        </button>
-      </h2>
+    <section className="sheet menu panel" data-open-menu data-window="menu">
+      <WindowHead title={t('menu.title')} />
       <small data-turn={view.meta.turn}>
         {view.meta.turn ? t('game.turn', { turn: view.meta.turn }) : t('game.setup')}
       </small>
       <h3>{t('menu.language')}</h3>
       <LanguageChoice />
-      <ChooseMap />
+      <ChooseMap onWhole={onWhole} />
       <h3>{t('menu.style')}</h3>
       <div className="row">
         {STYLES.map((name) => (
@@ -73,7 +71,7 @@ export function Menu({ game, view, onClose }: { game: Game; view: View; onClose:
   )
 }
 
-function ChooseMap() {
+function ChooseMap({ onWhole }: { onWhole: () => void }) {
   const { t } = useTranslation()
   const shown = useShown()
   const state = useSolid((solid) => solid.state)
@@ -94,6 +92,10 @@ function ChooseMap() {
             {t(`menu.board_${board}`)}
           </button>
         ))}
+        <button className="whole" data-action="recenter" onClick={onWhole}>
+          <Glyph name="whole" size={20} />
+          {t('board.recenter')}
+        </button>
       </div>
       {note && (
         <p role="status" data-board-note={note} className={note === 'loading' ? '' : 'bad'}>

@@ -137,10 +137,7 @@
   },
   "board": {
     "label": "Mapa",
-    "recenter": "Pokaż całą mapę",
-    "to_3d": "Przełącz na mapę 3D",
-    "to_flat": "Przełącz na płaską mapę",
-    "flat": "2D"
+    "recenter": "Pokaż całą mapę"
   },
   "harbor": {
     "brick": {
@@ -555,7 +552,7 @@
     "last": "Ostatni rzut"
   },
   "menu": {
-    "title": "Menu",
+    "title": "Ustawienia",
     "language": "Język",
     "board": "Mapa",
     "board_flat": "Płaska",

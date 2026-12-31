@@ -135,10 +135,7 @@
   },
   "board": {
     "label": "The map",
-    "recenter": "Show the whole map",
-    "to_3d": "Show the map in 3D",
-    "to_flat": "Show the flat map",
-    "flat": "2D"
+    "recenter": "Show the whole map"
   },
   "harbor": {
     "brick": {
@@ -513,7 +510,7 @@
     "last": "The last roll"
   },
   "menu": {
-    "title": "Menu",
+    "title": "Settings",
     "language": "Language",
     "board": "Map",
     "board_flat": "Flat",

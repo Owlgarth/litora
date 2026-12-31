@@ -10,6 +10,7 @@
 //   data-details              the window about one player, with data-stat, data-part, data-piece and data-level
 //   data-left                 how many pieces of one kind are left, in that window
 //   data-stock, data-count    the same where something is built
+//   data-window               a window at the right side, opened by a small button; data-close is its ✕
 import { chromium } from '@playwright/test'
 
 const BASE = `http://localhost:${process.env.UI_PORT}`
@@ -558,22 +559,28 @@ export class Robot {
     await this.tapOne('[data-stats]')
     const window = this.page.locator('[data-dice-stats]')
     await window.locator('li.last:not([data-count="0"])').waitFor()
-    const box = await window.boundingBox()
+    await this.#checkWindow('dice')
+    await this.tapOne('[data-stats]')
+    await window.waitFor({ state: 'detached' })
+    return true
+  }
+
+  /** A window at the right side fits on the screen, and leaves free what is needed to play. */
+  async #checkWindow(name) {
+    const box = await this.page.locator(`[data-window="${name}"]`).boundingBox()
     const screen = this.page.viewportSize()
     if (box.x < 0 || box.y < 0 || box.x + box.width > screen.width || box.y + box.height > screen.height)
-      this.problems.push('the dice window does not fit on the screen')
-    for (const other of ['.map > header', '.players', '.tools']) {
-      const taken = await this.page.locator(other).boundingBox()
+      this.problems.push(`the ${name} window does not fit on the screen`)
+    for (const other of ['.map > header', '.players', '.tools', '.trade-button', '.end']) {
+      if (!(await this.any(other))) continue
+      const taken = await this.all(other).first().boundingBox()
       const apart =
         box.x >= taken.x + taken.width ||
         taken.x >= box.x + box.width ||
         box.y >= taken.y + taken.height ||
         taken.y >= box.y + box.height
-      if (!apart) this.problems.push(`the dice window covers ${other}`)
+      if (!apart) this.problems.push(`the ${name} window covers ${other}`)
     }
-    await this.tapOne('[data-stats]')
-    await window.waitFor({ state: 'detached' })
-    return true
   }
 
   /** Every harbor says what it does, under the mouse or after a tap. The box takes no tap and goes away again. */
@@ -621,37 +628,93 @@ export class Robot {
     return true
   }
 
-  /** In every language and on both maps, what stands on a small button at the top fits into it. */
+  /**
+   * The small buttons keep their places, in every language and on both maps. Each opens its window at the right side,
+   * one at a time, which leaves free what is needed to play. No window at the bottom lies over the buttons.
+   */
   async #tools() {
     const { page } = this
+    const buttons = page.locator('.tools button')
+    const places = () =>
+      buttons.evaluateAll((all) =>
+        all.map((button) => {
+          const { x, y } = button.getBoundingClientRect()
+          return `${Math.round(x)}:${Math.round(y)}`
+        }),
+      )
+    const first = (await places()).join(' ')
     for (const language of ['uk', 'pl', 'en']) {
       await this.tapOne('[data-menu]')
       await this.tapOne(`[data-language="${language}"]`)
-      await this.tapOne('[data-menu]')
-      await page.locator('[data-language]').first().waitFor({ state: 'detached' })
       for (let i = 0; i < 2; i++) {
         const [old, board] = (await page.locator('[data-board="3d"]').count()) ? ['3d', 'flat'] : ['flat', '3d']
-        await this.tapOne('[data-action="switch_board"]')
+        await this.tapOne(`[data-action="board_${board}"]`)
         await page.locator(`[data-board="${board}"]`).waitFor()
         await page.locator(`[data-board="${old}"]`).waitFor({ state: 'detached' })
-        const wide = await page.locator('.tools button').evaluateAll((buttons) =>
-          buttons
-            .filter((button) => {
-              const { left, right } = button.getBoundingClientRect()
-              return [...button.childNodes].some((node) => {
-                if (node.nodeName === 'SUP') return false // a number that hangs over the corner
-                const range = document.createRange()
-                range.selectNode(node)
-                const inside = range.getBoundingClientRect()
-                return inside.left < left || inside.right > right
-              })
-            })
-            .map((button) => button.textContent || button.title),
-        )
-        if (wide.length) this.problems.push(`too wide for its button, ${language}, ${board} map: ${wide.join(', ')}`)
+        await this.tapOne('[data-action="recenter"]')
       }
+      await this.tapOne('[data-menu]')
+      const now = (await places()).join(' ')
+      if (now !== first) this.problems.push(`the small buttons have moved, ${language}: ${first}, then ${now}`)
+      await this.#windows(language)
     }
+    await this.#underDrawer()
     return true
+  }
+
+  async #windows(language) {
+    const { page } = this
+    const buttons = page.locator('.tools button')
+    const open = page.locator('[data-window]')
+    const names = []
+    for (let i = 0; i < (await buttons.count()); i++) {
+      await buttons.nth(i).click()
+      await buttons.nth(i).and(page.locator('[aria-pressed="true"]')).waitFor()
+      if ((await open.count()) !== 1) this.problems.push(`${await open.count()} windows are open, ${language}`)
+      names.push(await open.first().getAttribute('data-window'))
+      await this.#checkWindow(names.at(-1))
+    }
+    if (new Set(names).size !== names.length) this.problems.push(`two buttons open the same window: ${names}`)
+    // The last one is still open. It closes with its ✕, with Escape and with its button.
+    const last = buttons.last()
+    for (const close of [
+      () => this.tapOne('[data-window] [data-close]'),
+      () => page.keyboard.press('Escape'),
+      () => last.click(),
+    ]) {
+      if (!(await open.count())) await last.click()
+      await open.first().waitFor()
+      await close()
+      await open.waitFor({ state: 'detached' })
+    }
+  }
+
+  /** The trade table waits under a window, and a window that is open at the bottom leaves the small buttons free. */
+  async #underDrawer() {
+    const { page } = this
+    await this.openTab('trade')
+    await page.locator('.drawer [data-side]').first().waitFor()
+    await this.tapOne('[data-stats]')
+    await page.locator('.drawer').waitFor({ state: 'hidden' })
+    await this.tapOne('[data-window] [data-close]')
+    await page.locator('.drawer').waitFor()
+    await this.tapOne('[data-stats]')
+    await this.tapOne('[data-tab="trade"]') // brings the trade table to the front again
+    await page.locator('.drawer').waitFor()
+    if (await page.locator('[data-window]').count()) this.problems.push('a window stays over the trade table')
+    await this.tapOne('.drawer h2 .round')
+    await this.openTab('build')
+    await page.locator('.drawer').waitFor()
+    await page.waitForTimeout(300) // it rises into its place
+    const covered = await page.locator('.tools button').evaluateAll((all) =>
+      all.filter((button) => {
+        const { left, top, width, height } = button.getBoundingClientRect()
+        return !button.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+      }),
+    )
+    if (covered.length) this.problems.push(`${covered.length} small buttons are covered by the window for building`)
+    await this.tapOne('.drawer h2 .round')
+    await page.locator('.drawer').waitFor({ state: 'detached' })
   }
 
   /** My hand, both sides of the trade table and the list of costs: everywhere the same order of cards. */

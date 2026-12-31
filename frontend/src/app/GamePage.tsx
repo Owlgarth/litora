@@ -6,7 +6,7 @@ import { Board } from '../board/Board'
 import { piecesOf } from '../board/FlatBoard'
 import type { BoardMap } from '../board/geometry'
 import type { Ghost, PlaceBox } from '../board/marks'
-import { canShow3D, chooseBoard, useShown, useSolid } from '../board/solid'
+import { useSolid } from '../board/solid'
 import { AskBar, cancel, WardenBar } from '../game/AskBar'
 import { AskHere, BuildHere } from '../game/AtPlace'
 import { Bottom, Tabs } from '../game/Bottom'
@@ -25,10 +25,10 @@ import { useTidyOffers } from '../game/offers'
 import { offersByPlace } from '../game/quick'
 import { Summary } from '../game/Summary'
 import { Table as TableTalk } from '../game/Table'
-import { Tools, Top, type Side } from '../game/TopBar'
+import { Tools, Top } from '../game/TopBar'
 import { OfferTray, TradeTable } from '../game/Trade'
 import { useSettings } from '../settings'
-import { choose, openDrawer, openGame, run, setMode, useGame } from '../store/game'
+import { choose, openDrawer, openGame, openSide, run, setMode, useGame } from '../store/game'
 import '../theme/board.css'
 import '../theme/screen.css'
 import '../theme/windows.css'
@@ -74,16 +74,14 @@ export function GamePage() {
 /** The game screen. */
 function Table({ view, map }: { view: View; map: BoardMap }) {
   const { t } = useTranslation()
-  const { game, online, players, mode, chosen, drawer, sending, moments, log, notes } = useGame()
+  const { game, online, players, mode, chosen, drawer, side, sending, moments, log, notes } = useGame()
   const { style, confirm } = useSettings()
-  const shown = useShown()
   const loading = useSolid((solid) => solid.state === 'loading')
   useTidyOffers(view)
   const [focus, setFocus] = useState<number | null>(null)
-  const [menu, setMenu] = useState(false)
-  const [side, setSide] = useState<Side | null>(null)
   const [read, setRead] = useState(view.meta.seq) // the last event before the log was closed
   const [heard, setHeard] = useState(0) // the last message before the log was closed
+  const [sideBefore, setSideBefore] = useState(side)
   const [place, setPlace] = useState<string | null>(null) // where something in the log happened
   const [hint, setHint] = useState<Ghost['kind'] | null>(null) // what the mouse points at in the box at a place
   const [closed, setClosed] = useState(false) // the result
@@ -104,6 +102,14 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
   const sheet = away || attacked ? undefined : sheetOf(view)
   const hidden = sheet !== undefined && sheet.id === lookedAway
   const forced = away || legal.decisions.length > 0 || Boolean(question?.forced)
+  // What stood in the log until it closed has been seen.
+  if (side !== sideBefore) {
+    setSideBefore(side)
+    if (side === 'log' || sideBefore === 'log') {
+      setRead(meta.seq)
+      setHeard(lastMessage)
+    }
+  }
 
   useEffect(() => {
     if (!place) return
@@ -124,13 +130,15 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      if (menu) setMenu(false)
-      else if (useGame.getState().drawer) openDrawer(null)
+      const open = useGame.getState()
+      // The trade table under a window is not to be seen, so Escape does not close it.
+      if (open.side) openSide(null)
+      else if (open.drawer) openDrawer(null)
       else cancel(question)
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [question, menu])
+  }, [question])
 
   const pick = (id: string) => {
     if (!question) return
@@ -228,29 +236,9 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
               ? 0
               : messages.filter((note) => note.fresh && note.id > heard && note.seat !== me.seat).length
           }
-          onMenu={() => setMenu(!menu)}
-          onSide={(wanted) => {
-            setSide(side === wanted ? null : wanted)
-            if (side === 'log' || wanted === 'log') {
-              setRead(meta.seq)
-              setHeard(lastMessage)
-            }
-          }}
-          onWhole={() => setRecenter((times) => times + 1)}
-        >
-          {canShow3D() && (
-            <button
-              data-action="switch_board"
-              aria-label={t(shown === '3d' ? 'board.to_flat' : 'board.to_3d')}
-              title={t(shown === '3d' ? 'board.to_flat' : 'board.to_3d')}
-              onClick={() => chooseBoard(shown === '3d' ? 'flat' : '3d')}
-            >
-              {t(shown === '3d' ? 'board.flat' : 'menu.board_3d')}
-            </button>
-          )}
-        </Tools>
-        {drawer?.tab !== 'trade' && side === 'log' && <TableTalk view={view} onShow={setPlace} />}
-        {drawer?.tab !== 'trade' && side === 'dice' && game && <DiceStats game={game} view={view} />}
+        />
+        {side === 'log' && <TableTalk view={view} onShow={setPlace} />}
+        {side === 'dice' && game && <DiceStats game={game} view={view} />}
         {over && closed && (
           <button className="result main" onClick={() => setClosed(false)}>
             {t('summary.title')}
@@ -269,7 +257,11 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
         {stealing && <StealWindow decision={stealing} view={view} />}
         {away && game && <AwayBar game={game} />}
         {drawer && (
-          <section className={`drawer panel${drawer.tab === 'trade' ? ' beside-map' : ''}`} data-drawer={drawer.tab}>
+          <section
+            className={`drawer panel${drawer.tab === 'trade' ? ' beside-map' : ''}`}
+            data-drawer={drawer.tab}
+            hidden={drawer.tab === 'trade' && side !== null}
+          >
             <h2>
               {drawer.tab === 'trade' && t('tab.trade')}
               {drawer.tab === 'cards' && t('player.progress')}
@@ -291,7 +283,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
         {!over && (!drawer || drawer.tab === 'trade') && !question && !sheet && mode.kind !== 'warden' && (
           <OfferTray view={view} />
         )}
-        {menu && game && <Menu game={game} view={view} onClose={() => setMenu(false)} />}
+        {side === 'menu' && game && <Menu game={game} view={view} onWhole={() => setRecenter((times) => times + 1)} />}
         <Moments view={view} />
         {over && !closed && !moments.length && <Summary view={view} onClose={() => setClosed(true)} />}
       </main>

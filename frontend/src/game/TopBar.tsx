@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
 import type { GlyphName } from '../art/glyphs'
 import { Die, EventIcon, Glyph } from '../art/icons'
-import { useGame } from '../store/game'
+import { openSide, useGame, type Side } from '../store/game'
+import { HintButton } from './Hint'
 import { nameOf, total } from './parts'
 
 const NEAR = 1 // step before the coast
@@ -104,32 +104,30 @@ type ToolsProps = {
   news: number
   /** How many of the others' messages are new. They count more than events. */
   messages: number
-  onMenu: () => void
-  onSide: (side: Side) => void
-  onWhole: () => void
-  children: ReactNode
 }
-export type Side = 'log' | 'dice'
 
-/** Small buttons for what is needed rarely. */
-export function Tools({ side, news, messages, onMenu, onSide, onWhole, children }: ToolsProps) {
+/** The small buttons at the top right. Each opens a window at the right side, and always stands at the same place. */
+export function Tools({ side, news, messages }: ToolsProps) {
   const { t } = useTranslation()
-  const tool = (symbol: GlyphName, label: string, onClick: () => void, more: object) => (
-    <button aria-label={label} title={label} onClick={onClick} {...more}>
+  const tool = (opens: Side, symbol: GlyphName, name: string, more: object) => (
+    <HintButton
+      name={name}
+      aria-pressed={side === opens}
+      onClick={() => openSide(side === opens ? null : opens)}
+      {...more}
+    >
       <Glyph name={symbol} size={28} />
-      {symbol === 'log' && (messages > 0 || news > 0) && (
+      {opens === 'log' && (messages > 0 || news > 0) && (
         <sup className={messages ? 'spoken' : ''}>{messages || news}</sup>
       )}
-    </button>
+    </HintButton>
   )
   return (
-    <div className="tools panel">
-      {tool('log', t('log.title'), () => onSide('log'), { 'data-log': true, 'aria-pressed': side === 'log' })}
-      {tool('dice', t('stats.open'), () => onSide('dice'), { 'data-stats': true, 'aria-pressed': side === 'dice' })}
-      {tool('whole', t('board.recenter'), onWhole, {})}
-      {children}
-      {tool('menu', t('menu.title'), onMenu, { 'data-menu': true })}
-    </div>
+    <nav className="tools panel">
+      {tool('log', 'log', t('log.title'), { 'data-log': true })}
+      {tool('dice', 'dice', t('stats.title'), { 'data-stats': true, about: t('stats.open') })}
+      {tool('menu', 'menu', t('menu.title'), { 'data-menu': true })}
+    </nav>
   )
 }
 

@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import type { Game, View } from '../api/types'
+import { WindowHead } from './parts'
 
 const NUMBERS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 /** Two dice have 36 results, and this many of them make the number. */
@@ -22,8 +23,8 @@ export function DiceStats({ game, view }: { game: Game; view: View }) {
   const longest = Math.max(1, usual(7), ...counts)
   const last = dice && dice.marked + dice.plain
   return (
-    <section className="dice-stats panel" aria-label={t('stats.title')} data-dice-stats>
-      <h3>{t('stats.title')}</h3>
+    <section className="dice-stats panel" aria-label={t('stats.title')} data-dice-stats data-window="dice">
+      <WindowHead title={t('stats.title')} />
       <p>{t('stats.rolls', { count: all })}</p>
       <ol>
         {NUMBERS.map((number, i) => {

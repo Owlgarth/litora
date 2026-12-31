@@ -4,7 +4,7 @@ import type { LivePlayer, Ready, View } from '../api/types'
 import { say, useGame } from '../store/game'
 import { EMOJIS } from './emojis'
 import { Log } from './Log'
-import { nameOf } from './parts'
+import { nameOf, WindowHead } from './parts'
 import { EmojiPicker } from './Reactions'
 
 const LONGEST = 300 // letters, as on the server
@@ -20,16 +20,15 @@ export function Table({ view, onShow }: { view: View; onShow: (place: string) =>
     (player) => player.seat !== view.me.seat && (player.controller === 'human' || player.can_return),
   )
   return (
-    <section className="table-talk panel" aria-label={t('log.title')} data-table>
-      <h2>
-        {t('log.title')}
+    <section className="table-talk panel" aria-label={t('log.title')} data-table data-window="log">
+      <WindowHead title={t('log.title')}>
         <button aria-pressed={!only} onClick={() => setOnly(false)}>
           {t('table.all')}
         </button>
         <button aria-pressed={only} data-only-messages onClick={() => setOnly(true)}>
           {t('table.messages')}
         </button>
-      </h2>
+      </WindowHead>
       <Log key={String(only)} view={view} onlyMessages={only} onShow={onShow} />
       {people.length ? <Composer people={people} /> : null}
       {view.players.some(({ controller }) => controller === 'bot') && <p className="hint">{t('table.bots')}</p>}

@@ -7,7 +7,7 @@ import { Art, type ArtName } from '../art/Art'
 import { CardIcon, Die, Glyph, type Card } from '../art/icons'
 import type { GlyphName } from '../art/glyphs'
 import { useSettings } from '../settings'
-import { openDrawer, refuseOffers, send, useGame, type Tab } from '../store/game'
+import { openDrawer, refuseOffers, send, toggleTrade, useGame, type Tab } from '../store/game'
 import { deckOf } from './CardsView'
 import { HintButton } from './Hint'
 import { useKeys } from './keys'
@@ -104,11 +104,11 @@ function Hand({ view }: { view: View }) {
 /** The trade, and the two switches that say No to offers for me. */
 function Deals({ view, busy }: { view: View; busy: boolean }) {
   const { t } = useTranslation()
-  const { drawer, refusing } = useGame()
+  const { drawer, side, refusing } = useGame()
   const { refuseUnpayable, change } = useSettings()
   const { seat } = view.me
   const waiting = useOffers(view).filter((offer) => offer.seat !== seat && !offer.accepted.includes(seat)).length
-  const open = drawer?.tab === 'trade'
+  const open = drawer?.tab === 'trade' && !side // under a window at the side, it is not to be seen
   return (
     <div className="deals">
       <HintButton
@@ -125,7 +125,7 @@ function Deals({ view, busy }: { view: View; busy: boolean }) {
         aria-keyshortcuts="t"
         aria-expanded={open}
         disabled={busy}
-        onClick={() => openDrawer(open ? null : { tab: 'trade' })}
+        onClick={toggleTrade}
       >
         <Glyph name="exchange" size={30} />
         <b>{t('tab.trade')}</b>

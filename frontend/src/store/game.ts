@@ -25,6 +25,8 @@ export type Tab = 'cards' | 'build' | 'wardens' | 'improve' | 'trade' | 'info'
 /** The sheet at the bottom. `repliesTo`: the offer that the trade table changes. */
 /** `card`: the progress card that asks something before it is played. */
 export type Drawer = { tab: Tab; repliesTo?: string; card?: string }
+/** A window at the right side of the map, opened by one of the small buttons at the top. */
+export type Side = 'log' | 'dice' | 'menu'
 
 /** `seq`: the event after which it happened. */
 /** `fresh`: it came while this page was open. */
@@ -71,6 +73,8 @@ type State = {
   /** A place that was tapped and still has to be confirmed. */
   chosen: string | null
   drawer: Drawer | null
+  /** The window at the right side. It lies where the trade table stands, which waits below it. */
+  side: Side | null
   /** The ID of the command that waits for its answer. Until then, no other command can be sent. */
   sending: string | null
   /** When the time is over, on the clock of `performance.now()`. Null: no limit. */
@@ -104,6 +108,7 @@ const EMPTY: State = {
   mode: IDLE,
   chosen: null,
   drawer: null,
+  side: null,
   sending: null,
   times: NO_TIMES,
   prepared: {},
@@ -386,10 +391,21 @@ export function run(step: Step) {
   else answer(step.answer, step.answers)
 }
 
+export const openSide = (side: Side | null) => useGame.setState({ side })
+
+/** The trade button and the key T: close the trade table, or bring it to the front. */
+export function toggleTrade() {
+  const { drawer, side } = useGame.getState()
+  if (drawer?.tab !== 'trade') openDrawer({ tab: 'trade' })
+  else if (side) openSide(null)
+  else openDrawer(null)
+}
+
 /** Open another sheet at the bottom, or none. Bots wait as long as the trade table is open. */
 export function openDrawer(drawer: Drawer | null) {
   const before = useGame.getState().drawer?.tab === 'trade'
   const after = drawer?.tab === 'trade'
   useGame.setState(drawer ? { drawer, mode: IDLE, chosen: null, problem: null } : { drawer })
+  if (after) openSide(null) // the trade table takes its place at the side
   if (before !== after) connection?.tradeTable(after)
 }

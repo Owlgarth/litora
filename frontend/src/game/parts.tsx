@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LivePlayer } from '../api/types'
 import { CardIcon, type Card } from '../art/icons'
+import { openSide } from '../store/game'
 
 /** The order in which players see cards, in every row of them. The order in the engine is another one. */
 export const RESOURCES: Card[] = ['lumber', 'brick', 'wool', 'grain', 'ore']
@@ -145,5 +146,19 @@ export function CardPicker({ cards, value, limit = Infinity, onChange }: PickerP
         )
       })}
     </div>
+  )
+}
+
+/** The head of a window at the right side: its title, what belongs to it, and the ✕. */
+export function WindowHead({ title, children }: { title: string; children?: ReactNode }) {
+  const { t } = useTranslation()
+  return (
+    <h2 className="window-head">
+      <span>{title}</span>
+      {children}
+      <button className="round" aria-label={t('game.close')} data-close onClick={() => openSide(null)}>
+        ✕
+      </button>
+    </h2>
   )
 }

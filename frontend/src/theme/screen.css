@@ -12,6 +12,7 @@
   --side: calc(400 * var(--u));
   --low: calc(152 * var(--u)); /* my cards and, above them, a question about the map */
   --tall: calc(190 * var(--u)); /* what stands higher than that, in the corners. Windows end above it */
+  --tool: calc(46 * var(--u)); /* one of the small buttons at the top right */
   --small: max(11.5px, calc(15 * var(--u)));
   small {
     font-size: var(--small);
@@ -620,19 +621,34 @@
     display: flex;
     padding: calc(4 * var(--u));
   }
+  /* The box of a button lies over the window that is open below. */
+  .tools:has(:hover, :focus-visible, .held) {
+    z-index: 5;
+  }
+  .tools .tip {
+    top: calc(100% + calc(10 * var(--u)));
+    right: 0;
+    bottom: auto;
+    left: auto;
+    translate: 0;
+  }
+  /* The open window says more, and the box would lie on top of it. */
+  .tools [aria-pressed='true']:not(.held, :focus-visible) > .tip {
+    visibility: hidden;
+    opacity: 0;
+  }
   .tools button {
     position: relative;
     display: grid;
     place-items: center;
     min-width: 0;
     min-height: 0;
-    width: calc(46 * var(--u));
-    height: calc(46 * var(--u));
+    width: var(--tool);
+    height: var(--tool);
     padding: 0;
     background: none;
     box-shadow: none;
     color: #cfc4a8;
-    font: 700 max(13px, calc(18 * var(--u))) / 1 var(--font-title);
   }
   .tools button:hover {
     background: #ffffff14;
@@ -1178,9 +1194,11 @@
     --low: calc(270 * var(--u));
     --tall: var(--low);
     --side: calc(420 * var(--u));
+    --tool: max(44px, calc(46 * var(--u))); /* for a finger */
+    /* The small buttons stay at their place, at the top right. The dice and the Raiders stand beside them. */
     header {
       left: calc(12 * var(--u));
-      right: calc(12 * var(--u));
+      right: calc(24 * var(--u) + 5 * var(--tool) + 8 * var(--u));
       max-width: none;
       translate: none;
       justify-content: center;
@@ -1239,20 +1257,16 @@
     .notice.panel {
       max-width: calc(100vw - calc(40 * var(--u)));
     }
-    .tools {
-      top: auto;
-      bottom: calc(var(--low) + var(--safe-bottom));
-    }
     .result {
       top: auto;
-      bottom: calc(var(--low) + calc(64 * var(--u)) + var(--safe-bottom));
+      bottom: calc(var(--low) + calc(8 * var(--u)) + var(--safe-bottom));
     }
     .flat,
     .solid,
     .with-side .flat,
     .with-side .solid {
       padding: calc(calc(160 * var(--u)) + var(--safe-top)) calc(8 * var(--u))
-        calc(var(--low) + calc(56 * var(--u)) + var(--safe-bottom));
+        calc(var(--low) + calc(16 * var(--u)) + var(--safe-bottom));
     }
     /* My cards and the trade in one row. Below it what I can open, and the button that goes on. */
     footer {
