@@ -252,10 +252,6 @@
     display: grid;
     gap: calc(7 * var(--u));
   }
-  /* An open box of details lies on top of the bar in the middle. */
-  .players:has(.detail) {
-    z-index: 3;
-  }
   .players li {
     position: relative;
   }
@@ -409,25 +405,184 @@
   .flag .thinking small {
     font-size: max(11px, calc(14 * var(--u)));
   }
+  /* Everything about one player. It always opens at the same place, beside the cards and their flags, so it covers no
+     card and does not jump while the mouse goes over them. */
   .detail {
     position: absolute;
-    z-index: 3;
-    top: 0;
-    left: calc(100% + calc(8 * var(--u)));
-    width: calc(250 * var(--u));
-    margin: 0;
-    padding: calc(12 * var(--u)) calc(14 * var(--u));
+    z-index: 4;
+    top: var(--safe-top);
+    left: calc(348 * var(--u));
+    width: max(250px, calc(320 * var(--u)));
+    max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+    overflow: auto;
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: calc(4 * var(--u)) calc(10 * var(--u));
-    border: 1px solid var(--color-line);
-    border-radius: calc(8 * var(--u));
+    gap: calc(9 * var(--u));
+    padding: calc(12 * var(--u)) calc(14 * var(--u));
     background: #16232bfa;
-    box-shadow: 0 calc(6 * var(--u)) calc(22 * var(--u)) #0008;
+    line-height: 1.15;
+    pointer-events: none;
+    animation: fade 0.12s;
   }
-  .detail dd {
-    margin: 0;
+  .detail.pinned {
+    pointer-events: auto;
+  }
+  .detail h3 {
+    display: flex;
+    align-items: center;
+    font-size: max(18px, calc(25 * var(--u)));
+  }
+  .detail h3 span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .detail h3 small {
+    color: var(--color-ink);
+    font: 800 var(--small) / 1 var(--font-sans);
+  }
+  .detail .glyph {
+    color: #8fa0a6;
+  }
+  .detail .from {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(5 * var(--u)) calc(14 * var(--u));
+    font-size: var(--small);
+  }
+  .detail .from li {
+    display: flex;
+    align-items: center;
+    gap: calc(5 * var(--u));
+  }
+  .detail b {
     font-weight: 800;
+  }
+  .detail .stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: calc(5 * var(--u));
+    text-align: center;
+  }
+  .detail .stats p {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: calc(2 * var(--u));
+    padding: calc(5 * var(--u)) calc(3 * var(--u));
+    border-radius: calc(7 * var(--u));
+    background: #ffffff0f;
+  }
+  .detail .stats span {
+    display: flex;
+    align-items: center;
+    gap: calc(6 * var(--u));
+  }
+  .detail .stats b {
+    font-size: max(18px, calc(26 * var(--u)));
+    line-height: 1;
+  }
+  .detail .stats small {
+    color: #c5cccd;
+    line-height: 1.05;
+  }
+  .detail .stats .great,
+  .detail .stats .great small,
+  .detail .stats .great .glyph {
+    color: #f0c65a;
+  }
+  .detail .stats .bad,
+  .detail .stats .bad .glyph {
+    color: var(--color-bad);
+  }
+  .detail table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .detail thead th {
+    width: max(52px, calc(70 * var(--u)));
+    padding-bottom: calc(2 * var(--u));
+    color: var(--color-muted);
+    font: 700 var(--small) / 1.05 var(--font-sans);
+    text-align: center;
+    vertical-align: bottom;
+  }
+  .detail thead th:first-child {
+    width: auto;
+  }
+  .detail tbody tr {
+    border-top: 1px solid #ffffff17;
+  }
+  /* A gap between what is built and the Wardens. */
+  .detail tbody tr[data-piece='knight_1'] {
+    border-top: 1px solid var(--color-line);
+  }
+  .detail tbody th {
+    padding: calc(2.5 * var(--u)) 0;
+    font-weight: 700;
+    text-align: left;
+  }
+  .detail tbody th .glyph {
+    display: inline-block;
+    margin-right: calc(8 * var(--u));
+    vertical-align: calc(-3 * var(--u));
+  }
+  .detail tbody th small {
+    display: block;
+  }
+  .detail td {
+    font-size: max(14px, calc(19 * var(--u)));
+    font-weight: 800;
+    text-align: center;
+  }
+  .detail td[data-on-map] {
+    background: #ffffff0f;
+  }
+  .detail td.none {
+    background: #a5313c66;
+    color: var(--color-bad);
+  }
+  .detail .levels {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: calc(5 * var(--u));
+    text-align: center;
+  }
+  .detail .levels li {
+    --line: #4d86c2;
+    display: grid;
+    justify-items: center;
+    gap: calc(3 * var(--u));
+    padding-top: calc(4 * var(--u));
+    border-top: max(2px, calc(2 * var(--u))) solid var(--line);
+  }
+  .detail .levels li.trade {
+    --line: #b58a2c;
+  }
+  .detail .levels li.politics {
+    --line: #b35468;
+  }
+  .detail .levels small {
+    color: #c5cccd;
+    line-height: 1;
+  }
+  .detail .levels b {
+    font-size: max(16px, calc(22 * var(--u)));
+    line-height: 1;
+  }
+  .detail .levels span {
+    display: flex;
+    gap: calc(3 * var(--u));
+  }
+  .detail .levels i {
+    width: calc(9 * var(--u));
+    height: calc(9 * var(--u));
+    border: 1px solid var(--line);
+    border-radius: 50%;
+  }
+  .detail .levels i.done {
+    background: var(--line);
   }
 
   /* What the others say. It never catches a tap, so whatever is below it still works. */
@@ -1064,13 +1219,15 @@
       padding: calc(3 * var(--u)) calc(12 * var(--u)) calc(var(--point) + calc(2 * var(--u)));
       clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--point)), 50% 100%, 0 calc(100% - var(--point)));
     }
+    /* The cards stand in a row, so the details open below them and their flags, at the side of the card. */
     .detail {
-      top: calc(100% + calc(8 * var(--u)));
-      left: 0;
+      top: calc(calc(200 * var(--u)) + var(--safe-top));
+      left: calc(12 * var(--u));
+      max-height: calc(100dvh - calc(200 * var(--u)) - var(--safe-top) - var(--safe-bottom));
     }
-    .players li:nth-child(n + 3) .detail {
+    .detail.right {
       left: auto;
-      right: 0;
+      right: calc(12 * var(--u));
     }
     .players .talk {
       grid-column: 1 / -1;

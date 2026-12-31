@@ -23,6 +23,7 @@ async function situation(name, goals) {
   const robot = await Robot.open(browser, { seed, size: tablet ? '820x1180' : '1366x768', touch: tablet })
   await robot.go(`/test/${name}`, LOOK)
   await robot.checkTop()
+  await robot.checkPlayers()
   let from = 0
   for (const goal of goals) {
     const until = Date.now() + 25_000
@@ -57,6 +58,7 @@ async function situation(name, goals) {
   await robot.checkTop()
   if (!(await robot.any(`[data-board="${SOLID ? '3d' : 'flat'}"]`)))
     robot.problems.push('the wrong board is on the screen')
+  if (!(await robot.any('[data-summary], [data-decision]'))) await robot.checkPlayers()
   await robot.page.context().close()
   return robot.problems
 }

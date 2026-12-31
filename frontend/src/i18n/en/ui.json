@@ -267,17 +267,19 @@
   "player": {
     "hand": "Cards in hand",
     "progress": "Progress cards",
-    "wardens": "Strength of active Wardens",
     "of": "{{count}} of {{all}}",
-    "of_limit": "{{count}}, safe up to {{limit}}",
-    "pieces_left": "Pieces left:",
-    "route": "Longest road, made of roads and ships: {{count}}",
-    "great_road": "Longest road: {{count}}. This player has the Great Road",
-    "hand_safe": "Cards in hand. {{limit}} are safe when a 7 is rolled",
     "turn": "This player's turn",
     "your_turn": "Your turn",
     "awaited": "The game waits for this player",
-    "awaits_you": "The game waits for you"
+    "awaits_you": "The game waits for you",
+    "safe": "safe on a 7",
+    "longest": "Longest road",
+    "active": "Wardens, active: {{count}}",
+    "defence": "defence",
+    "piece": "Piece",
+    "on_map": "on the map",
+    "left": "left",
+    "laid_down": "laid down, counted as Villages: {{count}}"
   },
   "points": {
     "settlements": "Villages",

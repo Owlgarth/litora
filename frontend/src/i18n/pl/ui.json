@@ -279,17 +279,19 @@
   "player": {
     "hand": "Na ręce",
     "progress": "Karty postępu",
-    "wardens": "Siła aktywnych strażników",
     "of": "{{count}} z {{all}}",
-    "of_limit": "{{count}}, bezpiecznie do {{limit}}",
-    "pieces_left": "Pozostałe pionki:",
-    "route": "Najdłuższy szlak z dróg i statków: {{count}}",
-    "great_road": "Najdłuższy szlak: {{count}}. Gracz dzierży Wielki szlak",
-    "hand_safe": "Karty na ręce. Gdy wypada 7, bezpiecznie jest trzymać najwyżej {{limit}}",
     "turn": "Tura tego gracza",
     "your_turn": "Twoja tura",
     "awaited": "Gra czeka na tego gracza",
-    "awaits_you": "Gra czeka na ciebie"
+    "awaits_you": "Gra czeka na ciebie",
+    "safe": "bezpieczne przy 7",
+    "longest": "Najdłuższy szlak",
+    "active": "Strażnicy, aktywni: {{count}}",
+    "defence": "siła obrony",
+    "piece": "Pionek",
+    "on_map": "na mapie",
+    "left": "zostało",
+    "laid_down": "położone, liczone jak wioski: {{count}}"
   },
   "points": {
     "settlements": "Wioski",

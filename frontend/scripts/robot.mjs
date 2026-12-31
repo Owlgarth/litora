@@ -7,11 +7,24 @@
 //   data-ready="true"         nothing moves and nothing is being sent
 //   data-strength, data-defence   the two numbers of the Raiders
 //   data-panel, data-flag     the card of a player, and why the game waits for them: "turn" or "awaited"
+//   data-details              the window about one player, with data-stat, data-part, data-piece and data-level
+//   data-left                 how many pieces of one kind are left
 import { chromium } from '@playwright/test'
 
 const BASE = `http://localhost:${process.env.UI_PORT}`
 // The order in which players see their cards. Written down here on purpose, not taken from the page.
 const CARD_ORDER = ['lumber', 'brick', 'wool', 'grain', 'ore', 'paper', 'cloth', 'coin']
+// What every player has at the start (CMP-30 to CMP-36). Also written down here on purpose.
+const PIECES = {
+  road: 15,
+  ship: 15,
+  settlement: 5,
+  city: 4,
+  city_wall: 3,
+  knight_1: 2,
+  knight_2: 2,
+  knight_3: 2,
+}
 const TAB = {
   build_road: 'build',
   build_ship: 'build',
@@ -210,6 +223,133 @@ export class Robot {
       return `${this.starter} started, but the cards are in this order: ${shown.order}`
     if (shown.order.join() !== this.order.join()) return `the cards have moved: ${this.order}, then ${shown.order}`
     return ''
+  }
+
+  /**
+   * Pointing at the card of each player, on a tablet tapping it, opens what everybody knows about them. Going away, or
+   * a second tap, closes it. The window fits on the screen, leaves the card free and says what the server says.
+   */
+  async checkPlayers() {
+    const { page } = this
+    const screen = page.viewportSize()
+    const window = (seat) => page.locator(`[data-details="${seat}"]`)
+    const cards = (seat) => page.locator(`[data-panel="${seat}"] > button`)
+    const leave = (card) => (this.touch ? card.tap() : page.mouse.move(0, 0))
+    for (const { seat } of this.view.players) {
+      if (await this.any('[data-moment="dice"]')) await this.tapOne('[data-moment="dice"]')
+      const card = cards(seat)
+      if (this.touch) await card.tap()
+      else await card.hover()
+      await window(seat).waitFor()
+      let wrong = ''
+      for (let i = 0; i < 30; i++) {
+        wrong = await this.#wrongDetails(seat)
+        if (!wrong) break
+        await page.waitForTimeout(100)
+      }
+      if (wrong) this.problems.push(wrong)
+      const [box, under] = [await window(seat).boundingBox(), await card.boundingBox()]
+      if (box.x < 0 || box.y < 0 || box.x + box.width > screen.width || box.y + box.height > screen.height)
+        this.problems.push(`the details of seat ${seat} do not fit on the screen`)
+      if (await window(seat).evaluate((element) => element.scrollHeight > element.clientHeight))
+        this.problems.push(`the details of seat ${seat} are cut off`)
+      const apart =
+        box.x >= under.x + under.width ||
+        under.x >= box.x + box.width ||
+        box.y >= under.y + under.height ||
+        under.y >= box.y + box.height
+      if (!apart) this.problems.push(`the details of seat ${seat} cover the card`)
+      await leave(card)
+      await window(seat).waitFor({ state: 'detached' })
+    }
+    if (this.touch) return
+    // From one card to the next, over the gap between them, the window never goes away.
+    const [first, second] = await page.locator('[data-panel] > button').evaluateAll((buttons) =>
+      buttons.slice(0, 2).map((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect()
+        return { x: x + width / 2, y: y + height / 2 }
+      }),
+    )
+    await page.mouse.move(first.x, first.y)
+    await page.locator('[data-details]').waitFor()
+    await page.evaluate(() => {
+      window.gone = 0
+      const list = new MutationObserver(() => !document.querySelector('[data-details]') && window.gone++)
+      list.observe(document.querySelector('.map'), { childList: true, subtree: true })
+      window.watch = list
+    })
+    await page.mouse.move(second.x, second.y, { steps: 40 })
+    const gone = await page.evaluate(() => (window.watch.disconnect(), window.gone))
+    if (gone) this.problems.push('the details flicker when the mouse goes to the next card')
+    // A click marks the pieces on the map. The window still goes with the mouse.
+    const card = page.locator('[data-panel] > button').nth(1)
+    await card.click()
+    await page.mouse.move(0, 0)
+    await page.locator('[data-details]').waitFor({ state: 'detached' })
+    if ((await card.getAttribute('aria-pressed')) !== 'true') this.problems.push('a click on a card marks no pieces')
+    await card.click()
+    await page.mouse.move(0, 0)
+  }
+
+  async #wrongDetails(seat) {
+    const shown = await this.page.locator(`[data-details="${seat}"]`).evaluate((element) => {
+      const number = (found) => Number(found.textContent)
+      const all = (selector, entry) => Object.fromEntries([...element.querySelectorAll(selector)].map(entry))
+      return {
+        stats: all('[data-stat]', (stat) => [stat.dataset.stat, number(stat)]),
+        points: all('[data-part]', (part) => [part.dataset.part, number(part.querySelector('b'))]),
+        levels: all('[data-level]', (track) => [track.dataset.level, number(track.querySelector('b'))]),
+        pieces: all('[data-piece]', (row) => [
+          row.dataset.piece,
+          { map: number(row.querySelector('[data-on-map]')), left: number(row.querySelector('[data-left]')) },
+        ]),
+      }
+    })
+    const { players, board, pending } = this.view
+    const player = players[seat]
+    const mine = (list) => list.filter((entry) => entry.owner === seat)
+    const buildings = mine(board.buildings)
+    const wardens = mine(board.knights)
+    const routes = mine(board.routes)
+    const onMap = {
+      road: routes.filter((route) => route.kind === 'road').length,
+      ship: routes.filter((route) => route.kind === 'ship').length,
+      settlement: buildings.filter((b) => b.kind === 'settlement' && !b.laid_down).length,
+      city: buildings.filter((b) => b.kind === 'city' || b.laid_down).length,
+      city_wall: buildings.filter((b) => b.wall).length,
+      knight_1: wardens.filter((warden) => warden.level === 1).length,
+      knight_2: wardens.filter((warden) => warden.level === 2).length,
+      knight_3: wardens.filter((warden) => warden.level === 3).length,
+    }
+    const expected = {
+      stats: {
+        hand: player.hand_count,
+        safe: player.hand_limit,
+        progress: player.progress_count,
+        route: player.route_length,
+        wardens: wardens.length,
+        defence: wardens.filter((warden) => warden.active).reduce((sum, warden) => sum + warden.level, 0),
+      },
+      points: Object.fromEntries(Object.entries(player.vp_parts).filter(([, points]) => points)),
+      levels: Object.fromEntries(['science', 'trade', 'politics'].map((track) => [track, player.levels[track] ?? 0])),
+      pieces: Object.fromEntries(
+        Object.keys(PIECES).map((piece) => [piece, { map: onMap[piece], left: player.supply[piece] }]),
+      ),
+    }
+    for (const [group, values] of Object.entries(expected)) {
+      const sorted = (object) => JSON.stringify(Object.entries(object ?? {}).sort())
+      if (sorted(values) !== sorted(shown[group]))
+        return `details of seat ${seat}, ${group}: the server says ${sorted(values)}, the page ${sorted(shown[group])}`
+    }
+    // A Warden that was pushed away is on neither side until it has a new place (KN-33).
+    const away = pending.some((entry) => entry.seat === seat && entry.kind === 'relocate_displaced_knight') ? 1 : 0
+    const missing = Object.entries(PIECES).reduce(
+      (sum, [piece, all]) => sum + all - onMap[piece] - player.supply[piece],
+      0,
+    )
+    if (missing !== away) return `seat ${seat}: pieces on the map and left do not add up, ${missing} are missing`
+    const total = Object.values(player.vp_parts).reduce((sum, points) => sum + points, 0)
+    return total === player.vp ? '' : `seat ${seat}: the parts make ${total} points, not ${player.vp}`
   }
 
   /** Choose cards until the main button can be pressed. */

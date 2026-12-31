@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PlayerPublic, View } from '../api/types'
 import { Glyph } from '../art/icons'
 import { useGame } from '../store/game'
 import { Clock } from './Clock'
-import { nameOf, TRACKS, seatPaint } from './parts'
+import { PlayerDetails } from './PlayerDetails'
+import { nameOf, seatPaint } from './parts'
 import { Talks } from './Talk'
 
 const LONG = 5 // seconds of thinking, then the time is shown too
@@ -35,9 +36,20 @@ export function Players({ view, focus, onFocus }: Props) {
   const { meta, me, pending } = view
   const over = meta.phase === 'GAME_OVER'
   const deciding = new Set(pending.map((entry) => entry.seat))
-  return (
-    <ul className="players">
-      {inPlayingOrder(view).map((player) => {
+  const order = inPlayingOrder(view)
+  const id = useId()
+  // Whose details are open: under the mouse, else under the keyboard, else the card that was tapped. A click of the
+  // mouse marks the pieces on the map, but the window goes away with the mouse: it must not stay in front of them.
+  const [hovered, setHovered] = useState<number | null>(null)
+  const [keyed, setKeyed] = useState<number | null>(null)
+  const [clicked, setClicked] = useState<number | null>(null)
+  const pointer = useRef('')
+  if (clicked !== null && focus !== clicked) setClicked(null)
+  const pinned = focus === clicked ? null : focus
+  const shown = hovered ?? keyed ?? pinned
+  const list = (
+    <ul className="players" onPointerLeave={(event) => event.pointerType === 'mouse' && setHovered(null)}>
+      {order.map((player) => {
         const { seat, vp } = player
         const live = players.find((entry) => entry.seat === seat)
         let state = ''
@@ -58,41 +70,49 @@ export function Players({ view, focus, onFocus }: Props) {
         if (turn) flag = t(mine ? 'player.your_turn' : 'player.turn')
         else if (awaited) flag = t(mine ? 'player.awaits_you' : 'player.awaited')
         return (
-          <li key={seat} data-panel={seat} aria-current={turn ? 'true' : undefined}>
+          <li
+            key={seat}
+            data-panel={seat}
+            aria-current={turn ? 'true' : undefined}
+            onPointerEnter={(event) => event.pointerType === 'mouse' && setHovered(seat)}
+          >
             <button
               aria-pressed={focus === seat}
+              aria-describedby={shown === seat ? id : undefined}
               data-active={turn}
               data-awaited={awaited}
               style={{ ...seatPaint(seat), '--mark': `var(--mark-${seat})` } as React.CSSProperties}
-              onClick={() => onFocus(focus === seat ? null : seat)}
+              onPointerDown={(event) => (pointer.current = event.pointerType)}
+              onClick={() => {
+                const next = focus === seat ? null : seat
+                // A finger or a pen cannot point, so the window stays. After the keyboard it goes with the focus.
+                setClicked(pointer.current === 'touch' || pointer.current === 'pen' ? null : next)
+                pointer.current = ''
+                onFocus(next)
+              }}
+              onFocus={(event) => event.currentTarget.matches(':focus-visible') && setKeyed(seat)}
+              onBlur={() => setKeyed(null)}
             >
-              <strong key={vp} data-vp={vp} title={t('game.points', { count: vp })}>
+              <strong key={vp} data-vp={vp}>
                 {vp}
               </strong>
               <span className="who">
                 <b>{nameOf(players, seat)}</b>
                 <small>{state}</small>
               </span>
-              <i
-                className={`not-italic${player.hand_count > player.hand_limit ? ' over' : ''}`}
-                title={t('player.hand_safe', { limit: player.hand_limit })}
-              >
+              <i className={`not-italic${player.hand_count > player.hand_limit ? ' over' : ''}`}>
                 <Glyph name="hand" size={18} />
                 {player.hand_count}
               </i>
-              <i className="not-italic" title={t('player.progress')}>
+              <i className="not-italic">
                 <Glyph name="progress" size={18} />
                 {player.progress_count}
               </i>
-              <i className="not-italic" title={t('player.wardens')}>
+              <i className="not-italic">
                 <Glyph name="shield" size={18} />
                 {player.knights_active}
               </i>
-              <i
-                className={`route not-italic${holder === seat ? ' great' : ''}`}
-                title={t(holder === seat ? 'player.great_road' : 'player.route', { count: player.route_length })}
-                data-route={player.route_length}
-              >
+              <i className={`route not-italic${holder === seat ? ' great' : ''}`} data-route={player.route_length}>
                 <Glyph name="route" size={18} />
                 {player.route_length}
               </i>
@@ -105,12 +125,25 @@ export function Players({ view, focus, onFocus }: Props) {
                 </span>
               )}
             </button>
-            {focus === seat && <Detail player={player} />}
           </li>
         )
       })}
       <Talks />
     </ul>
+  )
+  return (
+    <>
+      {list}
+      {shown !== null && (
+        <PlayerDetails
+          id={id}
+          view={view}
+          seat={shown}
+          pinned={shown === pinned && hovered === null && keyed === null}
+          right={order.findIndex((player) => player.seat === shown) >= 2}
+        />
+      )}
+    </>
   )
 }
 
@@ -129,34 +162,5 @@ function Thinking() {
       <i />
       {count >= LONG && <small>{t('game.seconds', { count })}</small>}
     </span>
-  )
-}
-
-/** Where the points come from, how many cards are safe, and the pieces that are left. */
-function Detail({ player }: { player: PlayerPublic }) {
-  const { t } = useTranslation()
-  const line = (text: string, value: string | number) => (
-    <div key={text} className="contents">
-      <dt>{text}</dt>
-      <dd>{value}</dd>
-    </div>
-  )
-  return (
-    <dl className="detail">
-      {Object.entries(player.vp_parts)
-        .filter(([, points]) => points)
-        .map(([part, points]) => line(t(`points.${part}`), points))}
-      <div className="contents">
-        <dt className="col-span-2">
-          {`${t('player.hand')}: ${t('player.of_limit', { count: player.hand_count, limit: player.hand_limit })}`}
-        </dt>
-      </div>
-      {line(t('player.progress'), player.progress_count)}
-      {TRACKS.map((track) => line(t(`names:track.${track}`), player.levels[track] ?? 0))}
-      <div className="contents">
-        <dt className="col-span-2 text-muted">{t('player.pieces_left')}</dt>
-      </div>
-      {Object.entries(player.supply).map(([piece, count]) => line(t(`names:piece.${piece}`), count))}
-    </dl>
   )
 }
