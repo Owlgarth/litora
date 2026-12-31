@@ -4,10 +4,13 @@
 //                                                log_card: the card that a click on its name in the log shows
 //   ./dev.sh proof play --tablet [...]           with animations, and every place has to be confirmed
 //   ./dev.sh proof play --3d [...]               on the 3D board
+//   ./dev.sh proof play --sizes=XL,M [...]       with this size of the Tiles and of the pieces
+//                                                sizes: what the settings for them do
 //   ./dev.sh proof play --whole [seed ...]        one game for each number, at the same time
 import { BASE, launch, Robot } from './robot.mjs'
 import { GOALS } from './goals.mjs'
 import { logCards, playedCards, watchCards } from './played.mjs'
+import { sizes } from './sizes.mjs'
 
 const wanted = process.argv.slice(2)
 const seeds = wanted.filter((word) => /^\d+$/.test(word)).map(Number)
@@ -15,9 +18,15 @@ const seed = seeds[0] ?? 1
 const whole = wanted.includes('--whole')
 const AT_ONCE = 6
 const SOLID = wanted.includes('--3d')
+const [TILE, PIECE] =
+  wanted
+    .find((word) => word.startsWith('--sizes='))
+    ?.slice(8)
+    .split(',') ?? []
 const LOOK =
   (wanted.includes('--tablet') ? 'motion=normal&confirm=true' : 'motion=off&confirm=false') +
-  `&board=${SOLID ? '3d' : 'flat'}`
+  `&board=${SOLID ? '3d' : 'flat'}` +
+  (TILE ? `&tile=${TILE}&piece=${PIECE}` : '')
 const browser = await launch()
 
 /** Do everything in the list, in this order. In between, answer whatever the screen asks. */
@@ -225,6 +234,10 @@ const jobs = whole
       .filter(([group, name]) => !words.length || words.includes(group) || words.includes(name))
       .map(([, name, goals]) => [`${name}: ${goals.join(', ')}`, () => situation(name, goals)])
 if (!whole && (!words.length || words.includes('two_people'))) jobs.push(['two people and their messages', twoPeople])
+if (!whole && (!words.length || words.includes('sizes'))) {
+  const screen = wanted.includes('--tablet') ? { size: '820x1180', touch: true } : {}
+  jobs.push(['the sizes of Tiles and pieces', () => sizes(browser, LOOK.replace(/&(tile|piece)=\w+/g, ''), screen)])
+}
 if (!whole && (!words.length || words.includes('played_card') || words.includes('log_card'))) {
   const screens = wanted.includes('--tablet')
     ? [{ size: '820x1180', touch: true, lang: 'uk' }]

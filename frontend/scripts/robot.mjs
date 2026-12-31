@@ -143,6 +143,8 @@ export class Robot {
     if (!count) return false
     const chosen = found.nth(Math.floor(this.random() * count))
     const place = await chosen.getAttribute('data-target').catch(() => null)
+    // A place that no question asks for can lie outside of what is seen, with large Tiles. A person drags the map there.
+    if (await chosen.getAttribute('data-spot').catch(() => null)) await this.#bring(chosen)
     try {
       await chosen.click({ timeout: 1500 })
     } catch (error) {
@@ -155,6 +157,29 @@ export class Robot {
     }
     if (place) this.tapped.push(place)
     return true
+  }
+
+  async #bring(place) {
+    const way = await place.evaluate((element) => {
+      const board = element.closest('.board')
+      // The part of the map that no panel covers.
+      const map = board.querySelector('.free') ?? board.querySelector('.flat')
+      const outer = map.getBoundingClientRect()
+      const style = map.classList.contains('flat') ? getComputedStyle(map) : null
+      const pad = (side) => (style ? parseFloat(style[`padding${side}`]) : 0)
+      const [left, right] = [outer.left + pad('Left'), outer.right - pad('Right')]
+      const [top, bottom] = [outer.top + pad('Top'), outer.bottom - pad('Bottom')]
+      const { x, y, width, height } = element.getBoundingClientRect()
+      const [cx, cy] = [x + width / 2, y + height / 2]
+      if (cx > left && cx < right && cy > top && cy < bottom) return null
+      return { from: { x: (left + right) / 2, y: (top + bottom) / 2 }, dx: cx, dy: cy }
+    })
+    if (!way) return
+    const { from, dx, dy } = way
+    await this.page.mouse.move(from.x, from.y)
+    await this.page.mouse.down()
+    await this.page.mouse.move(from.x + (from.x - dx), from.y + (from.y - dy), { steps: 8 })
+    await this.page.mouse.up()
   }
 
   /** What was tapped is what has to be sent, not a place next to it. */
