@@ -4,6 +4,7 @@ import type { BoardMap } from '../board/geometry'
 import type { GlyphName } from '../art/glyphs'
 import { Seal } from '../art/icons'
 import { choose, run, send, setMode, useGame } from '../store/game'
+import { HelpMark, topicOfQuestion } from './Help'
 import { IDLE, type Mode } from './mode'
 import { Price, PRICES, type Pile } from './parts'
 import type { Choice, Question } from './question'
@@ -26,7 +27,7 @@ function symbolOf({ ghost }: Question, mode: Mode): GlyphName {
 }
 
 /** The question about the map, with everything that can be answered without a place. The rest is asked at the place. */
-export function AskBar({ question }: { question: Question }) {
+export function AskBar({ question, view }: { question: Question; view: View }) {
   const { t } = useTranslation()
   const mode = useGame((state) => state.mode)
   const values = { ...question.values, track: question.track && t(`names:track.${question.track}`) }
@@ -40,6 +41,7 @@ export function AskBar({ question }: { question: Question }) {
       {question.extra?.map((choice, i) => (
         <ChoiceButton key={i} choice={choice} />
       ))}
+      <HelpMark topic={topicOfQuestion(view, mode)} />
     </section>
   )
 }
@@ -139,6 +141,7 @@ export function WardenBar({ view, map, at }: { view: View; map: BoardMap; at: st
           </button>
         ))}
       </div>
+      <HelpMark topic="wardens" />
     </section>
   )
 }

@@ -33,7 +33,10 @@
     "hello": "Hello, {{name}}",
     "get_code": "Code for another device",
     "sign_out": "Sign out",
-    "credits": "Symbols: {{names}}, from game-icons.net, CC BY 3.0. Typeface: Alegreya, OFL."
+    "credits": "Symbols: {{names}}, from game-icons.net, CC BY 3.0. Typeface: Alegreya, OFL.",
+    "learn": "New here?",
+    "learn_about": "Play three turns of a prepared game. It shows you everything step by step, and you win at the end.",
+    "read_rules": "Read the rulebook"
   },
   "lobby": {
     "title": "Waiting room",

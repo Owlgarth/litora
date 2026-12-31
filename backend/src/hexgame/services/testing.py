@@ -34,23 +34,38 @@ async def create(db: AsyncSession, user: User, name: str) -> tuple[Game, lobby.S
     if name not in ALL:
         raise ServiceError("NOT_FOUND")
     position, _ = load(name)
+    return await open_position(db, user, ALL[name].seat, name, position)
+
+
+async def open_position(
+    db: AsyncSession,
+    user: User,
+    mine: int,
+    name: str,
+    position: GameState,
+    *,
+    scenario_id: str | None = None,
+    is_test: bool = True,
+    seed: bytes | None = None,
+) -> tuple[Game, lobby.Seats]:
+    """A running game on the practice map that begins with this position. The user has the seat `mine`."""
     scenario, _ = practice_board()
     game = Game(
         id=uuid.uuid7(),
         status="lobby",
         host_user_id=user.id,
         player_count=len(position.players),
-        scenario_id=scenario.id,
+        scenario_id=scenario_id or scenario.id,
         scenario_version=scenario.data["version"],
         scenario_def=scenario.data,
         rules_config=asdict(position.config),
-        is_test=True,
+        is_test=is_test,
         timers=lobby.NO_LIMITS,
         engine_version=ENGINE_VERSION,
     )
     db.add(game)
     await db.flush()
-    seats = [_seat(game, number, user if number == ALL[name].seat else None) for number in range(game.player_count)]
+    seats = [_seat(game, number, user if number == mine else None) for number in range(game.player_count)]
     db.add_all(seats)
     await db.flush()
 
@@ -63,10 +78,10 @@ async def create(db: AsyncSession, user: User, name: str) -> tuple[Game, lobby.S
     fields = {
         "status": "in_progress",
         "started_at": datetime.now(UTC),
-        "rng_seed": secrets.token_bytes(32),
+        "rng_seed": seed or secrets.token_bytes(32),
         "bot_seed": secrets.randbits(62),
     }
-    command: Json = {"kind": "test_situation", "name": name}
+    command: Json = {"kind": "test_situation" if is_test else "prepared_game", "name": name}
     await store.append(db, game.id, store.NewMove(0, before, after, [event], command, _SYSTEM, game_fields=fields))
     await db.refresh(game)
     return game, seats

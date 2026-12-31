@@ -40,6 +40,7 @@ BOT_NAMES = ("Ida", "Bo", "Nils", "Mara")  # by seat
 NO_LIMITS: dict[str, Any] = {"turn_timeout_s": None, "decision_timeout_s": None, "trade_wait_s": 30}
 BOT_OPTIONS: dict[str, Any] = {"offers_per_turn": OFFERS_PER_TURN, "speed": "normal"}  # until the host changes them
 GAMES_IN_LIST = 50
+TUTORIAL = "tutorial"  # the map of a tutorial game. It takes a few minutes and always begins anew, so no list shows it
 
 type Seats = list[GameSeat]
 
@@ -78,7 +79,11 @@ async def load_mine(db: AsyncSession, user: User, game_id: uuid.UUID) -> tuple[G
 async def my_games(db: AsyncSession, user: User) -> list[tuple[Game, Seats]]:
     """The newest first."""
     mine = select(GameSeat.game_id).where(GameSeat.user_id == user.id)
-    query = select(Game).where(Game.id.in_(mine)).order_by(Game.created_at.desc(), Game.id.desc())
+    query = (
+        select(Game)
+        .where(Game.id.in_(mine), Game.scenario_id != TUTORIAL)
+        .order_by(Game.created_at.desc(), Game.id.desc())
+    )
     games = list(await db.scalars(query.limit(GAMES_IN_LIST)))
     seats: dict[uuid.UUID, Seats] = {game.id: [] for game in games}
     for seat in await db.scalars(select(GameSeat).where(GameSeat.game_id.in_(seats)).order_by(GameSeat.seat)):

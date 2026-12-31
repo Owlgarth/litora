@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { GamePage } from './app/GamePage'
 import { StartPage } from './app/StartPage'
+import { RulesPage } from './rules/RulesPage'
 import { OpenSituation, TestPage } from './app/TestPage'
 import './i18n'
 import './settings'
@@ -23,6 +24,7 @@ createRoot(root).render(
         <Routes>
           <Route path="/" element={<StartPage />} />
           <Route path="/game/:id" element={<GamePage />} />
+          <Route path="/rules" element={<RulesPage />} />
           <Route path="/test" element={<TestPage />} />
           <Route path="/test/:name" element={<OpenSituation />} />
           <Route path="*" element={<Navigate to="/" replace />} />

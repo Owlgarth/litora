@@ -104,6 +104,8 @@ def _board(state: GameState, fixed: Json, given: Json) -> None:
     board.robber_entry_hex = deserts[0]
     for name in given.get("discovered", []):
         board.hex_discovered[topo.hex_index[name]] = True
+    for name, terrain in given.get("terrains", {}).items():
+        board.hex_terrain[topo.hex_index[name]] = terrain
     for name, number in given.get("numbers", {}).items():
         board.hex_number[topo.hex_index[name]] = number
     if "robber" in given or "pirate" in given or given.get("attacks"):
@@ -229,6 +231,7 @@ KEYS = set(
         "controllers",
         "config",
         "discovered",
+        "terrains",
         "numbers",
         "robber",
         "pirate",

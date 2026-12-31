@@ -3,6 +3,7 @@ import type {
   Command,
   Emoji,
   Game,
+  Lesson,
   LivePlayer,
   LobbyTalk,
   Ready,
@@ -17,6 +18,8 @@ import { IDLE, type Mode } from '../game/mode'
 import { isCard, momentsOf, type CardMoment, type Moment } from '../game/moment'
 import type { Answers, Step } from '../game/question'
 import { rate } from '../settings'
+import type { TopicName } from '../rules/topics'
+import { fits, lessonAt, type Read } from '../tutorial/lessons'
 import { connect, type Connection } from './connection'
 
 /** What has a time limit. */
@@ -26,7 +29,7 @@ export type Tab = 'cards' | 'build' | 'wardens' | 'improve' | 'trade' | 'info'
 /** `card`: the progress card that asks something before it is played. */
 export type Drawer = { tab: Tab; repliesTo?: string; card?: string }
 /** A window at the right side of the map, opened by one of the small buttons at the top. */
-export type Side = 'log' | 'talk' | 'dice' | 'info' | 'menu'
+export type Side = 'log' | 'talk' | 'dice' | 'info' | 'menu' | 'help'
 
 /** `seq`: the event after which it happened. */
 /** `fresh`: it came while this page was open. */
@@ -75,6 +78,8 @@ type State = {
   drawer: Drawer | null
   /** The window at the right side. It lies where the trade table stands, which waits below it. */
   side: Side | null
+  /** What the window of the explanations is about. Null: the list of all topics. */
+  topic: TopicName | null
   /** The ID of the command that waits for its answer. Until then, no other command can be sent. */
   sending: string | null
   /** When the time is over, on the clock of `performance.now()`. Null: no limit. */
@@ -89,6 +94,11 @@ type State = {
   problem: { code: string; details: Record<string, unknown> } | null
   /** The person wants no trade offers: the page says no to all of them. Only in this game, and not after a reload. */
   refusing: boolean
+  /** The steps of the tutorial. Empty in every other game. */
+  lessons: Lesson[]
+  read: Read
+  /** How often something else was tried than what the lesson asks for. */
+  nudges: number
 }
 
 const NO_TIMES = { turn: null, decision: null }
@@ -111,6 +121,7 @@ const EMPTY: State = {
   chosen: null,
   drawer: null,
   side: null,
+  topic: null,
   sending: null,
   times: NO_TIMES,
   prepared: {},
@@ -118,6 +129,9 @@ const EMPTY: State = {
   cards: [],
   problem: null,
   refusing: false,
+  lessons: [],
+  read: { seq: -1, count: 0 },
+  nudges: 0,
 }
 
 /** The game that is open at the moment. Only this file changes it. */
@@ -336,6 +350,7 @@ function show(update: Update) {
       log: [...old.log, ...events.filter((event) => event.seq > (before?.seq ?? 0))].slice(-LOG),
       chosen: null,
       mode: other || asked ? IDLE : old.mode,
+      nudges: 0,
       problem: other ? null : old.problem,
     }
   })
@@ -362,13 +377,19 @@ function answerNext() {
 
 /** `answers` are for the questions that the server will ask because of this command. */
 export function send(command: Command, answers: Answers = {}) {
-  if (useGame.getState().sending) return
+  const { sending, lessons, view, read, nudges } = useGame.getState()
+  if (sending) return
+  if (lessons.length && !fits(command, lessonAt(lessons, view?.meta.seq ?? -1, read))) {
+    useGame.setState({ nudges: nudges + 1, mode: IDLE, chosen: null })
+    return
+  }
   const id = connection?.command(command)
   if (id) useGame.setState({ sending: id, prepared: answers, mode: IDLE, chosen: null, problem: null })
 }
 
 /** What the page does without a tap. Nobody waits for it, and nobody hears about it if it was too late. */
-export const sendQuietly = (command: Command) => Boolean(connection?.command(command))
+export const sendQuietly = (command: Command) =>
+  !useGame.getState().lessons.length && Boolean(connection?.command(command))
 
 export const refuseOffers = (refusing: boolean) => useGame.setState({ refusing })
 
@@ -393,6 +414,11 @@ export function answer(payload: Record<string, unknown>, answers: Answers = {}) 
   if (decision) send({ kind: 'resolve_decision', decision_id: decision.id, payload }, answers)
 }
 
+export const setLessons = (lessons: Lesson[]) => useGame.setState({ lessons })
+/** This lesson has been read. The next one can belong to the same position. */
+export const readOn = ({ seq }: Lesson) =>
+  useGame.setState(({ read }) => ({ read: { seq, count: read.seq === seq ? read.count + 1 : 1 }, nudges: 0 }))
+
 export const setMode = (mode: Mode) => useGame.setState({ mode, chosen: null, problem: null })
 export const choose = (chosen: string | null) => useGame.setState({ chosen })
 
@@ -403,7 +429,8 @@ export function run(step: Step) {
   else answer(step.answer, step.answers)
 }
 
-export const openSide = (side: Side | null) => useGame.setState({ side })
+export const openSide = (side: Side | null) => useGame.setState({ side, topic: null })
+export const explain = (topic: TopicName | null) => useGame.setState({ side: 'help', topic })
 
 /** The trade button and the key T: close the trade table, or bring it to the front. */
 export function toggleTrade() {

@@ -1,0 +1,169 @@
+{
+  "name": "Tutorial",
+  "progress": "Step {{step}} of {{all}}",
+  "next": "Next",
+  "leave": "Leave the tutorial",
+  "home": "To the start page",
+  "nudge": "Not yet: first the step in this box.",
+  "watch": {
+    "title": "The others play",
+    "text": "Lean back and watch. When their roll hits one of your Tiles, you get cards too."
+  },
+  "lesson": {
+    "welcome": {
+      "title": "Welcome to Litora",
+      "text": "You join in the middle of a game. In three turns you will win it. The dice are prepared, so nothing can go wrong. This box tells you what to do, and a golden frame shows you where."
+    },
+    "map": {
+      "title": "The map",
+      "text": "Each Tile brings a resource when its number is rolled. Your buildings stand on the corners and collect from every Tile that they touch. You have two Cities and two Villages, in the colour of your sign at the top left. The Tiles with a question mark are still unknown."
+    },
+    "players": {
+      "title": "Who is ahead",
+      "text": "The number on each sign shows the Victory Points. You have 7. **Whoever has 15 in their own turn wins.** Point at a player to see everything about them. {{bo}} has 6, and 2 of them come from the Great Road. Soon it will be yours."
+    },
+    "hand": {
+      "title": "Your cards",
+      "text": "On the left are the five resources: [lumber] Timber, [brick] Clay, [wool] Fleece, [grain] Grain and [ore] Iron. You build with them. On the right are the commodities, which only Cities bring: [paper] Parchment, [cloth] Silk and [coin] Coins. They improve your Cities."
+    },
+    "raiders": {
+      "title": "Danger at sea",
+      "text": "The Raider fleet sails towards the island and needs only **2 more steps**. The swords show its strength: 4, one for each City on the map. The shield shows how strong all Wardens are together: also 4. That is just enough."
+    },
+    "roll": {
+      "title": "Your turn begins",
+      "text": "Every turn begins with the dice.",
+      "do": "Roll the dice."
+    },
+    "dice": {
+      "title": "A 9: harvest",
+      "text": "The purple Omen die and the light Plain die make 9 together. Every Tile with a 9 brings cards. Your Cities got 2 [brick] Clay from the Clay Pits, and 1 [ore] Iron and 1 [coin] Coin from the Highlands. A Village would have got only 1 card."
+    },
+    "event_die": {
+      "title": "A card for you",
+      "text": "The third die shows an event. This time it is [trade] Commerce. Your Commerce has level 2, and the Omen die shows 3. That is low enough, so you drew a progress card: the **Trader**. Your progress cards lie at the bottom left. Point at one to read it."
+    },
+    "road": {
+      "title": "Build a Road",
+      "text": "Roads lead to places for new Villages. One costs 1 [brick] Clay and 1 [lumber] Timber.",
+      "do": "Open the window with the tools at the bottom left, choose Road, and tap the marked Path."
+    },
+    "village": {
+      "title": "A new Village",
+      "text": "Your Road has reached the coast. A Village brings **1 point**, and from now on cards. It needs a free corner at your Road, and no building may stand on the next corner.",
+      "do": "Choose Village and tap the marked corner. You can also tap the corner directly."
+    },
+    "ship": {
+      "title": "Set sail",
+      "text": "A Ship is a Road at sea. It costs 1 [lumber] Timber and 1 [wool] Fleece. A Ship that reaches an Uncharted Tile turns it over, and you get 1 card of what is there.",
+      "do": "Build a Ship towards the unknown island."
+    },
+    "city": {
+      "title": "From Village to City",
+      "text": "You discovered a Meadow and got 1 [wool] Fleece. Now your Village between the woods and the mountains becomes a City: **1 more point** and 2 cards from each Tile. Only Cities bring commodities.",
+      "do": "Choose City and tap the marked Village. It costs 2 [grain] Grain and 3 [ore] Iron."
+    },
+    "recruit": {
+      "title": "The shield breaks",
+      "text": "Look at the top: there are 5 Cities now, so the Raiders have grown to 5, and your side has only 4. If they landed now, the player with the weakest defence would lose a City. You need another Warden.",
+      "do": "Open the tools, go to Wardens and recruit one for 1 [wool] Fleece and 1 [ore] Iron."
+    },
+    "harbor": {
+      "title": "Trade at the harbor",
+      "text": "The new Warden still rests, and waking it costs 1 [grain] Grain. You have none, but 3 [lumber] Timber too many. The bank takes 4 equal cards for 1. Your Village at the general harbor makes it 3.",
+      "do": "Open Trade. Give 3 Timber, choose 1 Grain, and trade with the bank."
+    },
+    "wake": {
+      "title": "Wake the Warden",
+      "text": "Only Wardens that are awake defend the island. A resting one is pale, an awake one shows your colour.",
+      "do": "Tap the small button above End turn. It wakes your Warden for 1 [grain] Grain."
+    },
+    "end_turn": {
+      "title": "The island is safe",
+      "text": "5 against 5: if both sides are equal, the defenders win. 3 of these 5 are yours. Your cards are spent, so your turn is done.",
+      "do": "End your turn."
+    },
+    "offer": {
+      "title": "An offer for you",
+      "text": "{{bo}} rolled a 6, and you got 4 [grain] Grain without doing anything. The Raiders sailed on: only 1 step is left. And {{bo}} wants to trade: 2 [brick] Clay for 1 [grain] Grain. Players can trade anything that they agree on.",
+      "do": "Accept the offer."
+    },
+    "roll_attack": {
+      "title": "They are here",
+      "text": "{{nils}} rolled an 11 and your Meadows brought [wool] Fleece and [cloth] Silk. Now it is your turn again, and the Raiders stand before the coast. If the event die shows the ship, they attack.",
+      "do": "Roll the dice."
+    },
+    "attack": {
+      "title": "You held them off",
+      "text": "5 against 5, so the island holds. You gave more than anybody else: that brings you a **Hero's Laurel and 1 point**. After an attack, all Wardens rest and the fleet starts again. The first attack also brought the [bandit] Bandit and the [corsair] Corsair onto the map."
+    },
+    "rally": {
+      "title": "Play a progress card",
+      "text": "Your Wardens sleep. You could wake them for 1 [grain] Grain each, but you have a better way: **Rallying Cry** wakes all of them for free.",
+      "do": "Tap your progress cards at the bottom left and play Rallying Cry."
+    },
+    "rampart": {
+      "title": "Protect your cards",
+      "text": "You hold many cards. When a 7 is rolled, everybody with more than 7 has to give back half of them. A Rampart under a City raises your limit by 2.",
+      "do": "Build a Rampart under the marked City for 2 [brick] Clay."
+    },
+    "improve": {
+      "title": "Improve your Cities",
+      "text": "Commodities raise three tracks. Commerce costs [cloth] Silk, and level 3 costs 3 of them. A higher level draws cards more often, and level 3 brings an ability: you can trade 2 equal commodities for any 1 card.",
+      "do": "Tap the scales at the bottom left and buy level 3."
+    },
+    "trader": {
+      "title": "Hire the Trader",
+      "text": "The card that you drew is worth a point. The Trader stands on a Tile next to your building. You keep **1 point** and trade the resource of this Tile 2:1, until somebody else plays a Trader.",
+      "do": "Play the Trader and put it on the marked Woodland."
+    },
+    "end_turn_2": {
+      "title": "9 cards, all safe",
+      "text": "You have 11 points. You still hold 9 cards, which is exactly your limit now that you have a Rampart.",
+      "do": "End your turn."
+    },
+    "seven": {
+      "title": "A 7 is rolled",
+      "text": "{{bo}} rolled it, so there is no harvest. {{nils}} had 10 cards and gave back 5. You lost none, thanks to your Rampart. Then {{bo}} put the [bandit] Bandit on your Farmland and stole 1 card from you. This Tile brings nothing as long as the Bandit stands there."
+    },
+    "roll_last": {
+      "title": "Your third turn",
+      "text": "You have 11 points and need 4 more. This turn is enough for all of them.",
+      "do": "Roll the dice."
+    },
+    "chase": {
+      "title": "Chase the Bandit away",
+      "text": "Your Veteran stands next to the Bandit and has been awake since the beginning of this turn, so it can act. You also steal a card from somebody at the new place. After that, the Warden rests.",
+      "do": "Tap your Veteran next to the Bandit, choose Chase the Bandit, and send it to {{bo}}."
+    },
+    "ability": {
+      "title": "Use your ability",
+      "text": "You stole 1 [cloth] Silk from {{bo}} and have 3 now. The next level of Commerce costs 4. With your new ability, 2 [coin] Coins are enough for the last one.",
+      "do": "Open Trade. Give 2 Coins, choose 1 Silk, and trade with the bank."
+    },
+    "capital": {
+      "title": "Found a Capital",
+      "text": "Whoever reaches level 4 of a track first makes one of their Cities the Capital: **2 more points**. The Raiders can never take it. Only a player who gets to level 5 first can take the title from you.",
+      "do": "Buy level 4 of Commerce and tap the marked City."
+    },
+    "free_roads": {
+      "title": "The Great Road",
+      "text": "13 points. The longest line of Roads and Ships is worth 2. {{bo}} has 7 in a row and you have 6. **Pathfinders** builds 2 for free.",
+      "do": "Play Pathfinders."
+    },
+    "free_road_1": {
+      "title": "The first free Road",
+      "text": "With this one you have 7, as many as {{bo}}. That is not enough yet: the one who has the Great Road keeps it in a tie.",
+      "do": "Tap the marked Path."
+    },
+    "free_road_2": {
+      "title": "The last Road",
+      "text": "8 in a row, and the Great Road is yours. The 2 points move from {{bo}} to you.",
+      "do": "Tap the marked Path and win."
+    },
+    "victory": {
+      "title": "You have won!",
+      "text": "15 points: Cities, Villages, a Capital, the Great Road, a Laurel, the Trader and a point card. You now know everything that matters. In a real game, a question mark explains each thing again, and the rulebook has all the details."
+    }
+  }
+}

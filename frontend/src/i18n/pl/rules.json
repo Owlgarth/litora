@@ -1,0 +1,278 @@
+{
+  "title": "Księga zasad",
+  "lead": "Buduj wioski i miasta, odkrywaj wyspy i broń wybrzeża przed najeźdźcami. Wszystko, co trzeba wiedzieć, z obrazkami.",
+  "contents": "Spis treści",
+  "print": "Drukuj lub zapisz jako PDF",
+  "play": "Zagraj w samouczek",
+  "back": "Wszystkie tematy",
+  "book": "Otwórz całą księgę zasad",
+  "explain": "Wyjaśnienie: {{topic}}",
+  "tip": "Rada",
+  "see": "Zobacz też",
+  "assistant": "Pokazuj znaki zapytania z wyjaśnieniami",
+  "now": {
+    "title": "W tej chwili",
+    "setup": "Wszyscy stawiają pierwsze budynki. Zaznaczone miejsca są wolne. Szukaj dobrych liczb i różnych rodzajów ziemi.",
+    "roll": "Zaczyna się twoja tura. Rzuć kośćmi. Wcześniej można zagrać tylko kartę „Wybór kości”.",
+    "act": "Wymieniaj, buduj, ulepszaj miasta, werbuj i budź strażników, zagrywaj karty postępu, w dowolnej kolejności. Złota liczba przy narzędziach pokazuje, na ile rzeczy cię teraz stać. Gdy skończysz, zakończ turę.",
+    "others": "Gra ktoś inny. Dostajesz karty z jego rzutów i możesz się z nim wymieniać, gdy już rzuci.",
+    "decide": "Gra czeka na twoją decyzję. Do tego czasu nikt nie może grać dalej.",
+    "waiting": "Najpierw musi zdecydować inny gracz. Potem gra potoczy się sama.",
+    "over": "Gra się skończyła. Podsumowanie pokazuje, skąd kto ma punkty."
+  },
+  "place": {
+    "of": "{{piece}}: {{name}}",
+    "mine": "{{piece}}: ty",
+    "tile": "{{terrain}}, {{number}}",
+    "odds_one": "Ta liczba wypada średnio {{count}} raz na 36 rzutów.",
+    "odds_few": "Ta liczba wypada średnio {{count}} razy na 36 rzutów.",
+    "odds_many": "Ta liczba wypada średnio {{count}} razy na 36 rzutów.",
+    "odds_other": "Ta liczba wypada średnio {{count}} razy na 36 rzutów.",
+    "hidden": "Nikt jeszcze nie wie, co tu jest. Pierwszy statek lub droga przy jego rogu odwraca pole.",
+    "blocked": "Stoi tu bandyta, więc to pole nic nie daje."
+  },
+  "table": {
+    "source": "Co",
+    "points": "Punkty",
+    "land": "Ziemia",
+    "price": "Cena",
+    "level": "Poziom",
+    "omen": "Kość omenów",
+    "never": "nigdy",
+    "nothing": "nic",
+    "choice_one": "{{count}} surowiec do wyboru",
+    "choice_few": "{{count}} surowce do wyboru",
+    "choice_many": "{{count}} surowców do wyboru",
+    "choice_other": "{{count}} surowca do wyboru",
+    "copies": "{{count}}×",
+    "resting": "odpoczywa",
+    "awake": "aktywny"
+  },
+  "topic": {
+    "goal": {
+      "title": "Cel gry",
+      "lead": "Kto ma 15 punktów zwycięstwa w swojej turze, od razu wygrywa.",
+      "points": {
+        "1": "Wszyscy zawsze widzą wszystkie punkty. Nie ma tajnych.",
+        "2": "Jeśli osiągniesz cel w czyjejś turze, wygrywasz na początku swojej, o ile nadal masz dość punktów.",
+        "3": "Przed rozpoczęciem gry gospodarz może wybrać inny cel."
+      },
+      "tip": "Do 15 prowadzi wiele dróg. Nie potrzebujesz wszystkich, ale samymi wioskami nikt nie wygra."
+    },
+    "map": {
+      "title": "Mapa",
+      "lead": "Ląd składa się z pól. Budujesz na ich rogach i bokach.",
+      "points": {
+        "1": "**Pole** daje jeden rodzaj kart. Jaki, zależy od ziemi. Pustkowie nie daje nic.",
+        "2": "**Liczba** na polu mówi, kiedy daje ono karty. Im więcej kropek pod nią, tym częściej wypada. Najczęściej wypadają 6 i 8.",
+        "3": "**Skrzyżowanie** to róg. Stoją tu wioski, miasta i strażnicy, a na każdym mieści się tylko jeden pionek.",
+        "4": "**Trasa** to bok. Drogi leżą na lądzie, statki na morzu. Na brzegu możliwe jest jedno i drugie."
+      }
+    },
+    "setup": {
+      "title": "Pierwsze budynki",
+      "lead": "Każdy zaczyna z jedną wioską i jednym miastem na wyspie głównej.",
+      "points": {
+        "1": "**Pierwsza runda:** gracze po kolei stawiają wioskę i drogę obok niej.",
+        "2": "**Druga runda:** w odwrotnej kolejności każdy stawia miasto i drogę obok niego. Ostatni gracz jest więc teraz pierwszy.",
+        "3": "Na brzegu zamiast drogi można postawić statek.",
+        "4": "Miasto od razu daje po 1 surowcu z każdego pola wokół. Wioska na razie nic nie daje."
+      },
+      "tip": "Szukaj 6, 8, 5 i 9 oraz różnych rodzajów ziemi. Miasta kosztują zboże i żelazo."
+    },
+    "turn": {
+      "title": "Twoja tura",
+      "lead": "Najpierw rzut, potem zbiory dla wszystkich, a potem twoje działania.",
+      "points": {
+        "1": "**Rzuć** wszystkimi trzema kośćmi. Najpierw liczy się kość wydarzeń. Potem liczby dają karty, a 7 przynosi kłopoty.",
+        "2": "**Działaj:** wymieniaj, buduj, ulepszaj miasta, werbuj, budź i przesuwaj strażników, zagrywaj karty postępu. Kolejność jest dowolna i możesz zrobić wszystko, na co cię stać.",
+        "3": "**Zakończ turę.** Jeśli masz więcej niż 4 karty postępu, najpierw zagraj lub odłóż nadmiar.",
+        "4": "**Gdy grają inni**, też dostajesz karty z ich rzutów. Możesz odpowiadać na ich oferty i składać im własne."
+      }
+    },
+    "dice": {
+      "title": "Trzy kości",
+      "lead": "Dwie kości dają zbiory. Trzecia przynosi wydarzenie.",
+      "points": {
+        "1": "Fioletową **kość omenów** i jasną **zwykłą kość** dodaje się do siebie. Każde pole z tą liczbą daje karty.",
+        "2": "Trzy ścianki **kości wydarzeń** pokazują [ship] statek. Wtedy najeźdźcy podpływają o krok bliżej.",
+        "3": "Pozostałe ścianki pokazują [science] naukę, [trade] handel i [politics] politykę. Wtedy każdy, kto rozwija tę dziedzinę, może dobrać kartę postępu, w turze każdego gracza.",
+        "4": "O tym, kto dobiera, decyduje kość omenów: liczba musi być wystarczająco mała dla twojego poziomu. Tabela pokazuje jaka."
+      }
+    },
+    "harvest": {
+      "title": "Zbiory",
+      "lead": "Rzut daje karty każdemu, kto ma budynek przy polu z tą liczbą, bez względu na to, kto rzuca.",
+      "points": {
+        "1": "**Wioska** dostaje 1 kartę z każdego takiego pola, a **miasto** 2.",
+        "2": "Tylko miasta dają towary: [paper] pergamin z boru, [cloth] jedwab z łąki i [coin] monety z wyżyny.",
+        "3": "Pole z [bandit] bandytą nie daje nic.",
+        "4": "Jeśli w banku jest za mało kart jakiegoś rodzaju dla wszystkich, nikt go nie dostaje. Jeśli należy się tylko jednemu graczowi, bierze on to, co zostało."
+      }
+    },
+    "hand": {
+      "title": "Twoje karty",
+      "lead": "Z surowców budujesz. Towarami ulepszasz swoje miasta.",
+      "points": {
+        "1": "**Surowce:** [lumber] drewno, [brick] glina, [wool] wełna, [grain] zboże i [ore] żelazo.",
+        "2": "**Towary:** [paper] pergamin, [cloth] jedwab i [coin] monety. Dają je tylko miasta.",
+        "3": "Obok kart widać, ile z nich jest bezpiecznych: 7 i jeszcze 2 za każdy mur. Ma to znaczenie tylko wtedy, gdy wypadnie 7.",
+        "4": "Inni widzą, ile masz kart, ale nie widzą jakich."
+      }
+    },
+    "costs": {
+      "title": "Co ile kosztuje",
+      "lead": "Płacisz kartami z ręki, a one wracają do banku.",
+      "points": {
+        "1": "Poziom **ulepszenia miasta** kosztuje tyle towarów, ile wynosi jego numer: poziom 1 kosztuje 1, poziom 5 kosztuje 5.",
+        "2": "Możesz zbudować tylko to, co ci jeszcze zostało. Każdy zaczyna z 15 drogami, 15 statkami, 5 wioskami, 4 miastami, 3 murami i 6 strażnikami: po 2 każdego poziomu.",
+        "3": "Gdy brakuje karty, wymieniaj się z graczami, z bankiem albo w porcie."
+      }
+    },
+    "road": {
+      "title": "Drogi i Wielki szlak",
+      "lead": "Drogi prowadzą do nowych miejsc na wioski.",
+      "points": {
+        "1": "Droga kosztuje 1 [brick] glinę i 1 [lumber] drewno.",
+        "2": "Musi przedłużać twoją drogę albo zaczynać się przy twoim budynku. Za cudzym budynkiem lub cudzym strażnikiem nie można budować dalej.",
+        "3": "**Wielki szlak** dostaje najdłuższa linia z co najmniej 5 dróg i statków. Daje on **2 punkty**. Boczne odnogi się nie liczą.",
+        "4": "Żeby go komuś odebrać, twoja linia musi być dłuższa. Remis nie wystarczy.",
+        "5": "Cudzy budynek lub cudzy strażnik na twojej linii dzieli ją na dwie."
+      }
+    },
+    "village": {
+      "title": "Wioski",
+      "lead": "Wioska daje 1 punkt i 1 kartę za każdym razem, gdy wypadnie liczba sąsiedniego pola.",
+      "points": {
+        "1": "Kosztuje 1 [brick] glinę, 1 [lumber] drewno, 1 [wool] wełnę i 1 [grain] zboże.",
+        "2": "Potrzebuje wolnego skrzyżowania przy twojej drodze lub statku.",
+        "3": "Na sąsiednim skrzyżowaniu nie może stać żaden budynek, niezależnie od tego, czyj jest. Między dwoma budynkami zostaje więc co najmniej jedno wolne skrzyżowanie.",
+        "4": "Masz 5 wiosek. Gdy wioska staje się miastem, jej pionek do ciebie wraca."
+      }
+    },
+    "city": {
+      "title": "Miasta",
+      "lead": "Miasto daje jeszcze 1 punkt i 2 karty zamiast 1. I otwiera drogę do całej reszty.",
+      "points": {
+        "1": "Wioska staje się miastem za 2 [grain] zboża i 3 [ore] żelaza.",
+        "2": "Glinianki i pole uprawne dają 2 takie same surowce. Bór, łąka i wyżyna dają 1 surowiec i 1 towar.",
+        "3": "**Towarami** ulepszasz swoje miasta. To daje karty postępu, zdolności i stolice.",
+        "4": "Każde miasto wzmacnia też najeźdźców o 1. Kto buduje miasta, potrzebuje strażników."
+      },
+      "tip": "Pierwsze dodatkowe miasto zbuduj wcześnie. Bez towarów prawie nie dobiera się kart postępu."
+    },
+    "rampart": {
+      "title": "Mury",
+      "lead": "Każdy mur chroni 2 kolejne twoje karty, gdy wypadnie 7.",
+      "points": {
+        "1": "Kosztuje 2 [brick] gliny i stoi pod twoim miastem.",
+        "2": "Każde miasto może mieć jeden mur, a razem możesz mieć 3. Twój limit rośnie z 7 do 9, 11 i 13 kart.",
+        "3": "Nie pomaga przeciw najeźdźcom. Jeśli zabiorą miasto, mur wraca do twoich zapasów."
+      }
+    },
+    "ship": {
+      "title": "Statki",
+      "lead": "Statek to droga na morzu. Prowadzi do innych wysp.",
+      "points": {
+        "1": "Kosztuje 1 [lumber] drewno i 1 [wool] wełnę.",
+        "2": "Zaczyna się przy twoim budynku na brzegu albo przedłuża twój statek.",
+        "3": "Drogi i statki łączą się tylko tam, gdzie stoi twój własny budynek.",
+        "4": "Raz na turę możesz za darmo przestawić statek, którego jeden koniec jest wolny. Nie może to być statek zbudowany w tej turze.",
+        "5": "Obok [corsair] korsarza nie można ani budować, ani przestawiać statków."
+      }
+    },
+    "islands": {
+      "title": "Nieznane wyspy",
+      "lead": "Za wyspą główną leżą nieodkryte pola. Kto tam popłynie, dowie się, co kryją.",
+      "points": {
+        "1": "Pole odwraca się, gdy tylko statek lub droga dotrze do jednego z jego rogów. Gracz, który je odkrywa, dostaje 1 kartę tego, co tam jest.",
+        "2": "Twoja pierwsza wioska na każdej innej wyspie daje **Znak odkrywcy**, czyli jeszcze 1 punkt.",
+        "3": "**Złote pola** są tylko tam. Wioska bierze z nich 1 surowiec do wyboru, a miasto 2."
+      }
+    },
+    "trade": {
+      "title": "Wymiana",
+      "lead": "Zamień to, czego masz za dużo, na to, czego potrzebujesz.",
+      "points": {
+        "1": "**Z graczami:** ten, czyja jest tura, wymienia się z innymi, a oni też mogą składać oferty. Surowce i towary można dowolnie łączyć. Kartami postępu nie można się wymieniać.",
+        "2": "**Z bankiem:** 4 takie same karty za 1 dowolną.",
+        "3": "**Porty:** z budynkiem przy przystani 3:1 oddajesz tylko 3. W porcie jednego surowca oddajesz 2 karty tego surowca.",
+        "4": "**Kramarz** z karty „Handlarz” pozwala wymieniać surowiec ze swojego pola 2:1. Daje też 1 punkt, dopóki nie zabierze go ktoś inny.",
+        "5": "Z poziomem 3 handlu 2 takie same towary wystarczą na 1 dowolną kartę."
+      }
+    },
+    "improve": {
+      "title": "Ulepszenia miast",
+      "lead": "Towarami rozwijasz trzy dziedziny. Im wyższy poziom, tym częściej dobierasz karty postępu.",
+      "points": {
+        "1": "Poziom 1 kosztuje 1 towar tej dziedziny, poziom 2 kosztuje 2 i tak dalej aż do 5. Potrzebujesz co najmniej jednego miasta.",
+        "2": "Poziom 3 każdej dziedziny daje zdolność, której nie można stracić.",
+        "3": "Kto pierwszy osiągnie **poziom 4** którejś dziedziny, zamienia jedno ze swoich miast w jej **stolicę**: jeszcze 2 punkty, a najeźdźcy jej nie zabiorą.",
+        "4": "Kto pierwszy osiągnie **poziom 5**, zatrzymuje stolicę na zawsze albo zabiera ją temu, kto ją ma.",
+        "5": "Do poziomów 4 i 5 potrzebujesz miasta, które nie jest jeszcze stolicą. Tylko posiadacz stolicy tej dziedziny może przejść na poziom 5 bez niego."
+      }
+    },
+    "progress": {
+      "title": "Karty postępu",
+      "lead": "Każda karta daje jedną szczególną korzyść w twojej turze.",
+      "points": {
+        "1": "Dobierasz kartę, gdy kość wydarzeń pokaże dziedzinę, którą rozwijasz, a liczba na kości omenów jest wystarczająco mała. Mogą ją dobrać także najlepsi obrońcy przed najeźdźcami, jeśli są równie silni.",
+        "2": "Po rzucie możesz zagrać dowolnie wiele kart, nawet tę dopiero co dobraną. Tylko „Wybór kości” zagrywa się przed rzutem.",
+        "3": "Możesz mieć 4. Jeśli w czyjejś turze masz ich więcej, nadmiar oddajesz od razu. W swojej turze masz czas do jej końca.",
+        "4": "Karty z punktem pokazuje się od razu i zostają u ciebie. Nie wliczają się do limitu 4.",
+        "5": "Inni widzą, ile masz kart, ale nie widzą jakich."
+      }
+    },
+    "wardens": {
+      "title": "Strażnicy",
+      "lead": "Strażnicy bronią wyspy i przepędzają bandytę. Sami nie dają ani kart, ani punktów.",
+      "points": {
+        "1": "**Zwerbuj** ochotnika za 1 [wool] wełnę i 1 [ore] żelazo. Potrzebuje wolnego skrzyżowania przy twojej drodze lub statku i na początku odpoczywa.",
+        "2": "**Obudź** go za 1 [grain] zboże. Podczas ataku liczą się tylko aktywni strażnicy.",
+        "3": "**Awansuj** go za 1 [wool] wełnę i 1 [ore] żelazo, o jeden poziom na turę. Ochotnik ma siłę 1, weteran 2, a czempion 3. Czempioni wymagają poziomu 3 polityki.",
+        "4": "**Działaj** strażnikiem, który jest aktywny od początku twoich działań w tej turze: przesuń go swoimi drogami i statkami, wypchnij słabszego strażnika albo przegoń bandytę lub korsarza. Potem odpoczywa.",
+        "5": "Inni nie mogą budować dalej za twoim strażnikiem, a on przerywa ich Wielki szlak."
+      }
+    },
+    "raiders": {
+      "title": "Flota najeźdźców",
+      "lead": "Najeźdźcy atakują wszystkich graczy razem. Kto pomaga najmniej, ten płaci.",
+      "points": {
+        "1": "Flota przepływa 1 krok za każdym razem, gdy kość wydarzeń pokaże [ship] statek. Po 7 krokach atakuje od razu, jeszcze przed zbiorami.",
+        "2": "[swords] **Ich siła** to liczba wszystkich miast na mapie. [shield] **Wasza obrona** to siła wszystkich aktywnych strażników wszystkich graczy razem.",
+        "3": "**Jeśli najeźdźcy są silniejsi**, gracz z najsłabszą obroną traci miasto: znowu staje się ono wioską. Przy remisie każdy z nich traci po jednym. Stolice są bezpieczne, a kto nie ma innego miasta, tego to nie dotyczy.",
+        "4": "**Jeśli obrona nie jest słabsza**, najlepszy obrońca dostaje [laurel] Wawrzyn bohatera, czyli 1 punkt. Przy remisie każdy z nich dobiera zamiast tego kartę postępu.",
+        "5": "Potem wszyscy strażnicy odpoczywają, a flota zaczyna od nowa. Pierwszy atak sprowadza też na mapę [bandit] bandytę i [corsair] korsarza."
+      },
+      "tip": "Porównuj miecze i tarczę na górze. Jeśli tarcza jest pęknięta, najeźdźcy wygraliby w tej chwili."
+    },
+    "seven": {
+      "title": "Siódemka: bandyta i korsarz",
+      "lead": "Siódemka nie daje zbiorów. Kto trzyma za dużo kart, traci połowę.",
+      "points": {
+        "1": "Każdy, kto ma więcej kart, niż jest bezpiecznych, oddaje połowę, zaokrągloną w dół. Bezpiecznych jest 7 kart i jeszcze 2 za każdy mur.",
+        "2": "Gracz, który rzuca, przestawia [bandit] **bandytę** na inne pole lądowe albo [corsair] **korsarza** na inne morskie.",
+        "3": "Potem kradnie 1 losową kartę graczowi, który ma budynek przy nowym polu bandyty albo statek przy polu korsarza.",
+        "4": "Pole z bandytą nie daje nic. Obok korsarza nie można ani budować, ani przestawiać statków.",
+        "5": "Strażnik stojący obok może przegonić każdego z nich. Przed pierwszym atakiem najeźdźców nie ma na mapie ani bandyty, ani korsarza."
+      },
+      "tip": "Wydawaj karty, zanim zakończysz turę. 7 wypada najczęściej."
+    },
+    "player": {
+      "title": "Znaki graczy",
+      "lead": "Po lewej widać to, co każdy może wiedzieć o graczach. Wskaż znak albo go dotknij, żeby zobaczyć wszystkie szczegóły.",
+      "points": {
+        "1": "Duża liczba to **punkty zwycięstwa**.",
+        "2": "[hand] **Karty na ręce**. Czerwony kolor oznacza, że jest ich więcej, niż jest bezpiecznych przy 7.",
+        "3": "[progress] **Karty postępu** na ręce.",
+        "4": "[shield] **Obrona**: siła aktywnych strażników.",
+        "5": "[route] **Najdłuższa linia** dróg i statków. Złoty kolor oznacza, że ten gracz ma Wielki szlak.",
+        "6": "Złota ramka pokazuje, czyja jest tura. W szczegółach widać, skąd są punkty, które pionki zostały i jak rozwinięte są dziedziny."
+      }
+    },
+    "cards": {
+      "title": "Wszystkie 25 kart postępu",
+      "lead": "Każda z trzech talii ma 18 kart. Liczba mówi, ile jest kopii."
+    }
+  }
+}

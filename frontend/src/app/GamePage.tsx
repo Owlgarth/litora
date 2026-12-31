@@ -16,6 +16,7 @@ import { seatColors } from '../game/colors'
 import { BackToSheet, DecisionSheet, sheetOf, StealWindow } from '../game/Decisions'
 import { DiceStats } from '../game/DiceStats'
 import { GameInfo } from '../game/GameInfo'
+import { HelpMark, HelpWindow, WhatIsThis } from '../game/Help'
 import { logged, LogWindow } from '../game/Log'
 import { AwayBar, Menu } from '../game/Menu'
 import { actingAt, IDLE } from '../game/mode'
@@ -29,7 +30,10 @@ import { Messages } from '../game/Messages'
 import { Tools, Top } from '../game/TopBar'
 import { OfferTray, TradeTable } from '../game/Trade'
 import { useSettings } from '../settings'
-import { choose, openDrawer, openGame, openSide, run, setMode, useGame } from '../store/game'
+import { Guide, useLesson } from '../tutorial/Guide'
+import { onlyTheLesson } from '../tutorial/lessons'
+import type { TopicName } from '../rules/topics'
+import { choose, openDrawer, openGame, openSide, run, setMode, useGame, type Tab } from '../store/game'
 import '../theme/board.css'
 import '../theme/screen.css'
 import '../theme/windows.css'
@@ -37,6 +41,14 @@ import { LobbyRoom } from './LobbyRoom'
 import { Page, Panel } from './Page'
 
 const TAP_SLOP = 8 // px; a longer drag moves the map
+const TAB_TOPIC: Record<Tab, TopicName> = {
+  build: 'costs',
+  info: 'costs',
+  wardens: 'wardens',
+  improve: 'improve',
+  trade: 'trade',
+  cards: 'progress',
+}
 
 /** `/game/:id`: the waiting room before the start, and the game after it. The live connection says which. */
 export function GamePage() {
@@ -76,7 +88,7 @@ export function GamePage() {
 function Table({ view, map }: { view: View; map: BoardMap }) {
   const { t } = useTranslation()
   const { game, online, players, mode, chosen, drawer, side, sending, moments, log, notes } = useGame()
-  const { style, tile, piece, confirm, talk } = useSettings()
+  const { style, tile, piece, confirm, talk, assistant } = useSettings()
   const loading = useSolid((solid) => solid.state === 'loading')
   useTidyOffers(view)
   const [focus, setFocus] = useState<number | null>(null)
@@ -85,6 +97,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
   const [sideBefore, setSideBefore] = useState(side)
   const [place, setPlace] = useState<string | null>(null) // where something in the log happened
   const [hint, setHint] = useState<Ghost['kind'] | null>(null) // what the mouse points at in the box at a place
+  const [asked, setAsked] = useState<{ at: string; seq: number } | null>(null) // what is this on the map?
   const [closed, setClosed] = useState(false) // the result
   const [recenter, setRecenter] = useState(0)
   const [lookedAway, setLookedAway] = useState<string | null>(null) // from the sheet with this decision
@@ -99,7 +112,11 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
   const attacked = moments.some((moment) => moment.kind === 'attack')
   const silent = sending !== null || away || attacked
   const stealing = silent ? undefined : legal.decisions.find(({ kind }) => kind === 'choose_steal_victim')
-  const question = useMemo(() => (silent ? null : questionOf(view, map, mode)), [silent, view, map, mode])
+  const lesson = useLesson()
+  const question = useMemo(
+    () => (silent ? null : onlyTheLesson(questionOf(view, map, mode), lesson)),
+    [silent, view, map, mode, lesson],
+  )
   const sheet = away || attacked ? undefined : sheetOf(view)
   const hidden = sheet !== undefined && sheet.id === lookedAway
   const forced = away || legal.decisions.length > 0 || Boolean(question?.forced)
@@ -148,8 +165,10 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
     else run(step)
   }
   const select = (seat: number | null, at?: string) => {
+    setAsked(at && calm ? { at, seq: meta.seq } : null)
     const warden = board.knights.find((knight) => knight.vertex === at && knight.owner === me.seat)
     if (warden && !forced) {
+      setAsked(null)
       openDrawer(null)
       setMode({ kind: 'warden', at: warden.vertex })
     } else {
@@ -167,6 +186,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
   const here = calm && mode.kind === 'place' ? offers.get(mode.at) : undefined
   const openSpot = (at: string) => {
     openDrawer(null)
+    setAsked(null)
     setHint(null)
     // One of my ships that can move: the map shows at once where it can go.
     setMode(legal.move_ship?.[at] ? { kind: 'move_ship', from: at } : { kind: 'place', at })
@@ -181,10 +201,14 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
   } else if (here && mode.kind === 'place') {
     ghost = hint && { kind: hint, at: mode.at, seat: me.seat }
     box = { at: mode.at, content: <BuildHere view={view} offers={here} onHint={setHint} /> }
+  } else if (assistant && calm && !drawer && mode === IDLE && asked?.seq === meta.seq) {
+    box = { at: asked.at, content: <WhatIsThis view={view} map={map} at={asked.at} /> }
   }
   const seaClick = (event: MouseEvent) => {
     const dragged = Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > TAP_SLOP
-    if (!dragged && !(event.target as Element).closest('[data-id]')) cancel(question)
+    if (dragged || (event.target as Element).closest('[data-id]')) return
+    setAsked(null)
+    cancel(question)
   }
 
   return (
@@ -229,6 +253,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
         </div>
         <Top view={view} />
         <Players view={view} focus={focus} onFocus={setFocus} />
+        {game?.is_tutorial && <Guide view={view} />}
         <Tools
           side={side}
           news={side === 'log' ? 0 : logged(log).filter((event) => event.seq > read).length}
@@ -242,6 +267,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
         {side === 'talk' && <Messages view={view} />}
         {side === 'dice' && game && <DiceStats game={game} view={view} />}
         {side === 'info' && game && <GameInfo game={game} view={view} />}
+        {side === 'help' && <HelpWindow view={view} />}
         {over && closed && (
           <button className="result main" onClick={() => setClosed(false)}>
             {t('summary.title')}
@@ -269,6 +295,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
               {drawer.tab === 'trade' && t('tab.trade')}
               {drawer.tab === 'cards' && t('player.progress')}
               {drawer.tab !== 'trade' && drawer.tab !== 'cards' && <Tabs tab={drawer.tab} />}
+              <HelpMark topic={TAB_TOPIC[drawer.tab]} />
               <button className="round" aria-label={t('game.close')} onClick={() => openDrawer(null)}>
                 ✕
               </button>
@@ -295,7 +322,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
         busy={forced || (attacked && !drawer) || moments.some(({ kind }) => kind === 'dice')}
         onCancel={question?.forced ? undefined : () => cancel(question)}
       >
-        {question && <AskBar question={question} />}
+        {question && <AskBar question={question} view={view} />}
         {!question && mode.kind === 'warden' && !forced && <WardenBar view={view} map={map} at={mode.at} />}
       </Bottom>
     </div>

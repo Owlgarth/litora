@@ -4,6 +4,7 @@ import { run, send, setMode, useGame } from '../store/game'
 import type { View } from '../api/types'
 import type { Ghost } from '../board/marks'
 import { cancel } from './AskBar'
+import { HelpMark, topicOfPiece } from './Help'
 import { IDLE } from './mode'
 import { Price, PRICES, Stock } from './parts'
 import type { Question } from './question'
@@ -66,6 +67,7 @@ export function BuildHere({ view, offers, onHint }: Props) {
           {!affordable && <small className="why">{t('build.why_cards')}</small>}
         </button>
       ))}
+      {offers[0] && <HelpMark topic={topicOfPiece(offers[0].what)} />}
       <button className="round" aria-label={t('ask.cancel')} onClick={() => setMode(IDLE)}>
         ✕
       </button>

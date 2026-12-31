@@ -1,0 +1,560 @@
+/* The rules: a page of its own, which can be printed, and the window of the explanations in a game. `.rules` is what both
+   have in common. */
+.rules {
+  --deep: #0f1c22;
+  h2,
+  h3,
+  h4 {
+    color: var(--color-gold);
+    font-family: var(--font-title);
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  strong {
+    color: var(--color-gold);
+  }
+  .lead {
+    font-size: 1.12em;
+    line-height: 1.3;
+  }
+  .picture {
+    display: grid;
+    justify-items: center;
+    gap: 0.6em;
+    padding: 0.8em;
+    border-radius: 0.5em;
+    background: radial-gradient(circle at 50% 40%, #265d6e, #1d4a5a 60%, #17394a);
+  }
+  .mini-map {
+    display: block;
+    width: 100%;
+    max-width: calc(var(--wide) * 3.4em);
+    max-height: 15em;
+    font-family: system-ui, sans-serif;
+    text-anchor: middle;
+  }
+  .flat-piece .shade {
+    fill: var(--shade);
+  }
+  .flat-piece .light {
+    fill: none;
+    stroke: #fff;
+    stroke-opacity: 0.55;
+  }
+  .one-piece {
+    width: 3.4em;
+    height: 2.8em;
+  }
+  .one-piece.high {
+    height: 4.2em;
+  }
+  .picture-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3em 0.7em;
+    color: #f6ebd0;
+  }
+  .picture-row .pair {
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+  }
+  .picture-row .art {
+    display: grid;
+    width: 6em;
+    height: 6em;
+    border-radius: 0.4em;
+  }
+  .picture-row .big {
+    font: 700 1.7em / 1 var(--font-title);
+    white-space: nowrap;
+  }
+  .to-there {
+    color: #ffd778;
+    font-size: 1.6em;
+    line-height: 1;
+  }
+  .glyph,
+  .seal {
+    display: block;
+    flex: none;
+  }
+  .seal {
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--seal), #fff 28%), var(--seal) 65%);
+  }
+  .points {
+    display: grid;
+    gap: 0.55em;
+  }
+  .points li {
+    position: relative;
+    padding-left: 1.15em;
+    line-height: 1.36;
+  }
+  .points li::before {
+    content: '';
+    position: absolute;
+    top: 0.48em;
+    left: 0.1em;
+    width: 0.42em;
+    height: 0.42em;
+    rotate: 45deg;
+    background: #c9a24f;
+  }
+  .tip-text {
+    padding: 0.6em 0.8em;
+    border-left: 4px solid var(--color-gold);
+    border-radius: 3px;
+    background: #e9cf951f;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th,
+  td {
+    padding: 0.32em 0.5em;
+    border-top: 1px solid #ffffff1c;
+    text-align: center;
+  }
+  th:first-child {
+    text-align: left;
+    font-weight: 700;
+  }
+  thead th {
+    border: 0;
+    color: var(--color-muted);
+    font-size: 0.88em;
+    font-weight: 500;
+  }
+  table .one-piece {
+    display: inline-block;
+    width: 2.4em;
+    height: 2em;
+    vertical-align: middle;
+  }
+  .named,
+  .cards {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+  .cards {
+    gap: 0.15em;
+    vertical-align: middle;
+  }
+  .card-list {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.7em 0.3em;
+  }
+  .card-list li {
+    display: grid;
+    justify-items: center;
+    gap: 0.2em;
+  }
+  /* The commodities have a row of their own. */
+  .card-list li:nth-child(6) {
+    grid-column: 1;
+  }
+  .track-list {
+    display: grid;
+    gap: 0.9em;
+  }
+  .track-list h4 {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    font-size: 1.15em;
+  }
+  .track-list h4 > :last-child {
+    margin-left: auto;
+  }
+  .track-list ol {
+    margin: 0.3em 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15em 1em;
+    counter-reset: level;
+  }
+  .track-list li {
+    counter-increment: level;
+  }
+  .track-list li::before {
+    content: counter(level) ' ';
+    color: var(--color-gold);
+    font-weight: 800;
+  }
+  .track-list p {
+    color: var(--color-muted);
+  }
+}
+
+/* --- In a game --- */
+.game {
+  .help-mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: max(24px, calc(26 * var(--u)));
+    min-width: 0;
+    height: max(24px, calc(26 * var(--u)));
+    min-height: 0;
+    padding: 0;
+    position: relative;
+    border-radius: 50%;
+    background: #14222ad0;
+    box-shadow: inset 0 0 0 max(1.5px, calc(1.5 * var(--u))) #c9a24f;
+    color: var(--color-gold);
+    font: 700 max(14px, calc(17 * var(--u))) / 1 var(--font-title);
+  }
+  .ask.here > .help-mark {
+    width: max(30px, calc(32 * var(--u)));
+    min-width: 0;
+    height: max(30px, calc(32 * var(--u)));
+    min-height: 0;
+    padding: 0;
+  }
+  /* On the sign of a player, in its free corner. */
+  .players .help-mark {
+    position: absolute;
+    top: calc(6 * var(--u));
+    right: calc(7 * var(--u));
+    display: grid;
+    width: max(22px, calc(24 * var(--u)));
+    height: max(22px, calc(24 * var(--u)));
+    padding: 0;
+    grid-template: none;
+    place-content: center;
+    gap: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #14222a;
+    box-shadow: inset 0 0 0 max(1.5px, calc(1.5 * var(--u))) #c9a24f;
+    text-align: center;
+  }
+  .players .help-mark:hover,
+  .help-mark:hover {
+    background: var(--color-gold);
+    color: #1c2d34;
+  }
+  /* Easier to hit with a finger than it looks. */
+  .help-mark::after {
+    content: '';
+    position: absolute;
+    inset: -9px;
+  }
+  .tools .question {
+    font: 700 calc(29 * var(--u)) / 1 var(--font-title);
+  }
+  /* In the bar at the top, no line stands before a question mark. It belongs to what is at its left. */
+  header > .help-mark {
+    margin-left: calc(-10 * var(--u));
+  }
+  header > .help-mark::before {
+    content: none;
+  }
+  .hand .help-mark {
+    margin-left: calc(4 * var(--u));
+  }
+  .drawer h2 .help-mark {
+    margin-left: auto;
+  }
+  .drawer h2 .help-mark + .round {
+    margin-left: 0;
+  }
+  .detail h3 .help-mark {
+    margin-left: calc(6 * var(--u));
+  }
+  .attack h2 {
+    justify-content: flex-start;
+    gap: calc(12 * var(--u));
+  }
+  .what {
+    max-width: calc(360 * var(--u));
+  }
+  .what p {
+    display: grid;
+    gap: calc(3 * var(--u));
+  }
+  /* The Raiders attack in a window over everything. The explanation has to be readable beside it. */
+  .sheet.help {
+    z-index: 11;
+    align-content: start;
+    gap: calc(13 * var(--u));
+  }
+  /* First the sentence that says what it is, then the picture, then the rest. */
+  .help > :is(.say, .say + .show) {
+    display: contents;
+  }
+  .help .window-head {
+    order: -3;
+  }
+  .help .lead {
+    order: -2;
+  }
+  .help .picture {
+    order: -1;
+  }
+  .help h3 {
+    font-size: max(15px, calc(19 * var(--u)));
+  }
+  .topics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: calc(6 * var(--u));
+  }
+  .help [data-topic] {
+    display: flex;
+    align-items: center;
+    gap: calc(8 * var(--u));
+    min-width: 0;
+    min-height: max(40px, calc(44 * var(--u)));
+    padding: calc(4 * var(--u)) calc(9 * var(--u));
+    font-size: 0.95em;
+    line-height: 1.1;
+    text-align: left;
+  }
+  .help [data-topic='all'] {
+    justify-content: center;
+  }
+  .right-now {
+    display: grid;
+    gap: calc(8 * var(--u));
+    padding: calc(12 * var(--u));
+    border-left: max(3px, calc(4 * var(--u))) solid var(--color-gold);
+    border-radius: calc(3 * var(--u));
+    background: #e9cf951f;
+  }
+  .help label {
+    display: flex;
+    align-items: center;
+    gap: calc(8 * var(--u));
+  }
+  .help > a {
+    text-decoration: underline;
+  }
+  .guide.over {
+    z-index: 11;
+  }
+}
+
+/* --- The book --- */
+.book {
+  --u: 1px;
+  display: grid;
+  gap: 18px;
+  .book-head,
+  nav,
+  .topic {
+    display: grid;
+    gap: 14px 30px;
+    padding: 22px 26px 26px;
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+    background: linear-gradient(#1a2830f5, #111b21f5);
+  }
+  .book-head {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    font-size: 1.12rem;
+  }
+  .book-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  /* The picture and the numbers on the left, the words on the right. */
+  .topic {
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+    align-items: start;
+    scroll-margin-top: 16px;
+  }
+  .topic > h2,
+  .cards.topic > div {
+    grid-column: 1 / -1;
+  }
+  .topic > .show {
+    grid-area: 2 / 1;
+  }
+  .topic > .say {
+    grid-area: 2 / 2;
+  }
+  .cards.topic > .show {
+    grid-area: 3 / 1 / 4 / -1;
+  }
+  .cards.topic > .say {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  .show,
+  .say {
+    display: grid;
+    align-content: start;
+    gap: 14px;
+  }
+  .say {
+    font-size: 1.04rem;
+  }
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.7rem;
+  }
+  nav ol {
+    columns: 4 200px;
+  }
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+  }
+  nav a:hover {
+    color: var(--color-gold);
+  }
+  .deck {
+    display: grid;
+    gap: 10px;
+  }
+  .deck h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    font-size: 1.35rem;
+  }
+  .deck ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 12px;
+  }
+  .deck li {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    gap: 12px;
+    padding: 8px;
+    border-radius: 8px;
+    background: #efe4ca;
+    color: #2c2216;
+    line-height: 1.24;
+    break-inside: avoid;
+  }
+  .deck h4 {
+    color: #2c2216;
+    font-size: 1.08rem;
+  }
+  .deck small {
+    color: #75694f;
+    font-family: var(--font-sans);
+  }
+  .art {
+    display: grid;
+    width: 92px;
+    height: 92px;
+    border-radius: 5px;
+  }
+}
+@media screen and (max-width: 760px) {
+  .book :is(.book-head, .topic) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .book .topic > div {
+    grid-area: auto;
+  }
+}
+
+/* On paper: dark letters on white, and no topic is cut in two. The pictures keep their colours. */
+@media print {
+  @page {
+    size: A4;
+    margin: 13mm 12mm;
+  }
+  html:has(.book) {
+    font-size: 10.5px;
+    --color-ink: #221b12;
+    --color-muted: #6a5f4d;
+    --color-gold: #7a4f0c;
+    --color-line: #c7b184;
+  }
+  html:has(.book) body {
+    background: #fff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  html:has(.book) :is([data-ready], main) {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+  html:has(.book) :is([data-ready] > header > div, [data-ready] > footer, .book-buttons) {
+    display: none;
+  }
+  .book {
+    --u: 0.72px;
+    display: block;
+  }
+  .book h2 {
+    font-size: 1.55rem;
+  }
+  .book nav a {
+    padding: 2px 0;
+  }
+  .book .picture-row {
+    gap: 0.3em 0.5em;
+  }
+  .book .book-head,
+  .book nav {
+    margin-bottom: 5mm;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .book .topic {
+    gap: 3mm 7mm;
+    margin-bottom: 5mm;
+    padding: 4mm 5mm 5mm;
+    border-color: #d9c79f;
+    background: #fbf6ea;
+    break-inside: avoid;
+  }
+  .book .cards.topic {
+    display: block;
+    break-before: page;
+    break-inside: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .book .deck {
+    gap: 2mm;
+    margin-bottom: 2mm;
+  }
+  .book .deck h3 {
+    break-after: avoid;
+  }
+  .book .deck ul {
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1.8mm;
+  }
+  .book .deck li {
+    grid-template-columns: 58px 1fr;
+    gap: 8px;
+    padding: 5px;
+    border: 1px solid #d9c79f;
+  }
+  .book .deck .art {
+    width: 58px;
+    height: 58px;
+  }
+  .rules th,
+  .rules td {
+    border-color: #0000001f;
+  }
+  .rules .tip-text {
+    background: #f1e2bd;
+  }
+}

@@ -134,7 +134,9 @@ export default function Board3D(props: Props) {
     const piece = free ? nearest(seen, (one) => distance(at(one.at), finger)) : undefined
     // The game screen ends a question when the open sea is tapped. It cannot see what was tapped on a canvas.
     if (piece || hex?.sea === false) event.stopPropagation()
-    if (free) onSelect?.(piece?.seat ?? null, piece?.at)
+    // Only the 19 to 33 Tiles of land are something to ask about.
+    const tile = hex?.sea === false ? [...map.hexes].find(([, one]) => one === hex)?.[0] : undefined
+    if (free) onSelect?.(piece?.seat ?? null, piece?.at ?? tile)
   }
   const at = (id: string) => {
     const place = placeOf(map, id)

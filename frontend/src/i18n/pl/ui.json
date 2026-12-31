@@ -33,7 +33,10 @@
     "hello": "Cześć, {{name}}",
     "get_code": "Kod na inne urządzenie",
     "sign_out": "Wyloguj się",
-    "credits": "Symbole: {{names}}, z game-icons.net, CC BY 3.0. Krój pisma: Alegreya, OFL."
+    "credits": "Symbole: {{names}}, z game-icons.net, CC BY 3.0. Krój pisma: Alegreya, OFL.",
+    "learn": "Pierwszy raz?",
+    "learn_about": "Zagraj trzy tury przygotowanej gry. Pokaże ci wszystko krok po kroku, a na końcu wygrasz.",
+    "read_rules": "Czytaj księgę zasad"
   },
   "lobby": {
     "title": "Poczekalnia",

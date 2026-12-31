@@ -24,5 +24,6 @@
   "ILLEGAL_PLACEMENT": "This is not possible in this place.",
   "INSUFFICIENT_RESOURCES": "You do not have enough cards.",
   "CARD_NOT_PLAYABLE": "This card would do nothing now.",
-  "TRADE_NO_LONGER_VALID": "This offer is no longer open."
+  "TRADE_NO_LONGER_VALID": "This offer is no longer open.",
+  "TUTORIAL_OTHER_MOVE": "The tutorial asks for something else now."
 }

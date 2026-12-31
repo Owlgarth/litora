@@ -21,11 +21,11 @@ const CELL = hexPath(1)
 const SHORE = hexPath(1.3)
 const SHALLOW = hexPath(1.55)
 
-const HARBOR_OUT = 0.68 // how far out at sea the marker of a harbor lies
+export const HARBOR_OUT = 0.68 // how far out at sea the marker of a harbor lies
 const pips = (number: number) => 6 - Math.abs(7 - number)
 const at = (point: { x: number; y: number }) => `translate(${point.x} ${point.y})`
 
-const Tile = memo(function Tile({
+export const Tile = memo(function Tile({
   hex,
   x,
   y,
@@ -77,7 +77,7 @@ const Tile = memo(function Tile({
 
 /** Sea, land and harbors: never changes during a game. */
 type GroundProps = { map: BoardMap; harbors: Harbor[]; sign: number; out: number }
-const Ground = memo(function Ground({ map, harbors, sign, out }: GroundProps) {
+export const Ground = memo(function Ground({ map, harbors, sign, out }: GroundProps) {
   const land = [...map.hexes].filter(([, hex]) => !hex.sea)
   const layer = (shape: string, fill: string) => (
     <g fill={fill}>
@@ -278,9 +278,10 @@ export function FlatBoard(props: BoardProps) {
         {...handlers}
         onClick={(event) => {
           if (targets.length || ghost || !wasTap()) return
-          const piece = (event.target as Element).closest('[data-seat]')
-          const seat = piece?.getAttribute('data-seat')
-          onSelect?.(seat ? Number(seat) : null, piece?.getAttribute('data-id') ?? undefined)
+          // A piece, or the Tile below it.
+          const found = (event.target as Element).closest('[data-id]')
+          const seat = found?.getAttribute('data-seat')
+          onSelect?.(seat ? Number(seat) : null, found?.getAttribute('data-id') ?? undefined)
         }}
       >
         <title>{t('board.label')}</title>

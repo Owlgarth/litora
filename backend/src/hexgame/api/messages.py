@@ -167,6 +167,7 @@ class GameOut(BaseModel):
     invite_code: str | None
     you_are_host: bool
     is_test: bool
+    is_tutorial: bool
     player_count: int
     scenario_id: str
     vp_target: int
@@ -176,6 +177,14 @@ class GameOut(BaseModel):
     can_start: bool
     updated_at: datetime
     winner_seat: int | None
+
+
+class LessonOut(BaseModel):
+    """One step of the tutorial. Its text is on the page, under the same name."""
+
+    name: str
+    seq: int  # it belongs to the position after this event
+    command: Json | None  # the only move that is possible then. None: only to read
 
 
 class ScenarioOut(BaseModel):

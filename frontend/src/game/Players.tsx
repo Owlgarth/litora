@@ -4,6 +4,7 @@ import type { View } from '../api/types'
 import { Glyph } from '../art/icons'
 import { useGame } from '../store/game'
 import { Clock } from './Clock'
+import { HelpMark } from './Help'
 import { PlayerDetails } from './PlayerDetails'
 import { inPlayingOrder, nameOf, seatPaint, useRole } from './parts'
 import { Talks } from './Talk'
@@ -102,6 +103,12 @@ export function Players({ view, focus, onFocus }: Props) {
                 </span>
               )}
             </button>
+            {/* With a mouse, the window goes away with it. So its question mark is here. */}
+            {shown === seat && shown !== pinned && (
+              <span>
+                <HelpMark topic="player" />
+              </span>
+            )}
           </li>
         )
       })}

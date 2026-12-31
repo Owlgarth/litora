@@ -9,7 +9,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from hexgame.api import accounts, games, live, testing
+from hexgame.api import accounts, games, live, testing, tutorial
 from hexgame.api.deps import Services, same_site, services_of
 from hexgame.api.messages import ErrorOut, LiveTypes, error_body
 from hexgame.api.schemas import Features
@@ -97,6 +97,7 @@ def create_app() -> FastAPI:
     router.include_router(accounts.router)
     router.include_router(games.router)
     router.include_router(live.router)
+    router.include_router(tutorial.router)
     if get_settings().test_tools:
         router.include_router(testing.router)
     app.include_router(router)

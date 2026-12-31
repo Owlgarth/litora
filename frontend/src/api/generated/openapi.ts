@@ -410,6 +410,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tutorial/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_tutorial_games_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tutorial/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lessons
+         * @description They are the same in every tutorial.
+         */
+        get: operations["lessons_api_v1_tutorial_lessons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export interface webhooks {
     "live-connection": {
@@ -658,6 +695,8 @@ export interface components {
             invite_code: string | null;
             /** Is Test */
             is_test: boolean;
+            /** Is Tutorial */
+            is_tutorial: boolean;
             /** Player Count */
             player_count: number;
             /** Scenario Id */
@@ -806,6 +845,17 @@ export interface components {
             playable_cards: components["schemas"]["PlayableCard"][];
             setup: components["schemas"]["SetupActions"] | null;
             trade: components["schemas"]["TradeActions"] | null;
+        };
+        /**
+         * LessonOut
+         * @description One step of the tutorial. Its text is on the page, under the same name.
+         */
+        LessonOut: {
+            command: components["schemas"]["Json"] | null;
+            /** Name */
+            name: string;
+            /** Seq */
+            seq: number;
         };
         /** LivePlayer */
         LivePlayer: {
@@ -2222,6 +2272,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SituationOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_api_v1_tutorial_games_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    lessons_api_v1_tutorial_lessons_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonOut"][];
                 };
             };
             /** @description Client Error */

@@ -39,7 +39,7 @@ from hexgame.engine.state import GameState
 from hexgame.engine.testkit.situations import PreparedRolls
 from hexgame.engine.view import MapShape, SeenEvent, View
 from hexgame.engine.words import Controller, Json
-from hexgame.services import lobby, store, testing
+from hexgame.services import lobby, store, testing, tutorial
 from hexgame.services.errors import ServiceError
 from hexgame.services.store import Actor
 from hexgame.services.table import Emoji, Message, Reaction, Ready, Table, Target, clean
@@ -135,7 +135,8 @@ class LiveGame:
         self._step = game.head_step
         self._seed = game.rng_seed
         self._is_test = game.is_test
-        rolls = await testing.prepared_rolls(db, game)
+        self._script = tutorial.script() if game.scenario_id == lobby.TUTORIAL else None
+        rolls = self._script.rolls_from(self.state) if self._script else await testing.prepared_rolls(db, game)
         self._rng: Rng = PreparedRolls(tuple(rolls), self._seed) if rolls else GameRng(self._seed)
         self._bot_seed = game.bot_seed
         self._host = game.host_user_id
@@ -225,6 +226,8 @@ class LiveGame:
                 outcome = Outcome(True)
             elif self.state.players[seat].controller == "bot":
                 outcome = Outcome(False, "FORBIDDEN")
+            elif self._script and not self._script.allows(self._step, seat, command):
+                outcome = Outcome(False, "TUTORIAL_OTHER_MOVE")
             else:
                 outcome = await self._apply(Actor("human", seat, connection.user_id, message_id), command)
                 if outcome.ok:
@@ -518,6 +521,8 @@ class LiveGame:
 
     def _bot_to_ask(self) -> int | None:
         """The first bot that has to do something."""
+        if self._script:
+            return self._script.bot_at(self._step)
         seats = seats_to_ask(project_view(self.state, 0))
         # The active player comes last (it may end the turn, and with it all offers), unless there are decisions.
         waiting, last = (seats, []) if self.state.pending else (seats[:-1], seats[-1:])
@@ -549,6 +554,8 @@ class LiveGame:
 
     async def _move_bot(self, seat: int, kind: Literal["bot", "timeout"] = "bot") -> Outcome:
         """The bot of this seat moves, or the Easy bot for a person who was too late."""
+        if self._script and (move := self._script.move_at(self._step)):
+            return await self._apply(Actor(kind, seat), move.command)
         view, topo = project_view(self.state, seat), self.state.topo
         level = self.state.players[seat].difficulty or "easy"
         seed = f"{self._bot_seed}|{seat}|{self.state.seq}"
@@ -579,7 +586,7 @@ class LiveGame:
     def _waits_for_people(self, seat: int) -> bool:
         """The active bot waits while somebody puts an offer together or thinks about an offer of this bot."""
         turn = self.state.turn
-        if seat != turn.active or turn.phase != "ACTION" or self.state.pending:
+        if self._script or seat != turn.active or turn.phase != "ACTION" or self.state.pending:
             return False
         offers = self.state.trade_offers.values()
         if any(seat in set(offer.to) - set(offer.accepted) - set(offer.declined) for offer in offers):

@@ -41,6 +41,7 @@ def game_out(game: Game, seats: list[GameSeat], user: User, online: set[UUID]) -
             "invite_code": game.invite_code,
             "you_are_host": game.host_user_id == user.id,
             "is_test": game.is_test,
+            "is_tutorial": game.scenario_id == lobby.TUTORIAL,
             "player_count": game.player_count,
             "scenario_id": game.scenario_id,
             "vp_target": game.rules_config["vp_target"],

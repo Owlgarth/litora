@@ -9,6 +9,7 @@ import type { GlyphName } from '../art/glyphs'
 import { useSettings } from '../settings'
 import { openDrawer, refuseOffers, send, toggleTrade, useGame, type Tab } from '../store/game'
 import { Fan } from './Fan'
+import { HelpMark } from './Help'
 import { HintButton } from './Hint'
 import { useKeys } from './keys'
 import { possibleNow, type Now } from './now'
@@ -64,6 +65,7 @@ function Hand({ view }: { view: View }) {
         <b>{t('game.cards', { count })}</b>
         <small>{t('now.safe', { limit })}</small>
       </p>
+      <HelpMark topic="hand" />
     </div>
   )
 }

@@ -17,6 +17,8 @@ type Settings = {
   talk: boolean
   /** Whether an offer that asks for cards that I do not have gets a No without a tap. */
   refuseUnpayable: boolean
+  /** Question marks beside the things of the game, each with an explanation. */
+  assistant: boolean
 }
 type Store = Settings & { change: (values: Partial<Settings>) => void }
 
@@ -35,6 +37,7 @@ export const useSettings = create<Store>()(
       confirm: matches('(pointer: coarse)'),
       talk: true, // whether the messages of the others are shown
       refuseUnpayable: false,
+      assistant: true,
       change: (values) => set(values),
     }),
     {
@@ -55,7 +58,8 @@ export const useSettings = create<Store>()(
   ),
 )
 
-// ?lang=uk&board=3d&style=Blocks&tile=XL&piece=M&motion=off&confirm=true: for pictures and tests. Later visits keep it.
+// ?lang=uk&board=3d&style=Blocks&tile=XL&piece=M&motion=off&confirm=true&assistant=false: for pictures and tests. Later
+// visits keep it.
 const wanted = new URLSearchParams(window.location.search)
 const language = wanted.get('lang')
 const board = wanted.get('board')
@@ -64,6 +68,7 @@ const tile = wanted.get('tile')
 const piece = wanted.get('piece')
 const motion = wanted.get('motion')
 const confirm = wanted.get('confirm')
+const assistant = wanted.get('assistant')
 useSettings.setState({
   ...(isLanguage(language) ? { language } : {}),
   ...(board === 'flat' || board === '3d' ? { board } : {}),
@@ -72,6 +77,7 @@ useSettings.setState({
   ...(isSize(piece) ? { piece } : {}),
   ...(motion === 'normal' || motion === 'fast' || motion === 'off' ? { motion } : {}),
   ...(confirm ? { confirm: confirm === 'true' } : {}),
+  ...(assistant ? { assistant: assistant === 'true' } : {}),
 })
 
 const RATE: Record<Motion, number> = { normal: 1, fast: 2, off: 0 }

@@ -1,6 +1,7 @@
 """Play through the screen: an own server, an own browser client, and a robot that sees only the page.
 
-The words after the command go to frontend/scripts/play.mjs.
+The words after the command go to frontend/scripts/play.mjs. With `tutorial` as the first word, somebody plays the
+tutorial instead who taps only what the golden frame surrounds (frontend/scripts/tutorial.mjs).
 """
 
 import asyncio
@@ -52,7 +53,8 @@ async def play(words: list[str], command: list[str], port: int) -> int:
         with subprocess.Popen(command, cwd=FRONTEND, env=env, stdout=quiet, stderr=quiet) as client:
             try:
                 await client_is_up(f"http://localhost:{port}")
-                robot = await asyncio.create_subprocess_exec("node", "scripts/play.mjs", *words, cwd=FRONTEND, env=env)
+                script = "scripts/tutorial.mjs" if words[:1] == ["tutorial"] else "scripts/play.mjs"
+                robot = await asyncio.create_subprocess_exec("node", script, *words, cwd=FRONTEND, env=env)
                 return await robot.wait()
             finally:
                 client.terminate()

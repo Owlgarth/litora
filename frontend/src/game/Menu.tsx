@@ -23,7 +23,7 @@ type Props = { game: Game; view: View; onWhole: () => void }
 export function Menu({ game, view, onWhole }: Props) {
   const { t } = useTranslation()
   const settings = useSettings()
-  const { style, motion, confirm, talk, change } = settings
+  const { style, motion, confirm, talk, assistant, change } = settings
   return (
     <section className="sheet menu panel" data-open-menu data-window="menu">
       <WindowHead title={t('menu.title')} />
@@ -76,12 +76,21 @@ export function Menu({ game, view, onWhole }: Props) {
         />
         {t('table.show')}
       </label>
+      <label className="flex min-h-11 items-center gap-2">
+        <input
+          type="checkbox"
+          data-action="show_assistant"
+          checked={assistant}
+          onChange={(event) => change({ assistant: event.target.checked })}
+        />
+        {t('rules:assistant')}
+      </label>
       <Link to="/" className="py-2 underline">
         {t('menu.home')}
       </Link>
-      <Bots game={game} view={view} />
+      {!game.is_tutorial && <Bots game={game} view={view} />}
       <Report game={game} />
-      <Leaving game={game} view={view} />
+      {!game.is_tutorial && <Leaving game={game} view={view} />}
       {game.is_test && <Testing game={game} view={view} />}
     </section>
   )

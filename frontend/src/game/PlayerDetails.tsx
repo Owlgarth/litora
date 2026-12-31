@@ -5,6 +5,7 @@ import type { GlyphName } from '../art/glyphs'
 import { Glyph } from '../art/icons'
 import { useGame } from '../store/game'
 import { LEVELS } from './Build'
+import { HelpMark } from './Help'
 import { nameOf, seatPaint, TRACKS } from './parts'
 
 type Piece = keyof PlayerPublic['supply']
@@ -92,6 +93,7 @@ export function PlayerDetails({ id, view, seat, pinned, right }: Props) {
         <i className="dot-seat" />
         <span>{nameOf(players, seat)}</span>
         <small>{t('game.points', { count: player.vp })}</small>
+        {pinned && <HelpMark topic="player" />}
       </h3>
       <ul className="from">
         {Object.entries(player.vp_parts)

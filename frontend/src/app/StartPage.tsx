@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api, ApiError } from '../api/client'
 import type { Game, User } from '../api/types'
 import { Page, Panel, Problem } from './Page'
+import { TutorialButton } from './TutorialButton'
 
 /** Who is signed in. Nobody is not an error: then the server answers 401. */
 async function whoAmI(): Promise<User | null> {
@@ -51,6 +52,7 @@ export function StartPage() {
     <Page ready={!games.isPending && !features.isPending}>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] items-start gap-5">
         <Play />
+        <Learn first={games.data?.length === 0} />
         <MyGames games={games.data ?? []} error={games.error} />
         <Hello user={me.data} testing={features.data?.test_tools ?? false} />
       </div>
@@ -143,6 +145,9 @@ function SignIn() {
             onSend={useCode.mutate}
           />
         </details>
+        <Link to="/rules" className="self-start py-2 underline">
+          {t('start.read_rules')}
+        </Link>
       </Panel>
     </div>
   )
@@ -173,6 +178,20 @@ function Play() {
         error={join.error}
         onSend={join.mutate}
       />
+    </Panel>
+  )
+}
+
+/** For somebody who has never played. */
+function Learn({ first }: { first: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <Panel title={t('start.learn')}>
+      <p className="text-muted">{t('start.learn_about')}</p>
+      <TutorialButton main={first} />
+      <Link to="/rules" data-action="rules" className="py-2 text-center underline">
+        {t('start.read_rules')}
+      </Link>
     </Panel>
   )
 }

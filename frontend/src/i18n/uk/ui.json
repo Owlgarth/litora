@@ -33,7 +33,10 @@
     "hello": "Привіт, {{name}}",
     "get_code": "Код для іншого пристрою",
     "sign_out": "Вийти",
-    "credits": "Символи: {{names}}, із game-icons.net, CC BY 3.0. Шрифт: Alegreya, OFL."
+    "credits": "Символи: {{names}}, із game-icons.net, CC BY 3.0. Шрифт: Alegreya, OFL.",
+    "learn": "Уперше тут?",
+    "learn_about": "Зіграй три ходи підготовленої гри. Вона покаже все крок за кроком, а наприкінці на тебе чекає перемога.",
+    "read_rules": "Читати книгу правил"
   },
   "lobby": {
     "title": "Кімната очікування",

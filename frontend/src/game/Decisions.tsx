@@ -5,6 +5,7 @@ import { Art } from '../art/Art'
 import type { Card } from '../art/icons'
 import { answer, useGame } from '../store/game'
 import { ProgressCard } from './CardsView'
+import { HelpMark, topicOfDecision } from './Help'
 import {
   CardPicker,
   CARDS,
@@ -34,7 +35,9 @@ export function DecisionSheet({ decision, view, hidden, onLook }: Props) {
   const { kind } = decision
   return (
     <section className="drawer panel" data-decision={kind} hidden={hidden}>
-      <h2>{t(`task.${kind}`)}</h2>
+      <h2>
+        {t(`task.${kind}`)} <HelpMark topic={topicOfDecision(kind)} />
+      </h2>
       <div className="discard">
         {CARDS_SHEETS.includes(kind) && <ChooseCards decision={decision} view={view} onLook={onLook} />}
         {kind === 'pick_progress_card' && <PickProgressCard decision={decision} view={view} onLook={onLook} />}
@@ -272,7 +275,9 @@ export function StealWindow({ decision, view }: { decision: OpenDecision; view: 
         aria-label={title}
         data-decision={decision.kind}
       >
-        <h2>{title}</h2>
+        <h2>
+          {title} <HelpMark topic="seven" />
+        </h2>
         <div className="victims">
           {(decision.payload.candidates as number[]).map((seat) => (
             <button

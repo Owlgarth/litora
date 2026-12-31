@@ -1,5 +1,5 @@
 /* The pictures on the progress cards. Their field fills every box, and the picture itself stays whole in the middle. */
-.game .art.scene {
+:is(.game, .rules) .art.scene {
   overflow: hidden;
   container-type: size;
   justify-items: start;
@@ -12,7 +12,7 @@
       color-mix(in srgb, var(--deck), #000 42%)
     );
 }
-.game .art.scene > svg {
+:is(.game, .rules) .art.scene > svg {
   display: block;
   /* In a very narrow box, the left part stays large and the rest is cut off. */
   width: max(100cqw, 70cqh);
@@ -23,12 +23,12 @@
   font-family: var(--font-sans);
 }
 /* Also where nothing around the picture says which deck it is. The same colours as in windows.css. */
-.game .art.scene[data-deck='science'] {
+:is(.game, .rules) .art.scene[data-deck='science'] {
   --deck: #2f5f93;
 }
-.game .art.scene[data-deck='trade'] {
+:is(.game, .rules) .art.scene[data-deck='trade'] {
   --deck: #8a6410;
 }
-.game .art.scene[data-deck='politics'] {
+:is(.game, .rules) .art.scene[data-deck='politics'] {
   --deck: #7a2f3d;
 }

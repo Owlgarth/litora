@@ -1,0 +1,169 @@
+{
+  "name": "Samouczek",
+  "progress": "Krok {{step}} z {{all}}",
+  "next": "Dalej",
+  "leave": "Wyjdź z samouczka",
+  "home": "Na stronę główną",
+  "nudge": "Jeszcze nie: najpierw krok z tego okna.",
+  "watch": {
+    "title": "Grają inni",
+    "text": "Usiądź wygodnie i patrz. Gdy ich rzut trafi w twoje pole, ty też dostaniesz karty."
+  },
+  "lesson": {
+    "welcome": {
+      "title": "Witaj w Litorze",
+      "text": "Dołączasz w środku gry, a za trzy tury ją wygrasz. Kości są przygotowane, więc nic nie może pójść źle. To okno mówi, co zrobić, a złota ramka pokazuje gdzie."
+    },
+    "map": {
+      "title": "Mapa",
+      "text": "Każde pole daje surowiec, gdy wypadnie jego liczba. Twoje budynki stoją na rogach i zbierają z każdego pola, którego dotykają. Masz dwa miasta i dwie wioski w kolorze twojego znaku w lewym górnym rogu. Pola ze znakiem zapytania są jeszcze nieznane."
+    },
+    "players": {
+      "title": "Kto prowadzi",
+      "text": "Liczba na każdym znaku to punkty zwycięstwa. Masz ich 7. **Wygrywa ten, kto ma 15 w swojej turze.** Wskaż gracza, żeby zobaczyć o nim wszystko. {{bo}} ma 6, z czego 2 daje Wielki szlak. Wkrótce będzie twój."
+    },
+    "hand": {
+      "title": "Twoje karty",
+      "text": "Po lewej jest pięć surowców: [lumber] drewno, [brick] glina, [wool] wełna, [grain] zboże i [ore] żelazo. Z nich budujesz. Po prawej są towary, które dają tylko miasta: [paper] pergamin, [cloth] jedwab i [coin] monety. Nimi ulepszasz swoje miasta."
+    },
+    "raiders": {
+      "title": "Zagrożenie z morza",
+      "text": "Flota najeźdźców płynie ku wyspie i zostały jej tylko **2 kroki**. Miecze pokazują jej siłę: 4, po jednym za każde miasto na mapie. Tarcza pokazuje siłę wszystkich strażników razem: też 4. To akurat wystarcza."
+    },
+    "roll": {
+      "title": "Zaczyna się twoja tura",
+      "text": "Każda tura zaczyna się od kości.",
+      "do": "Rzuć kośćmi."
+    },
+    "dice": {
+      "title": "9: czas zbiorów",
+      "text": "Fioletowa kość omenów i jasna zwykła kość dają razem 9. Każde pole z dziewiątką przynosi karty. Twoje miasta dają ci 2 [brick] gliny z glinianek oraz 1 [ore] żelazo i 1 [coin] monetę z wyżyny. Wioska dałaby tylko 1 kartę."
+    },
+    "event_die": {
+      "title": "Karta dla ciebie",
+      "text": "Trzecia kość pokazuje wydarzenie. Tym razem to [trade] handel. Twój handel ma poziom 2, a kość omenów pokazuje 3. To wystarczająco mało, więc dobierasz kartę postępu: **Handlarz**. Twoje karty postępu leżą w lewym dolnym rogu. Wskaż kartę, żeby ją przeczytać."
+    },
+    "road": {
+      "title": "Zbuduj drogę",
+      "text": "Drogi prowadzą do miejsc na nowe wioski. Jedna kosztuje 1 [brick] glinę i 1 [lumber] drewno.",
+      "do": "Otwórz okno z narzędziami w lewym dolnym rogu, wybierz drogę i dotknij zaznaczonej trasy."
+    },
+    "village": {
+      "title": "Nowa wioska",
+      "text": "Twoja droga dotarła do brzegu. Wioska daje **1 punkt**, a od teraz także karty. Potrzebuje wolnego rogu przy twojej drodze, a na sąsiednim rogu nie może stać żaden budynek.",
+      "do": "Wybierz wioskę i dotknij zaznaczonego rogu. Możesz też od razu dotknąć rogu."
+    },
+    "ship": {
+      "title": "W drogę przez morze",
+      "text": "Statek to droga na morzu. Kosztuje 1 [lumber] drewno i 1 [wool] wełnę. Statek, który dotrze do nieodkrytego pola, odwraca je, a ty dostajesz 1 kartę tego, co tam jest.",
+      "do": "Zbuduj statek w stronę nieznanej wyspy."
+    },
+    "city": {
+      "title": "Z wioski miasto",
+      "text": "Nowe pole to łąka, a za odkrycie masz 1 [wool] wełnę. Teraz twoja wioska między borem a wyżyną stanie się miastem: **jeszcze 1 punkt** i 2 karty z każdego pola. Tylko miasta dają towary.",
+      "do": "Wybierz miasto i dotknij zaznaczonej wioski. Kosztuje to 2 [grain] zboża i 3 [ore] żelaza."
+    },
+    "recruit": {
+      "title": "Tarcza pęka",
+      "text": "Spójrz na górę: miast jest teraz 5, więc siła najeźdźców wzrosła do 5, a wy macie tylko 4. Gdyby wylądowali teraz, gracz z najsłabszą obroną straciłby miasto. Potrzebny jest jeszcze jeden strażnik.",
+      "do": "Otwórz narzędzia, przejdź do strażników i zwerbuj jednego za 1 [wool] wełnę i 1 [ore] żelazo."
+    },
+    "harbor": {
+      "title": "Wymiana w porcie",
+      "text": "Nowy strażnik jeszcze odpoczywa, a obudzenie go kosztuje 1 [grain] zboże. Zboża nie masz, za to masz 3 [lumber] drewna za dużo. Bank bierze 4 takie same karty za 1. Twoja wioska przy przystani 3:1 obniża cenę do 3.",
+      "do": "Otwórz wymianę. Oddaj 3 drewna, wybierz 1 zboże i wymień z bankiem."
+    },
+    "wake": {
+      "title": "Obudź strażnika",
+      "text": "Wyspy bronią tylko aktywni strażnicy. Ten, który odpoczywa, jest blady, a aktywny ma twój kolor.",
+      "do": "Dotknij małego przycisku nad przyciskiem końca tury. Obudzi strażnika za 1 [grain] zboże."
+    },
+    "end_turn": {
+      "title": "Wyspa jest bezpieczna",
+      "text": "5 na 5: przy równych siłach wygrywają obrońcy. 3 z tych 5 są twoje. Karty są wydane, więc to koniec twojej tury.",
+      "do": "Zakończ turę."
+    },
+    "offer": {
+      "title": "Oferta dla ciebie",
+      "text": "{{bo}} rzuca 6, a ty dostajesz 4 [grain] zboża za nic. Najeźdźcy płyną dalej: został 1 krok. A do tego {{bo}} proponuje wymianę: 2 [brick] gliny za 1 [grain] zboże. Gracze mogą wymieniać się wszystkim, na co się zgodzą.",
+      "do": "Przyjmij ofertę."
+    },
+    "roll_attack": {
+      "title": "Już tu są",
+      "text": "{{nils}} rzuca 11, a twoje łąki dają [wool] wełnę i [cloth] jedwab. Teraz znowu twoja tura, a najeźdźcy stoją u brzegu. Jeśli kość wydarzeń pokaże statek, zaatakują.",
+      "do": "Rzuć kośćmi."
+    },
+    "attack": {
+      "title": "Atak odparty",
+      "text": "5 na 5, więc wyspa się obroniła. Twój wkład jest największy i za to masz **Wawrzyn bohatera i 1 punkt**. Po ataku wszyscy strażnicy odpoczywają, a flota zaczyna od nowa. Pierwszy atak sprowadza też na mapę [bandit] bandytę i [corsair] korsarza."
+    },
+    "rally": {
+      "title": "Zagraj kartę postępu",
+      "text": "Twoi strażnicy śpią. Możesz budzić każdego za 1 [grain] zboże, ale masz lepszy sposób: **Mobilizacja** budzi wszystkich za darmo.",
+      "do": "Dotknij kart postępu w lewym dolnym rogu i zagraj Mobilizację."
+    },
+    "rampart": {
+      "title": "Chroń swoje karty",
+      "text": "Masz dużo kart. Gdy wypadnie 7, każdy, kto ma ich więcej niż 7, oddaje połowę. Mur pod miastem podnosi twój limit o 2.",
+      "do": "Zbuduj mur pod zaznaczonym miastem za 2 [brick] gliny."
+    },
+    "improve": {
+      "title": "Ulepsz swoje miasta",
+      "text": "Towary rozwijają trzy dziedziny. Handel kosztuje [cloth] jedwab, a poziom 3 wymaga 3. Im wyższy poziom, tym częściej dobierasz karty, a poziom 3 daje zdolność: wymieniasz 2 takie same towary na 1 dowolną kartę.",
+      "do": "Dotknij wagi w lewym dolnym rogu i kup poziom 3."
+    },
+    "trader": {
+      "title": "Zatrudnij kramarza",
+      "text": "Karta, którą masz, jest warta punkt. Kramarz staje na polu obok twojego budynku. Masz **1 punkt** i wymieniasz surowiec z tego pola 2:1, dopóki ktoś inny nie zagra Handlarza.",
+      "do": "Zagraj Handlarza i postaw kramarza na zaznaczonym borze."
+    },
+    "end_turn_2": {
+      "title": "9 kart, wszystkie bezpieczne",
+      "text": "Masz 11 punktów. Na ręce zostało 9 kart, a z murem to dokładnie twój limit.",
+      "do": "Zakończ turę."
+    },
+    "seven": {
+      "title": "Wypada siódemka",
+      "text": "{{bo}} rzuca 7 i zbiorów nie ma. {{nils}} ma 10 kart i oddaje 5. Ty dzięki murowi nie tracisz żadnej. Potem {{bo}} stawia [bandit] bandytę na twoim polu uprawnym i kradnie ci 1 kartę. Dopóki bandyta tam stoi, to pole nic nie daje."
+    },
+    "roll_last": {
+      "title": "Twoja trzecia tura",
+      "text": "Masz 11 punktów i brakuje ci 4. Ta tura wystarczy na wszystkie.",
+      "do": "Rzuć kośćmi."
+    },
+    "chase": {
+      "title": "Przegoń bandytę",
+      "text": "Twój weteran stoi obok bandyty i jest aktywny od początku tej tury, więc może działać. Do tego kradniesz kartę komuś, kto ma budynek w nowym miejscu. Potem strażnik odpoczywa.",
+      "do": "Dotknij weterana obok bandyty, wybierz „Przegoń bandytę” i wyślij go tam, gdzie mieszka {{bo}}."
+    },
+    "ability": {
+      "title": "Użyj swojej zdolności",
+      "text": "Łup od gracza {{bo}} to 1 [cloth] jedwab, więc masz teraz 3. Następny poziom handlu kosztuje 4. Dzięki nowej zdolności na ostatni wystarczą 2 [coin] monety.",
+      "do": "Otwórz wymianę. Oddaj 2 monety, wybierz 1 jedwab i wymień z bankiem."
+    },
+    "capital": {
+      "title": "Załóż stolicę",
+      "text": "Kto pierwszy osiągnie poziom 4 którejś dziedziny, zamienia jedno ze swoich miast w stolicę: **jeszcze 2 punkty**. Najeźdźcy nigdy jej nie zabiorą. Ten tytuł może ci odebrać tylko ktoś, kto pierwszy dojdzie do poziomu 5.",
+      "do": "Kup poziom 4 handlu i dotknij zaznaczonego miasta."
+    },
+    "free_roads": {
+      "title": "Wielki szlak",
+      "text": "13 punktów. Najdłuższa linia dróg i statków jest warta 2. {{bo}} ma 7 z rzędu, a ty 6. Karta **Dwa szlaki** buduje 2 za darmo.",
+      "do": "Zagraj kartę Dwa szlaki."
+    },
+    "free_road_1": {
+      "title": "Pierwsza darmowa droga",
+      "text": "Z nią masz 7, tyle samo co {{bo}}. To jeszcze za mało: przy remisie Wielki szlak zostaje u tego, kto go ma.",
+      "do": "Dotknij zaznaczonej trasy."
+    },
+    "free_road_2": {
+      "title": "Ostatnia droga",
+      "text": "8 z rzędu i Wielki szlak jest twój. {{bo}} traci 2 punkty, a ty je dostajesz.",
+      "do": "Dotknij zaznaczonej trasy i wygraj."
+    },
+    "victory": {
+      "title": "Wygrywasz!",
+      "text": "15 punktów: miasta, wioski, stolica, Wielki szlak, wawrzyn, kramarz i karta z punktem. Znasz już wszystko, co najważniejsze. W prawdziwej grze znak zapytania jeszcze raz wyjaśni każdą rzecz, a wszystkie szczegóły są w księdze zasad."
+    }
+  }
+}

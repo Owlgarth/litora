@@ -1,5 +1,5 @@
 import type { components } from './generated/openapi'
-import type { ColorKey, Features, Game, Scenario, Situation, User } from './types'
+import type { ColorKey, Features, Game, Lesson, Scenario, Situation, User } from './types'
 
 /** The server refused a request, or did not answer at all. `t('errors:' + code)` has a sentence for the code. */
 export class ApiError extends Error {
@@ -71,6 +71,9 @@ export const api = {
   endGame: (id: string) => request<undefined>('POST', `/games/${id}/end`),
   dice: (id: string) => request<{ counts: Record<number, number> }>('GET', `/games/${id}/dice`),
   report: (id: string, text: string) => request<undefined>('POST', `/games/${id}/reports`, { text }),
+
+  lessons: () => request<Lesson[]>('GET', '/tutorial/lessons'),
+  startTutorial: () => request<Game>('POST', '/tutorial/games'),
 
   situations: () => request<Situation[]>('GET', '/test/situations'),
   createTestGame: (situation: string) => request<Game>('POST', '/test/games', { situation }),

@@ -1,0 +1,164 @@
+/* The box of the tutorial stands below the players, where nothing else opens. The frame lies over everything. */
+.in-text {
+  display: inline-block;
+  vertical-align: -0.24em;
+}
+.in-text > * {
+  width: 1.3em !important;
+  height: 1.3em !important;
+}
+.game .guide {
+  position: absolute;
+  z-index: 3;
+  top: calc(calc(262 * var(--u)) + var(--safe-top));
+  left: calc(12 * var(--u));
+  width: calc(332 * var(--u));
+  max-height: calc(
+    100dvh - calc(262 * var(--u)) - var(--tall) - calc(20 * var(--u)) - var(--safe-top) - var(--safe-bottom)
+  );
+  overflow: auto;
+  display: grid;
+  gap: calc(9 * var(--u));
+  padding: calc(16 * var(--u)) calc(18 * var(--u)) calc(18 * var(--u));
+  border-color: var(--color-gold);
+  line-height: 1.32;
+}
+.guide .done {
+  position: absolute;
+  inset: 0 0 auto;
+  height: max(3px, calc(4 * var(--u)));
+  background: #ffffff1f;
+}
+.guide .done i {
+  display: block;
+  height: 100%;
+  background: var(--color-gold);
+  transition: width 0.3s;
+}
+.guide > small {
+  display: flex;
+  justify-content: space-between;
+}
+.guide > small a {
+  text-decoration: underline;
+}
+.guide > [role='status'] {
+  display: grid;
+  gap: calc(8 * var(--u));
+  animation: fade 0.25s;
+}
+.guide h2 {
+  font-size: max(18px, calc(26 * var(--u)));
+}
+.guide strong {
+  color: var(--color-gold);
+}
+/* What has to be done now stands out from what only explains. */
+.guide .task {
+  padding: calc(9 * var(--u)) calc(12 * var(--u));
+  border-left: max(3px, calc(4 * var(--u))) solid var(--color-gold);
+  border-radius: calc(3 * var(--u));
+  background: #e9cf951f;
+  font-weight: 700;
+}
+.guide .nudge {
+  color: #ffd27a;
+  font-weight: 700;
+  animation: shake 0.4s;
+}
+.guide .after {
+  display: grid;
+  gap: calc(8 * var(--u));
+}
+.guide .after > * {
+  display: grid;
+  place-items: center;
+  min-height: max(44px, calc(48 * var(--u)));
+  border-radius: 6px;
+  background: var(--color-sand);
+  box-shadow: inset 0 0 0 1px #ffffff1f;
+  font-weight: 700;
+}
+.guide .after > .main {
+  background: linear-gradient(#f3d48c, #c4933a);
+  color: #2a1c05;
+}
+.guide-frame {
+  position: fixed;
+  z-index: 12;
+  top: 0;
+  left: 0;
+  border: max(3px, calc(3 * var(--u))) solid #ffd778;
+  border-radius: calc(12 * var(--u));
+  box-shadow:
+    0 0 0 max(2px, calc(2 * var(--u))) #1d1405b0,
+    0 0 calc(22 * var(--u)) calc(4 * var(--u)) #ffcf6099;
+  pointer-events: none;
+  animation: guide-beat 1.5s ease-in-out infinite;
+  transition:
+    transform 0.22s ease-out,
+    width 0.22s ease-out,
+    height 0.22s ease-out;
+}
+.guide-frame[hidden] {
+  display: none;
+}
+.guide-frame svg {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + calc(8 * var(--u)));
+  width: calc(40 * var(--u));
+  translate: -50%;
+  fill: #ffd778;
+  stroke: #1d1405;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  animation: guide-point 0.9s ease-in-out infinite alternate;
+}
+.guide-frame.from-below svg {
+  top: calc(100% + calc(8 * var(--u)));
+  bottom: auto;
+  rotate: 180deg;
+}
+@keyframes guide-beat {
+  50% {
+    border-color: #fff3cf;
+  }
+}
+@keyframes guide-point {
+  to {
+    transform: translateY(calc(-10 * var(--u)));
+  }
+}
+[data-motion='off'] .guide-frame,
+[data-motion='off'] .guide-frame svg,
+[data-motion='off'] .guide .nudge {
+  animation: none;
+  transition: none;
+}
+/* On a screen held upright, the box lies across the screen between the players and the map, and everything that opens
+   there begins below it. */
+@media (max-aspect-ratio: 1/1) {
+  .game .guide {
+    --box: calc(250 * var(--u));
+    top: calc(calc(192 * var(--u)) + var(--safe-top));
+    right: calc(12 * var(--u));
+    width: auto;
+    max-height: var(--box);
+    gap: calc(6 * var(--u));
+    padding: calc(12 * var(--u)) calc(16 * var(--u));
+  }
+  .game .map:has(.guide) {
+    .flat,
+    .solid {
+      padding-top: calc(calc(446 * var(--u)) + var(--safe-top));
+    }
+    .offer-tray,
+    .played {
+      top: calc(calc(450 * var(--u)) + var(--safe-top));
+    }
+    .drawer {
+      max-height: calc(100dvh - var(--tall) - calc(456 * var(--u)) - var(--safe-top) - var(--safe-bottom));
+    }
+  }
+}

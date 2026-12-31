@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Glyph, GlyphAt } from '../art/icons'
 import { pace } from '../settings'
 import { closeMoment, openDrawer, useGame } from '../store/game'
+import { HelpMark } from './Help'
 import type { AttackMoment } from './moment'
 import { nameOf, seatPaint } from './parts'
 
@@ -35,7 +36,9 @@ export function AttackBox({ moment }: { moment: AttackMoment }) {
         aria-modal
         aria-label={t('attack.title')}
       >
-        <h2>{t('attack.title')}</h2>
+        <h2>
+          {t('attack.title')} <HelpMark topic="raiders" />
+        </h2>
         <button className="picture" aria-label={t('attack.skip')} onClick={() => setShown(true)}>
           <Scene burning={!won} />
         </button>

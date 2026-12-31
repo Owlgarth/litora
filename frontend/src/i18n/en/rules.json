@@ -1,0 +1,274 @@
+{
+  "title": "Rulebook",
+  "lead": "Build Villages and Cities, explore the islands, and hold the coast against the Raiders. Everything that you need to know, with pictures.",
+  "contents": "Contents",
+  "print": "Print or save as PDF",
+  "play": "Play the tutorial",
+  "back": "All topics",
+  "book": "Open the whole rulebook",
+  "explain": "Explain: {{topic}}",
+  "tip": "Tip",
+  "see": "See also",
+  "assistant": "Show question marks that explain the game",
+  "now": {
+    "title": "Right now",
+    "setup": "Everybody places the first buildings. The marked places are free. Look for good numbers and for different kinds of land.",
+    "roll": "Your turn begins. Roll the dice. Only the card Loaded Fortune can be played before that.",
+    "act": "Trade, build, improve your Cities, recruit and wake Wardens, and play progress cards, in any order. A golden number at the tools shows how many things you can pay now. When you are done, end your turn.",
+    "others": "Somebody else plays. You get cards from their rolls, and you can trade with them once they have rolled.",
+    "decide": "The game waits for a decision of yours. Until then, nobody can go on.",
+    "waiting": "Another player has to decide something first. The game goes on by itself.",
+    "over": "The game is over. The result shows where everybody's points come from."
+  },
+  "place": {
+    "of": "{{piece}} of {{name}}",
+    "mine": "Your {{piece}}",
+    "tile": "{{terrain}}, {{number}}",
+    "odds_one": "On average, this number comes once in 36 rolls.",
+    "odds_other": "On average, this number comes {{count}} times in 36 rolls.",
+    "hidden": "Nobody knows yet what lies here. The first Ship or Road at one of its corners turns the Tile over.",
+    "blocked": "The Bandit stands here, so this Tile brings nothing."
+  },
+  "table": {
+    "source": "What",
+    "points": "Points",
+    "land": "Land",
+    "price": "Price",
+    "level": "Level",
+    "omen": "Omen die",
+    "never": "never",
+    "nothing": "nothing",
+    "choice_one": "{{count}} resource of your choice",
+    "choice_other": "{{count}} resources of your choice",
+    "copies": "{{count}}×",
+    "resting": "resting",
+    "awake": "awake"
+  },
+  "topic": {
+    "goal": {
+      "title": "The goal",
+      "lead": "Whoever has 15 Victory Points in their own turn wins at once.",
+      "points": {
+        "1": "Everybody can always see all points. There are no secret ones.",
+        "2": "If you reach the goal in somebody else's turn, you win when your own turn begins, if you still have enough points then.",
+        "3": "The host can choose another goal before the game starts."
+      },
+      "tip": "There are many ways to 15. Nobody needs all of them, but nobody wins with Villages alone."
+    },
+    "map": {
+      "title": "The map",
+      "lead": "The land is made of Tiles. You build on their corners and sides.",
+      "points": {
+        "1": "A **Tile** brings one kind of card. Which one depends on the land. The Wasteland brings nothing.",
+        "2": "The **number** on a Tile says when it brings cards. The more dots below it, the more often it is rolled. 6 and 8 come most often.",
+        "3": "A **Crossing** is a corner. Villages, Cities and Wardens stand here, and only one piece fits on each.",
+        "4": "A **Path** is a side. Roads lie on land, Ships at sea. On the coast, both are possible."
+      }
+    },
+    "setup": {
+      "title": "The first buildings",
+      "lead": "Everybody starts with one Village and one City on the home island.",
+      "points": {
+        "1": "**First round:** one after another, each player places a Village and a Road beside it.",
+        "2": "**Second round:** in the opposite order, each player places a City and a Road beside it. So whoever was last is now first.",
+        "3": "On the coast, a Ship can take the place of the Road.",
+        "4": "The City brings 1 resource from each Tile around it at once. The Village brings nothing yet."
+      },
+      "tip": "Look for 6, 8, 5 and 9, and for different kinds of land. Grain and Iron pay for Cities."
+    },
+    "turn": {
+      "title": "Your turn",
+      "lead": "First you roll, then everybody harvests, then you act.",
+      "points": {
+        "1": "**Roll** all three dice. The Event die counts first. After that, the numbers bring cards, or a 7 brings trouble.",
+        "2": "**Act:** trade, build, improve your Cities, recruit, wake and move Wardens, and play progress cards. You choose the order, and you can do as much as you can pay.",
+        "3": "**End your turn.** If you hold more than 4 progress cards, you first have to play some or put them back.",
+        "4": "**When others play**, you get cards from their rolls too. You can answer their offers, and make offers to them."
+      }
+    },
+    "dice": {
+      "title": "The three dice",
+      "lead": "Two dice bring the harvest. The third one brings an event.",
+      "points": {
+        "1": "The purple **Omen die** and the light **Plain die** are added up. Every Tile with this number brings cards.",
+        "2": "Three sides of the **Event die** show a [ship] ship. Then the Raiders sail one step closer.",
+        "3": "The other sides show [science] Scholarship, [trade] Commerce and [politics] Statecraft. Then everybody who has improved this track may draw a progress card, in every player's turn.",
+        "4": "The Omen die decides who draws: it has to be low enough for your level. The table shows how low."
+      }
+    },
+    "harvest": {
+      "title": "The harvest",
+      "lead": "A roll brings cards to everybody with a building at a Tile with this number, whoever has rolled.",
+      "points": {
+        "1": "A **Village** gets 1 card from each of these Tiles, and a **City** gets 2.",
+        "2": "Only Cities bring commodities: [paper] Parchment from Woodland, [cloth] Silk from Meadows and [coin] Coins from Highlands.",
+        "3": "A Tile with the [bandit] Bandit brings nothing.",
+        "4": "If the bank has too few cards of a kind for everybody, nobody gets this kind. If only one player should get it, they take what is left."
+      }
+    },
+    "hand": {
+      "title": "Your cards",
+      "lead": "With resources you build. With commodities you improve your Cities.",
+      "points": {
+        "1": "**Resources:** [lumber] Timber, [brick] Clay, [wool] Fleece, [grain] Grain and [ore] Iron.",
+        "2": "**Commodities:** [paper] Parchment, [cloth] Silk and [coin] Coins. Only Cities bring them.",
+        "3": "Beside your cards stands how many are safe: 7, and 2 more for each Rampart. This matters only when a 7 is rolled.",
+        "4": "The others see how many cards you hold, but not which ones."
+      }
+    },
+    "costs": {
+      "title": "What everything costs",
+      "lead": "You pay with the cards in your hand, and they go back to the bank.",
+      "points": {
+        "1": "A level of a **City improvement** costs as many commodities as its number: level 1 costs 1, level 5 costs 5.",
+        "2": "You can build only what you still have. Everybody starts with 15 Roads, 15 Ships, 5 Villages, 4 Cities, 3 Ramparts and 6 Wardens: 2 of each level.",
+        "3": "If a card is missing, trade with the other players, with the bank, or at a harbor."
+      }
+    },
+    "road": {
+      "title": "Roads and the Great Road",
+      "lead": "Roads lead to new places for Villages.",
+      "points": {
+        "1": "A Road costs 1 [brick] Clay and 1 [lumber] Timber.",
+        "2": "It has to continue one of your Roads or start at one of your buildings. You cannot build on past a building or a Warden of somebody else.",
+        "3": "The **Great Road** goes to the longest line of at least 5 Roads and Ships and brings **2 points**. Side branches do not count.",
+        "4": "To take it from somebody, your line has to be longer. A tie is not enough.",
+        "5": "A building or a Warden of another player on your line cuts it in two."
+      }
+    },
+    "village": {
+      "title": "Villages",
+      "lead": "A Village brings 1 point, and 1 card whenever a Tile beside it is rolled.",
+      "points": {
+        "1": "It costs 1 [brick] Clay, 1 [lumber] Timber, 1 [wool] Fleece and 1 [grain] Grain.",
+        "2": "It needs a free Crossing at one of your Roads or Ships.",
+        "3": "No building may stand on a neighbouring Crossing, whoever owns it. So at least one Crossing stays free between two buildings.",
+        "4": "You have 5 Villages. When one becomes a City, you get its piece back."
+      }
+    },
+    "city": {
+      "title": "Cities",
+      "lead": "A City brings 1 more point and 2 cards instead of 1. And it opens the way to everything else.",
+      "points": {
+        "1": "A Village becomes a City for 2 [grain] Grain and 3 [ore] Iron.",
+        "2": "Clay Pits and Farmland bring 2 equal resources. Woodland, Meadows and Highlands bring 1 resource and 1 commodity.",
+        "3": "With **commodities** you improve your Cities. That brings progress cards, abilities and Capitals.",
+        "4": "Each City also makes the Raiders 1 stronger. Whoever builds Cities needs Wardens."
+      },
+      "tip": "Make your first extra City early. Without commodities you hardly draw any progress cards."
+    },
+    "rampart": {
+      "title": "Ramparts",
+      "lead": "Each Rampart keeps 2 more of your cards safe when a 7 is rolled.",
+      "points": {
+        "1": "It costs 2 [brick] Clay and stands under one of your Cities.",
+        "2": "Each City can have one, and you can have 3 in total. Your limit grows from 7 to 9, 11 and 13 cards.",
+        "3": "It does not help against the Raiders. If they take the City, the Rampart goes back to your supply."
+      }
+    },
+    "ship": {
+      "title": "Ships",
+      "lead": "A Ship is a Road at sea. It takes you to the other islands.",
+      "points": {
+        "1": "It costs 1 [lumber] Timber and 1 [wool] Fleece.",
+        "2": "It starts at one of your buildings on the coast, or continues one of your Ships.",
+        "3": "Roads and Ships connect only where one of your own buildings stands.",
+        "4": "Once in your turn, you can move a Ship with a loose end to another place for free. It must not be a Ship that you built in this turn.",
+        "5": "Beside the [corsair] Corsair, no Ship can be built or moved."
+      }
+    },
+    "islands": {
+      "title": "Unknown islands",
+      "lead": "Beyond the home island lie Uncharted Tiles. Whoever sails there finds out what they are.",
+      "points": {
+        "1": "A Tile is turned over as soon as a Ship or a Road reaches one of its corners. The player who did it gets 1 card of what is there.",
+        "2": "Your first Village on each other island brings an **Explorer's Mark**, which is 1 more point.",
+        "3": "**Gold Fields** exist only out there. A Village takes 1 resource of your choice from them, and a City takes 2."
+      }
+    },
+    "trade": {
+      "title": "Trading",
+      "lead": "Swap what you have too much of for what you need.",
+      "points": {
+        "1": "**With players:** the one whose turn it is trades with the others, and they can make offers too. Resources and commodities can be mixed freely. Progress cards cannot be traded.",
+        "2": "**With the bank:** 4 equal cards for any 1 card.",
+        "3": "**Harbors:** with a building at a general harbor you give only 3. At a harbor for one resource you give 2 of this resource.",
+        "4": "**The Trader** from the progress card of the same name lets you trade the resource of its Tile 2:1. It also brings 1 point, until somebody else takes it.",
+        "5": "With Commerce level 3, 2 equal commodities are enough for any 1 card."
+      }
+    },
+    "improve": {
+      "title": "City improvements",
+      "lead": "With commodities you raise three tracks. The higher your level, the more often you draw progress cards.",
+      "points": {
+        "1": "Level 1 costs 1 commodity of the track, level 2 costs 2, and so on up to 5. You need at least one City.",
+        "2": "Level 3 of each track brings an ability that you never lose.",
+        "3": "Whoever reaches **level 4** of a track first makes one of their Cities its **Capital**: 2 more points, and safe from the Raiders.",
+        "4": "Whoever reaches **level 5** first keeps the Capital for good, or takes it from the player who has it.",
+        "5": "For levels 4 and 5 you need a City that is no Capital yet. Only the holder of the track's Capital can go to level 5 without one."
+      }
+    },
+    "progress": {
+      "title": "Progress cards",
+      "lead": "Each card brings one special advantage in your own turn.",
+      "points": {
+        "1": "You draw one when the Event die shows a track that you have improved and the Omen die is low enough. The best defenders against the Raiders can draw one too, if they are equally strong.",
+        "2": "After your roll you can play as many as you like, even one that you have just drawn. Only Loaded Fortune is played before the roll.",
+        "3": "You can keep 4. If you get more in somebody else's turn, you put some back at once. In your own turn, you have time until its end.",
+        "4": "Cards with a point are shown at once and stay with you. They do not count towards the 4.",
+        "5": "The others see how many cards you hold, but not which ones."
+      }
+    },
+    "wardens": {
+      "title": "Wardens",
+      "lead": "Wardens defend the island and drive away the Bandit. They bring no cards and no points by themselves.",
+      "points": {
+        "1": "**Recruit** a Militia for 1 [wool] Fleece and 1 [ore] Iron. It needs a free Crossing at one of your Roads or Ships, and it rests at first.",
+        "2": "**Wake** it for 1 [grain] Grain. Only Wardens that are awake count when the Raiders attack.",
+        "3": "**Promote** it for 1 [wool] Fleece and 1 [ore] Iron, one level in each turn. Militia have strength 1, Veterans 2 and Champions 3. Champions need Statecraft level 3.",
+        "4": "**Act** with a Warden that was awake when you began to act in this turn: move it along your Roads and Ships, push a weaker Warden away, or chase away the Bandit or the Corsair. Then it rests.",
+        "5": "Others cannot build past your Warden, and it cuts their Great Road."
+      }
+    },
+    "raiders": {
+      "title": "The Raider fleet",
+      "lead": "The Raiders attack all players together. Whoever helps least pays for it.",
+      "points": {
+        "1": "The fleet sails 1 step whenever the Event die shows a [ship] ship. After 7 steps it attacks at once, before the harvest.",
+        "2": "[swords] **Their strength** is the number of all Cities on the map. [shield] **Your defence** is the strength of all Wardens that are awake, of all players together.",
+        "3": "**If the Raiders are stronger**, the player with the weakest defence loses a City: it becomes a Village again. In a tie, each of them loses one. Capitals are safe, and whoever has no other City is left out.",
+        "4": "**If the defence is at least as strong**, the best defender gets a [laurel] Hero's Laurel, which is 1 point. In a tie, each of them draws a progress card instead.",
+        "5": "After that, all Wardens rest and the fleet starts again. The first attack also brings the [bandit] Bandit and the [corsair] Corsair onto the map."
+      },
+      "tip": "Compare the swords and the shield at the top. If the shield is broken, the Raiders would win right now."
+    },
+    "seven": {
+      "title": "A 7: Bandit and Corsair",
+      "lead": "A 7 brings no harvest. Whoever holds too many cards loses half of them.",
+      "points": {
+        "1": "Everybody with more cards than are safe gives back half of them, rounded down. 7 cards are safe, and 2 more for each Rampart.",
+        "2": "The player who rolled moves the [bandit] **Bandit** to another Tile on land, or the [corsair] **Corsair** to another one at sea.",
+        "3": "Then they steal 1 random card from a player who has a building at the Bandit's new Tile, or a Ship beside the Corsair's.",
+        "4": "A Tile with the Bandit brings nothing. Beside the Corsair, Ships cannot be built or moved.",
+        "5": "A Warden beside one of them can chase it away. Before the first attack of the Raiders, neither of them is on the map."
+      },
+      "tip": "Spend your cards before you end your turn. 7 is the number that is rolled most often."
+    },
+    "player": {
+      "title": "The signs of the players",
+      "lead": "At the left you see what everybody may know about each player. Point at a sign, or tap it, to see all the details.",
+      "points": {
+        "1": "The large number shows the **Victory Points**.",
+        "2": "[hand] **Cards in hand**. Red means more than are safe when a 7 is rolled.",
+        "3": "[progress] **Progress cards** in hand.",
+        "4": "[shield] **Defence**: the strength of the Wardens that are awake.",
+        "5": "[route] The **longest line** of Roads and Ships. Gold means that this player has the Great Road.",
+        "6": "A golden frame shows whose turn it is. In the details you see where the points come from, which pieces are left, and how far the improvements are."
+      }
+    },
+    "cards": {
+      "title": "All 25 progress cards",
+      "lead": "Each of the three decks has 18 cards. The number says how many copies there are."
+    }
+  }
+}

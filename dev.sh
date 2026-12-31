@@ -177,6 +177,7 @@ proof() {
         lobby) with_db lobby_play "${@:2}" ;;
         live) with_db live_play "${@:2}" ;;
         situations) with_db situation_play "${@:2}" ;;
+        tutorial) with_db tutorial_play "${@:2}" ;;
         play) with_db screen_play "${@:2}" ;;
         "" | -*) die "which proof? Run ./dev.sh for the list" ;;
         *) tool examples "$1" ;;
@@ -221,6 +222,7 @@ check() {
         [ ! -f tools/situation_play.py ] || step "situations" proof situations
         step "tutorial" proof tutorial
         [ ! -f tools/screen_play.py ] || step "screen" proof play
+        step "tutorial on the screen" proof play tutorial
     fi
     if [ -f frontend/package.json ]; then
         step "names" proof names

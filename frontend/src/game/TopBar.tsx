@@ -3,6 +3,7 @@ import type { View } from '../api/types'
 import type { GlyphName } from '../art/glyphs'
 import { Die, EventIcon, Glyph } from '../art/icons'
 import { openSide, useGame, type Side } from '../store/game'
+import { HelpMark } from './Help'
 import { HintButton } from './Hint'
 import { nameOf, total } from './parts'
 
@@ -41,8 +42,10 @@ export function Top({ view }: { view: View }) {
               <i />
             </>
           )}
+          <HelpMark topic="dice" />
         </div>
         <Raiders view={view} />
+        <HelpMark topic="raiders" />
         {game?.is_test && <b className="test-mark">{t('test.mark')}</b>}
       </header>
       {/* Always there, so that screen readers hear what changes. Without anything to see, it takes no room. */}
@@ -109,14 +112,14 @@ type ToolsProps = {
 /** The small buttons at the top right. Each opens a window at the right side, and always stands at the same place. */
 export function Tools({ side, news, messages }: ToolsProps) {
   const { t } = useTranslation()
-  const tool = (opens: Side, symbol: GlyphName, name: string, more: object, count = 0) => (
+  const tool = (opens: Side, symbol: GlyphName | null, name: string, more: object, count = 0) => (
     <HintButton
       name={name}
       aria-pressed={side === opens}
       onClick={() => openSide(side === opens ? null : opens)}
       {...more}
     >
-      <Glyph name={symbol} size={28} />
+      {symbol ? <Glyph name={symbol} size={28} /> : <b className="question">?</b>}
       {/* What people write counts more than what happens: gold. */}
       {count > 0 && <sup className={opens === 'talk' ? 'spoken' : ''}>{count}</sup>}
     </HintButton>
@@ -133,6 +136,7 @@ export function Tools({ side, news, messages }: ToolsProps) {
       )}
       {tool('dice', 'dice', t('stats.title'), { 'data-stats': true, about: t('stats.open') })}
       {tool('info', 'info', t('about.title'), { 'data-info': true })}
+      {tool('help', null, t('rules:title'), { 'data-rules': true })}
       {tool('menu', 'menu', t('menu.title'), { 'data-menu': true })}
     </nav>
   )
