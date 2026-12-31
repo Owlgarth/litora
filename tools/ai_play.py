@@ -33,6 +33,7 @@ class FakeService:
     slow             answer after `delay_s` seconds
     nonsense         something that is no answer
     nothing          no command
+    resting          the command of Medium, and that the AI does not think for itself
     illegal, strange a command that the engine refuses, and one that does not exist
     """
 
@@ -73,7 +74,8 @@ class FakeService:
         if word in commands:
             return 200, {"command": commands[word]}
         command = self.answered[question["seat"], question["seq"]] = self.command(question)
-        return 200, {"command": command, "comment": COMMENT if command["kind"] == "end_turn" else None}
+        comment = COMMENT if command["kind"] == "end_turn" else None
+        return 200, {"command": command, "comment": comment, "away": word == "resting"}
 
     def _handler(self) -> type[BaseHTTPRequestHandler]:
         fake = self
@@ -244,6 +246,25 @@ async def private(fake: FakeService, server: Server) -> None:
         raise Failed("the key can be read somewhere")
 
 
+async def rests(fake: FakeService, server: Server) -> None:
+    """The service plays, but says that the AI is away. Everybody sees it, and when it is back."""
+    (anna,) = await table(server)
+
+    def away() -> bool | None:
+        heard = [entry for entry in anna.other if entry["type"] == "presence"]
+        return heard[-1]["players"][3]["away"] if heard else None
+
+    fake.script.extend(["resting"] * 6)
+    await anna.play(lambda: away() is True)
+    asked, answered = len(fake.asked), len(fake.answered)
+    await anna.play(lambda: away() is False)
+    if len(fake.asked) == asked or len(fake.answered) == answered:
+        raise Failed("a service that lets the AI rest is not asked any more")
+    expect("how long the game waits", {question["answer_within_s"] for question in fake.asked}, {60})
+    await play_until([anna], anna.view["meta"]["turn"] + 4)
+    await all_clean(server, anna.game)
+
+
 async def nobody_waits(fake: FakeService, server: Server) -> None:
     """While the service thinks, everybody sees it, and people can talk. A crash in the middle changes nothing."""
     (anna,) = await table(server)
@@ -321,6 +342,7 @@ async def without_service(fake: FakeService, server: Server) -> None:
 CHECKS: list[tuple[str, Any, Json]] = [
     ("a whole game: the service gets what its seat sees, and its commands are played", whole_game, {}),
     ("with every kind of failure, Medium plays on", failures, {"AI_BOTS_TIMEOUT_S": "1"}),
+    ("the service can say that the AI is away, and plays on", rests, {}),
     ("no names, messages, emojis or IDs leave the server, and the key stays secret", private, {}),
     ("while the service thinks, nobody else waits, also after a crash", nobody_waits, {}),
     ("the comments can be read only after the end", comments, {}),

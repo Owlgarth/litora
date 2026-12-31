@@ -184,7 +184,7 @@ class LiveGame:
                 controller=player.controller,
                 online=self._users[seat] is None or seat in online,
                 can_return=self._users[seat] is not None and player.controller == "bot" and not player.resigned,
-                away=seat in self._ai and self._ai.away,
+                away=self._ai.is_away(seat),
                 thinking=self._ai.thinking == seat,
             )
             for seat, player in enumerate(self.state.players)

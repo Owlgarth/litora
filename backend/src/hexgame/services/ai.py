@@ -40,6 +40,7 @@ type Reason = Literal["off", "refused", "unavailable"]  # off: the owner of this
 class Answer:
     command: Command | None = None
     comment: str | None = None  # why. Everybody who played can read it after the game
+    away: bool = False  # the service lets Medium play at the moment
 
 
 class AiBots:
@@ -48,11 +49,12 @@ class AiBots:
     def __init__(self, settings: Settings, parse: Callable[[Json], Command | None]) -> None:
         self.problem: Reason | None = "unavailable" if settings.ai_bots_url else "off"
         self._parse, self._check_again_s = parse, settings.ai_bots_check_again_s
+        self.timeout_s = settings.ai_bots_timeout_s
         logging.getLogger("httpx").setLevel(logging.WARNING)  # otherwise, every question is a line in the log
         self._http = httpx.AsyncClient(
             base_url=settings.ai_bots_url,
             headers={"Authorization": f"Bearer {settings.ai_bots_key.get_secret_value()}"},
-            timeout=settings.ai_bots_timeout_s,
+            timeout=self.timeout_s,
         )
         self._watcher: asyncio.Task[None] | None = None
 
@@ -78,6 +80,7 @@ class AiBots:
         return Answer(
             self._parse(command) if isinstance(command, dict) else None,
             comment.replace("\x00", "").strip()[:LONGEST_COMMENT] or None if isinstance(comment, str) else None,
+            answer.get("away") is True,
         )
 
     async def _watch(self) -> None:
@@ -116,18 +119,22 @@ class AiSeats:
     def __init__(self, bots: AiBots, tell: Callable[[], None]) -> None:
         self._bots, self._tell = bots, tell  # `tell`: when a seat begins or ends to think, or its bot goes away
         self.thinking: int | None = None
-        self.away = bots.problem is not None  # what the pages know
+        self._away: dict[int, bool] = {}  # what the pages know
         self._events: dict[int, list[SeenEvent]] = {}
         self._answer: tuple[int, int, Answer] | None = None  # for this seat and this position
 
     def __contains__(self, seat: int) -> bool:
         return seat in self._events
 
+    def is_away(self, seat: int) -> bool:
+        return self._away.get(seat, False)
+
     def load(self, seats: list[int], secret: int | None, map: Json, events: list[tuple[int, Event]]) -> None:
         # The service has to know which questions belong together, but not which game of ours it is.
         self._game = sha256(f"game {secret}".encode()).hexdigest()[:24]
         self._map = map
         self._events = {seat: [] for seat in seats}
+        self._away = {seat: self._away.get(seat, False) or self._bots.problem is not None for seat in seats}
         self.see(events)
 
     def see(self, events: list[tuple[int, Event]]) -> None:
@@ -137,7 +144,7 @@ class AiSeats:
 
     async def think(self, state: GameState, seat: int, offers_left: int) -> None:
         """Ask for the next command. Afterwards, `take` knows it, or nothing."""
-        self._answer = None
+        self._answer, away = None, True
         if self._bots.problem is None:
             asking = asyncio.create_task(self._bots.ask(self._question(state, seat, offers_left)))
             try:
@@ -146,13 +153,14 @@ class AiSeats:
                     self._tell()
                 if answer := await asking:
                     self._answer = seat, state.seq, answer
+                    away = answer.away
             finally:
                 asking.cancel()
                 if self.thinking is not None:
                     self.thinking = None
                     self._tell()
-        if self.away != (self._bots.problem is not None):
-            self.away = not self.away
+        if self._away[seat] != away:
+            self._away[seat] = away
             self._tell()
 
     def take(self, state: GameState, seat: int) -> Answer:
@@ -168,6 +176,7 @@ class AiSeats:
             "seat": seat,
             "seq": state.seq,
             "offers_left": offers_left,
+            "answer_within_s": self._bots.timeout_s,
             "map": self._map,
             "view": to_plain(project_view(state, seat)),
             "events": self._events[seat],
