@@ -88,15 +88,12 @@
     align-items: center;
     gap: calc(20 * var(--u));
     max-width: calc(100vw - calc(604 * var(--u)));
-    height: calc(72 * var(--u));
-    padding: 0 calc(20 * var(--u));
+    height: calc(62 * var(--u));
+    padding: 0 calc(18 * var(--u));
     white-space: nowrap;
   }
   header > * {
     flex: none;
-  }
-  header.mine {
-    border-color: var(--color-gold);
   }
   header > * + * {
     position: relative;
@@ -110,28 +107,6 @@
     width: 1px;
     background: linear-gradient(#0000, var(--color-line), #0000);
   }
-  header > .task {
-    flex: 0 1 auto;
-    min-width: calc(150 * var(--u));
-    max-width: calc(300 * var(--u));
-    display: grid;
-    gap: calc(2 * var(--u));
-  }
-  .task b {
-    font: 700 max(17px, calc(26 * var(--u))) / 1 var(--font-title);
-    color: var(--color-gold);
-  }
-  .task .long {
-    font-size: max(14px, calc(19 * var(--u)));
-    white-space: normal;
-  }
-  .task small {
-    white-space: normal;
-    line-height: 1.1;
-  }
-  .task small.why {
-    color: #ffd27a;
-  }
   .dice {
     display: flex;
     align-items: center;
@@ -142,6 +117,15 @@
     font: 700 calc(30 * var(--u)) / 1 var(--font-title);
     text-align: center;
     font-variant-numeric: lining-nums;
+  }
+  .dice > i {
+    width: calc(34 * var(--u));
+  }
+  .dice > s {
+    width: calc(36 * var(--u));
+    height: calc(36 * var(--u));
+    border: 1px dashed #ffffff30;
+    border-radius: calc(7 * var(--u));
   }
   .raiders {
     display: flex;
@@ -197,6 +181,32 @@
   .raiders.near .way .done {
     color: #ff8c6b;
   }
+  /* What I have to do, or why something does not work. A line of its own below the bar, so that the bar never moves. */
+  .notice {
+    position: absolute;
+    z-index: 2;
+    top: calc(calc(70 * var(--u)) + var(--safe-top));
+    left: 50%;
+    translate: -50%;
+    display: grid;
+    justify-items: center;
+    gap: calc(3 * var(--u));
+    text-align: center;
+  }
+  .notice.panel {
+    width: max-content;
+    max-width: min(calc(620 * var(--u)), 100vw - calc(604 * var(--u)));
+    padding: calc(8 * var(--u)) calc(22 * var(--u));
+    border-color: var(--color-gold);
+  }
+  .notice b {
+    font: 700 max(17px, calc(24 * var(--u))) / 1.05 var(--font-title);
+    color: var(--color-gold);
+  }
+  .notice small {
+    color: #ffd27a;
+    line-height: 1.15;
+  }
   .test-mark {
     color: var(--color-muted);
     font-size: var(--small);
@@ -205,9 +215,11 @@
   /* The time that is left. Calm, then orange, then red and beating. */
   .clock {
     --time: #c9a24f;
-    display: flex;
-    align-items: center;
-    gap: calc(6 * var(--u));
+    display: grid;
+    justify-items: stretch;
+    gap: calc(3 * var(--u));
+    min-width: calc(40 * var(--u));
+    text-align: center;
     font-variant-numeric: tabular-nums;
   }
   .clock.soon {
@@ -217,7 +229,6 @@
     --time: #f0523c;
   }
   .track-bar {
-    flex: 1;
     height: calc(5 * var(--u));
     border-radius: calc(3 * var(--u));
     background: #ffffff22;
@@ -230,26 +241,6 @@
     background: var(--time);
     transition: width 0.2s linear;
   }
-  .clock.large {
-    width: calc(92 * var(--u));
-    display: grid;
-    gap: calc(5 * var(--u));
-  }
-  .clock.large b {
-    font-size: max(16px, calc(24 * var(--u)));
-    line-height: 1;
-  }
-  .clock.large.soon b,
-  .clock.large.now b {
-    color: var(--time);
-  }
-  .clock.large.now {
-    animation: beat 1s ease-in-out infinite;
-  }
-  .clock.large .track-bar {
-    height: calc(6 * var(--u));
-  }
-
   /* --- The players --- */
   .players {
     position: absolute;
@@ -259,6 +250,10 @@
     width: calc(266 * var(--u));
     display: grid;
     gap: calc(7 * var(--u));
+  }
+  /* An open box of details lies on top of the bar in the middle. */
+  .players:has(.detail) {
+    z-index: 3;
   }
   .players li {
     position: relative;
@@ -285,9 +280,49 @@
   .players button:hover {
     background: #21333c;
   }
+  /* Whose turn it is: a gold frame, a warmer card and a gold flag that points at the map. */
   .players button[data-active='true'] {
     border-color: var(--color-gold);
-    box-shadow: 0 0 calc(14 * var(--u)) #e9cf9544;
+    background: linear-gradient(90deg, #4c431f, #333521);
+    box-shadow:
+      0 0 0 max(2px, calc(2 * var(--u))) var(--color-gold),
+      0 0 calc(18 * var(--u)) #e9cf9566;
+  }
+  /* The game waits for them although it is not their turn. */
+  .players button[data-awaited='true']:not(:focus-visible) {
+    outline: 2px dashed var(--color-gold);
+    outline-offset: -1px;
+  }
+  .flag {
+    --point: calc(13 * var(--u));
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: 100%;
+    translate: 0 -50%;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: calc(4 * var(--u));
+    min-width: calc(30 * var(--u));
+    min-height: calc(46 * var(--u));
+    padding: calc(4 * var(--u)) calc(var(--point) + calc(4 * var(--u))) calc(4 * var(--u)) calc(6 * var(--u));
+    background: #2f4a54;
+    clip-path: polygon(0 0, calc(100% - var(--point)) 0, 100% 50%, calc(100% - var(--point)) 100%, 0 100%);
+    color: var(--color-gold);
+  }
+  .flag[data-flag='turn'] {
+    background: var(--color-gold);
+    color: #1c2d34;
+  }
+  .flag[data-flag='turn']:has(.clock.soon) {
+    background: #f6a24c;
+  }
+  .flag[data-flag='turn']:has(.clock.now),
+  .flag[data-flag='awaited']:has(.clock.now) {
+    background: #c33a2c;
+    color: #fff;
+    animation: beat 1s ease-in-out infinite;
   }
   .players button[aria-pressed='true'] {
     background: #2f4a54;
@@ -352,18 +387,26 @@
   .players .great .glyph {
     color: #f0c65a;
   }
-  .players .clock {
-    position: absolute;
-    left: calc(64 * var(--u));
-    right: calc(10 * var(--u));
-    bottom: calc(3 * var(--u));
-    height: calc(4 * var(--u));
+  .flag .clock {
+    --time: currentColor;
   }
-  .players .clock b {
-    display: none;
+  .flag .clock b {
+    font-size: max(13px, calc(18 * var(--u)));
+    line-height: 1;
   }
-  .players .clock .track-bar {
-    height: calc(3 * var(--u));
+  .flag .track-bar {
+    height: max(3px, calc(4 * var(--u)));
+    background: #00000040;
+  }
+  .flag[data-flag='awaited'] .track-bar,
+  .flag[data-flag=''] .track-bar {
+    background: #ffffff30;
+  }
+  .flag .thinking {
+    margin: 0;
+  }
+  .flag .thinking small {
+    font-size: max(11px, calc(14 * var(--u)));
   }
   .detail {
     position: absolute;
@@ -921,7 +964,7 @@
       right: calc(12 * var(--u));
       max-width: none;
       translate: none;
-      justify-content: space-between;
+      justify-content: center;
     }
     .players {
       top: calc(calc(80 * var(--u)) + var(--safe-top));
@@ -944,8 +987,18 @@
       width: calc(15 * var(--u)) !important;
       height: calc(15 * var(--u)) !important;
     }
-    .players .clock {
-      left: calc(56 * var(--u));
+    /* The cards stand in a row: the flag hangs below and points at the map. */
+    .flag {
+      top: 100%;
+      left: 50%;
+      translate: -50% 0;
+      display: flex;
+      align-items: center;
+      gap: calc(8 * var(--u));
+      min-width: calc(58 * var(--u));
+      min-height: calc(26 * var(--u));
+      padding: calc(3 * var(--u)) calc(12 * var(--u)) calc(var(--point) + calc(2 * var(--u)));
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--point)), 50% 100%, 0 calc(100% - var(--point)));
     }
     .detail {
       top: calc(100% + calc(8 * var(--u)));
@@ -957,6 +1010,13 @@
     }
     .players .talk {
       grid-column: 1 / -1;
+      margin-top: calc(40 * var(--u));
+    }
+    .notice {
+      top: calc(calc(204 * var(--u)) + var(--safe-top));
+    }
+    .notice.panel {
+      max-width: calc(100vw - calc(40 * var(--u)));
     }
     .tools {
       top: auto;

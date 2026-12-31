@@ -196,7 +196,8 @@
     "points_one": "{{count}} punkt",
     "points_few": "{{count}} punkty",
     "points_many": "{{count}} punktów",
-    "points_other": "{{count}} punktu"
+    "points_other": "{{count}} punktu",
+    "setup": "Początek gry"
   },
   "tab": {
     "build": "Budowa",
@@ -275,7 +276,11 @@
     "pieces_left": "Pozostałe pionki:",
     "route": "Najdłuższy szlak z dróg i statków: {{count}}",
     "great_road": "Najdłuższy szlak: {{count}}. Ten gracz ma Wielki szlak",
-    "hand_safe": "Karty na ręce. Gdy wypada 7, bezpiecznie jest mieć najwyżej {{limit}}"
+    "hand_safe": "Karty na ręce. Gdy wypada 7, bezpiecznie jest mieć najwyżej {{limit}}",
+    "turn": "Tura tego gracza",
+    "your_turn": "Twoja tura",
+    "awaited": "Gra czeka na tego gracza",
+    "awaits_you": "Gra czeka na ciebie"
   },
   "points": {
     "settlements": "Wioski",

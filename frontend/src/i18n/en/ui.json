@@ -190,7 +190,8 @@
     "bot_plays": "A bot plays for you.",
     "take_back": "Play myself",
     "points_one": "{{count}} point",
-    "points_other": "{{count}} points"
+    "points_other": "{{count}} points",
+    "setup": "Start of the game"
   },
   "tab": {
     "build": "Build",
@@ -265,7 +266,11 @@
     "pieces_left": "Pieces left:",
     "route": "Longest road, made of roads and ships: {{count}}",
     "great_road": "Longest road: {{count}}. This player has the Great Road",
-    "hand_safe": "Cards in hand. {{limit}} are safe when a 7 is rolled"
+    "hand_safe": "Cards in hand. {{limit}} are safe when a 7 is rolled",
+    "turn": "This player's turn",
+    "your_turn": "Your turn",
+    "awaited": "The game waits for this player",
+    "awaits_you": "The game waits for you"
   },
   "points": {
     "settlements": "Villages",

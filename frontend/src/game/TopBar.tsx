@@ -1,51 +1,58 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
 import type { GlyphName } from '../art/glyphs'
 import { Die, EventIcon, Glyph } from '../art/icons'
 import { openDrawer, useGame } from '../store/game'
-import { Clock, watchedSeat } from './Clock'
 import { nameOf, total } from './parts'
 
-const LONG = 5 // seconds, then the time is shown too
 const NEAR = 1 // step before the coast
-const LONG_TEXT = 18 // letters; more need smaller ones
 
-/** What concerns everybody: whose turn it is, how much time is left, the last roll, and the Raiders. */
+/** What concerns everybody: the last roll and the Raiders. Below it, what I have to do or to know, if anything. */
 export function Top({ view }: { view: View }) {
   const { t } = useTranslation()
   const { online, problem, game } = useGame()
-  const { meta, legal, me } = view
-  const { text, busy } = useTask(view)
+  const { meta, legal } = view
+  const { text, shown } = useTask(view)
   const blocker = legal.end_turn_blockers[0]
   let why = ''
   if (!online) why = t('game.reconnecting')
   else if (problem) why = t(`errors:${problem.code}`)
   else if (blocker) why = t(`blocker.${blocker}`)
-  const mine = meta.active === me.seat && meta.phase !== 'GAME_OVER'
   return (
-    <header className={`panel${mine || legal.decisions.length ? ' mine' : ''}`}>
-      <div className="task" role="status">
-        <b data-task className={text.length > LONG_TEXT ? 'long' : ''}>
-          {text}
-          {busy && <Thinking key={meta.seq} />}
-        </b>
-        <small className={why && 'why'}>{why || t('game.turn', { turn: meta.turn })}</small>
-      </div>
-      <Clock seat={watchedSeat(view)} view={view} large />
-      {meta.dice && (
+    <>
+      <header className="panel">
         <div className="dice">
-          <Die n={meta.dice.marked} omen size={36} />
-          <Die n={meta.dice.plain} size={36} />
-          <b title={t('stats.last')}>{total({ ...meta.dice, event: 0 })}</b>
-          <i title={meta.dice.event ? t(`names:dice.${meta.dice.event}`) : ''}>
-            {meta.dice.event && <EventIcon event={meta.dice.event} size={34} />}
-          </i>
+          {meta.dice ? (
+            <>
+              <Die n={meta.dice.marked} omen size={36} />
+              <Die n={meta.dice.plain} size={36} />
+              <b title={t('stats.last')}>{total({ ...meta.dice, event: 0 })}</b>
+              <i title={meta.dice.event ? t(`names:dice.${meta.dice.event}`) : ''}>
+                {meta.dice.event && <EventIcon event={meta.dice.event} size={34} />}
+              </i>
+            </>
+          ) : (
+            // Nothing is rolled yet: the dice keep their place, so that nothing beside them moves.
+            <>
+              <s />
+              <s />
+              <b />
+              <i />
+            </>
+          )}
         </div>
-      )}
-      <Raiders view={view} />
-      {game?.is_test && <b className="test-mark">{t('test.mark')}</b>}
-    </header>
+        <Raiders view={view} />
+        {game?.is_test && <b className="test-mark">{t('test.mark')}</b>}
+      </header>
+      {/* Always there, so that screen readers hear what changes. Without anything to see, it takes no room. */}
+      <div className={`notice${shown || why ? ' panel' : ''}`} role="status">
+        <b data-task className={shown ? '' : 'sr-only'}>
+          {text}
+        </b>
+        {why && <small>{why}</small>}
+      </div>
+    </>
   )
 }
 
@@ -132,37 +139,23 @@ export function Tools({ side, news, messages, onMenu, onSide, onWhole, children 
   )
 }
 
-/** What I can do now, and whether the game waits for somebody else. */
-function useTask({ meta, legal, pending, me }: View): { text: string; busy: boolean } {
+/** What the game is at. `shown`: it asks more of me than to roll or to act, so it has to be read. */
+function useTask({ meta, legal, pending, me }: View): { text: string; shown: boolean } {
   const { t } = useTranslation()
   const players = useGame((state) => state.players)
   const mine = legal.decisions[0]
   const others = [...new Set(pending.map((entry) => entry.seat))].filter((seat) => seat !== me.seat)
-  if (meta.phase === 'GAME_OVER') return { text: t('task.game_over'), busy: false }
-  if (mine) return { text: t(`task.${mine.kind}`), busy: false }
+  if (meta.phase === 'GAME_OVER') return { text: t('task.game_over'), shown: true }
+  if (mine) return { text: t(`task.${mine.kind}`), shown: true }
+  // Whose turn it is stands on the cards of the players. Here it is only for screen readers.
+  if (meta.active !== me.seat) {
+    const name = nameOf(players, meta.active)
+    return { text: t('task.others_turn', { name }), shown: false }
+  }
   if (others.length) {
     const names = others.map((seat) => nameOf(players, seat)).join(', ')
-    return { text: t('task.waiting_for', { names }), busy: true }
+    return { text: t('task.waiting_for', { names }), shown: true }
   }
-  if (meta.active !== me.seat)
-    return { text: t('task.others_turn', { name: nameOf(players, meta.active) }), busy: true }
-  if (legal.setup) return { text: t('task.setup'), busy: false }
-  return { text: t(legal.can_roll ? 'task.roll' : 'task.act'), busy: false }
-}
-
-function Thinking() {
-  const { t } = useTranslation()
-  const [count, setCount] = useState(0)
-  useEffect(() => {
-    const clock = window.setInterval(() => setCount((seconds) => seconds + 1), 1000)
-    return () => window.clearInterval(clock)
-  }, [])
-  return (
-    <span className="thinking" role="img" aria-label={t('game.thinking')}>
-      <i />
-      <i />
-      <i />
-      {count >= LONG && <small>{t('game.seconds', { count })}</small>}
-    </span>
-  )
+  if (legal.setup) return { text: t('task.setup'), shown: true }
+  return { text: t(legal.can_roll ? 'task.roll' : 'task.act'), shown: false }
 }

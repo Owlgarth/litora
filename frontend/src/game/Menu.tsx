@@ -27,6 +27,9 @@ export function Menu({ game, view, onClose }: { game: Game; view: View; onClose:
           ✕
         </button>
       </h2>
+      <small data-turn={view.meta.turn}>
+        {view.meta.turn ? t('game.turn', { turn: view.meta.turn }) : t('game.setup')}
+      </small>
       <h3>{t('menu.language')}</h3>
       <LanguageChoice />
       <ChooseMap />

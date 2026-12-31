@@ -217,5 +217,8 @@ export const GLYPHS = {
   // Drawn for this game: a broken shield, for a defence that is too weak
   breach:
     'M232 20L40 78C40 302 108 422 230 496L268 376L188 292L284 186L208 102ZM292 22L472 78C472 302 406 420 282 494L322 368L252 290L340 184L266 100Z',
+  // Drawn for this game: the game waits for this player
+  hourglass:
+    'M80 24H432V80H80ZM80 432H432V488H80ZM128 96H384C384 176 344 224 292 256C344 288 384 336 384 416H128C128 336 168 288 220 256C168 224 128 176 128 96Z',
 } satisfies Record<string, string>
 export type GlyphName = keyof typeof GLYPHS

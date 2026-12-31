@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PlayerPublic, View } from '../api/types'
 import { Glyph } from '../art/icons'
@@ -6,12 +7,17 @@ import { Clock } from './Clock'
 import { nameOf, TRACKS, seatPaint } from './parts'
 import { Talks } from './Talk'
 
+const LONG = 5 // seconds of thinking, then the time is shown too
+
 type Props = { view: View; focus: number | null; onFocus: (seat: number | null) => void }
 
 export function Players({ view, focus, onFocus }: Props) {
   const { t } = useTranslation()
   const players = useGame((state) => state.players)
   const { holder } = view.longest_route
+  const { meta, me, pending } = view
+  const over = meta.phase === 'GAME_OVER'
+  const deciding = new Set(pending.map((entry) => entry.seat))
   return (
     <ul className="players">
       {view.players.map((player) => {
@@ -24,11 +30,22 @@ export function Players({ view, focus, onFocus }: Props) {
           const level = player.difficulty && t(`level.${player.difficulty}`, { defaultValue: '' })
           state = level ? t('game.bot_level', { level }) : t('game.bot')
         } else if (!live?.online) state = t('game.offline')
+        const turn = !over && meta.active === seat
+        // The game waits for this player although it is not their turn.
+        const awaited = !over && !turn && deciding.has(seat)
+        // While others have to decide, the active player only waits. Nobody has to tell me that I am thinking.
+        const waits = deciding.size ? deciding.has(seat) && turn : turn
+        const thinking = !over && seat !== me.seat && waits
+        const mine = seat === me.seat
+        let flag = ''
+        if (turn) flag = t(mine ? 'player.your_turn' : 'player.turn')
+        else if (awaited) flag = t(mine ? 'player.awaits_you' : 'player.awaited')
         return (
-          <li key={seat} data-panel={seat}>
+          <li key={seat} data-panel={seat} aria-current={turn ? 'true' : undefined}>
             <button
               aria-pressed={focus === seat}
-              data-active={view.meta.active === seat}
+              data-active={turn}
+              data-awaited={awaited}
               style={{ ...seatPaint(seat), '--mark': `var(--mark-${seat})` } as React.CSSProperties}
               onClick={() => onFocus(focus === seat ? null : seat)}
             >
@@ -62,7 +79,14 @@ export function Players({ view, focus, onFocus }: Props) {
                 <Glyph name="route" size={18} />
                 {player.route_length}
               </i>
-              <Clock seat={seat} view={view} />
+              {(turn || awaited || thinking) && (
+                <span className="flag" title={flag || undefined} data-flag={turn ? 'turn' : awaited ? 'awaited' : ''}>
+                  <span className="sr-only">{flag}</span>
+                  {awaited && <Glyph name="hourglass" size={20} />}
+                  {thinking && <Thinking key={meta.seq} />}
+                  <Clock seat={seat} view={view} />
+                </span>
+              )}
             </button>
             {focus === seat && <Detail player={player} />}
           </li>
@@ -70,6 +94,24 @@ export function Players({ view, focus, onFocus }: Props) {
       })}
       <Talks />
     </ul>
+  )
+}
+
+/** Three dots, and after a while the seconds. */
+function Thinking() {
+  const { t } = useTranslation()
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    const clock = window.setInterval(() => setCount((seconds) => seconds + 1), 1000)
+    return () => window.clearInterval(clock)
+  }, [])
+  return (
+    <span className="thinking" role="img" aria-label={t('game.thinking')}>
+      <i />
+      <i />
+      <i />
+      {count >= LONG && <small>{t('game.seconds', { count })}</small>}
+    </span>
   )
 }
 

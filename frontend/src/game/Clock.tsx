@@ -18,28 +18,15 @@ function limitFor(seat: number, view: View, times: Record<TimeLimit, number | nu
   return endsAt !== null && total ? { kind, endsAt, total } : null
 }
 
-/** Whose time matters most to me: mine, then that of somebody who has to decide, then that of the active player. */
-export function watchedSeat({ me, meta, pending }: View): number {
-  const deciding = pending.map((entry) => entry.seat)
-  if (deciding.includes(me.seat) || meta.active === me.seat) return me.seat
-  return deciding[0] ?? meta.active
-}
-
-type Props = { seat: number; view: View; large?: boolean }
-
-const hasLimits = (game: Game | null) => Boolean(game?.timers.turn_timeout_s ?? game?.timers.decision_timeout_s)
-
-/** The time that is left, as a number and as a bar. `large`: the one in the top bar. */
-export function Clock({ seat, view, large }: Props) {
+/** The time that is left for this player, as a number and as a bar. Nothing without a running time. */
+export function Clock({ seat, view }: { seat: number; view: View }) {
   const { times, game } = useGame()
   const limit = view.meta.phase === 'GAME_OVER' ? null : limitFor(seat, view, times, game)
-  // Without a running time, the line stays empty, so that the boxes of the players never change their height.
-  if (!limit) return !large && hasLimits(game) && <span className="clock">{'\u00a0'}</span>
   // A new limit is a new clock. Otherwise it would start with the time of the old one.
-  return <Running key={limit.endsAt} {...limit} large={large} />
+  return limit && <Running key={limit.endsAt} {...limit} />
 }
 
-function Running({ kind, endsAt, total, large }: { kind: TimeLimit; endsAt: number; total: number; large?: boolean }) {
+function Running({ kind, endsAt, total }: { kind: TimeLimit; endsAt: number; total: number }) {
   const { t } = useTranslation()
   const [now, setNow] = useState(() => performance.now())
   useEffect(() => {
@@ -52,7 +39,7 @@ function Running({ kind, endsAt, total, large }: { kind: TimeLimit; endsAt: numb
   const look = seconds <= NOW ? 'now' : seconds <= SOON ? 'soon' : 'calm'
   const text = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
   return (
-    <span className={`clock ${look}${large ? ' large' : ''}`} data-clock={kind} title={t(`clock.${kind}`)}>
+    <span className={`clock ${look}`} data-clock={kind} title={t(`clock.${kind}`)}>
       <b role="timer" aria-label={t(`clock.${kind}`)}>
         {text}
       </b>

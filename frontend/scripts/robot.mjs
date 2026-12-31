@@ -6,6 +6,7 @@
 //   data-pick, data-choose    something to choose in a sheet
 //   data-ready="true"         nothing moves and nothing is being sent
 //   data-strength, data-defence   the two numbers of the Raiders
+//   data-panel, data-flag     the card of a player, and why the game waits for them: "turn" or "awaited"
 import { chromium } from '@playwright/test'
 
 const BASE = `http://localhost:${process.env.UI_PORT}`
@@ -160,7 +161,7 @@ export class Robot {
     }
   }
 
-  /** The two numbers of the Raiders say what the server says. The page can be a moment behind, so look again. */
+  /** The top of the screen says what the server says. The page can be a moment behind, so look again before judging. */
   async checkTop() {
     let wrong = ''
     for (let i = 0; i < 30; i++) {
@@ -173,14 +174,29 @@ export class Robot {
   }
 
   async #wrongTop() {
-    const shown = await this.page.evaluate(() => ({
-      strength: Number(document.querySelector('[data-strength]')?.dataset.strength),
-      defence: Number(document.querySelector('[data-defence]')?.dataset.defence),
-      losing: Boolean(document.querySelector('[data-defence].bad')),
-    }))
-    const { strength, defence } = this.view.barbarians
+    const shown = await this.page.evaluate(() => {
+      const rows = [...document.querySelectorAll('[data-panel]')]
+      const flagged = (flag) =>
+        rows.filter((row) => row.querySelector(`[data-flag="${flag}"]`)).map((row) => Number(row.dataset.panel))
+      return {
+        strength: Number(document.querySelector('[data-strength]')?.dataset.strength),
+        defence: Number(document.querySelector('[data-defence]')?.dataset.defence),
+        losing: Boolean(document.querySelector('[data-defence].bad')),
+        order: rows.map((row) => Number(row.dataset.panel)),
+        turn: flagged('turn'),
+        awaited: flagged('awaited'),
+      }
+    })
+    const { meta, barbarians, pending } = this.view
+    const { strength, defence } = barbarians
     if (shown.strength !== strength || shown.defence !== defence || shown.losing !== strength > defence)
       return `the Raiders are ${strength} against ${defence}, the page shows ${JSON.stringify(shown)}`
+    const over = meta.phase === 'GAME_OVER'
+    const turn = over ? [] : [meta.active]
+    const deciding = new Set(over ? [] : pending.map((entry) => entry.seat))
+    const awaited = shown.order.filter((seat) => seat !== meta.active && deciding.has(seat))
+    if (shown.turn.join() !== turn.join() || shown.awaited.join() !== awaited.join())
+      return `it is the turn of ${turn}, waited for: ${awaited}; the cards say ${shown.turn} and ${shown.awaited}`
     return ''
   }
 
