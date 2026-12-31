@@ -513,9 +513,7 @@
     right: calc(12 * var(--u));
     bottom: var(--safe-bottom);
     display: grid;
-    grid-template-columns:
-      minmax(calc(226 * var(--u)), 1fr) auto
-      minmax(calc(384 * var(--u)), 1fr);
+    grid-template-columns: minmax(calc(226 * var(--u)), 1fr) auto minmax(max-content, 1fr);
     align-items: end;
     gap: calc(14 * var(--u));
     pointer-events: none;
@@ -1102,7 +1100,7 @@
     }
     /* The question is as wide as the screen. */
     .asks {
-      right: calc(-196 * var(--u));
+      right: calc(-200 * var(--u));
     }
     .side {
       display: contents;

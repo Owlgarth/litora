@@ -461,6 +461,17 @@ SITUATIONS: tuple[Situation, ...] = (
         do=((1, ProposeTrade({"lumber": 1}, {"wool": 1}, [0])),),
     ),
     Situation(
+        "offer_too_dear",
+        "trading",
+        "A bot's turn, and there are two offers for you. You can pay only one of them.",
+        "Switch on the refusal of offers that you cannot pay. Only the offer for Fleece stays.",
+        with_base({"hands": {1: {"lumber": 3, "grain": 2}}, "turn": {"number": 22, "active": 1}}),
+        do=(
+            (1, ProposeTrade({"lumber": 1}, {"wool": 1}, [0])),
+            (1, ProposeTrade({"grain": 1}, {"coin": 1}, [0])),
+        ),
+    ),
+    Situation(
         "offer_with_counter",
         "trading",
         "Your offer got a counter-offer.",

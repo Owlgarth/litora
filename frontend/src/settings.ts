@@ -11,6 +11,8 @@ type Settings = {
   motion: Motion
   confirm: boolean
   talk: boolean
+  /** Whether an offer that asks for cards that I do not have gets a No without a tap. */
+  refuseUnpayable: boolean
 }
 type Store = Settings & { change: (values: Partial<Settings>) => void }
 
@@ -26,6 +28,7 @@ export const useSettings = create<Store>()(
       motion: matches('(prefers-reduced-motion: reduce)') ? 'off' : 'normal',
       confirm: matches('(pointer: coarse)'),
       talk: true, // whether the messages of the others are shown
+      refuseUnpayable: false,
       change: (values) => set(values),
     }),
     {

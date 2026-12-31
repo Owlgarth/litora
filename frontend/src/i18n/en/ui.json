@@ -222,7 +222,9 @@
     "possible_one": "{{count}} thing is possible now:",
     "possible_other": "{{count}} things are possible now:",
     "nothing": "Nothing is possible right now.",
-    "can_improve": "You can improve now"
+    "can_improve": "You can improve now",
+    "refuse_poor": "Refuse offers that I cannot pay",
+    "refuse_poor_about": "An offer that asks for cards you do not have gets a No from you at once, and you do not see it. Other offers still appear."
   },
   "task": {
     "setup": "Place your first buildings",

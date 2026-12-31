@@ -1,6 +1,6 @@
 // A player that sees only the screen. It finds controls by their data attributes, never by their text:
 //   data-action="<command>"   a control that sends this command, or starts it
-//   data-now="<command>"      the same, in the bar at the bottom. Only what is possible now has it
+//   data-now="<command>"      the same, as a small reminder above "End turn". Only what is possible now has it
 //   data-target="<place>"     a place on the map that can be tapped now
 //   data-decision="<kind>"    a sheet that asks for cards
 //   data-pick, data-choose    something to choose in a sheet
@@ -103,6 +103,7 @@ export class Robot {
   }
 
   async go(path, query) {
+    this.look = query
     await this.page.goto(`${BASE}${path}?${query}`)
     await this.ready()
   }
@@ -320,7 +321,8 @@ export class Robot {
     if (what === 'harbors') return this.#harbors()
     if (what === 'tools') return this.#tools()
     if (what === 'card_order') return this.#cardOrder()
-    if (what === 'refuse') return this.tapOne('[data-refuse][aria-pressed="false"]')
+    if (what === 'refuse') return this.tapOne('[data-refuse="all"][aria-pressed="false"]')
+    if (what === 'refuse_poor') return this.#refusePoor()
     // An offer that nobody accepts: 1 card for many.
     await this.openTab('trade')
     const { hand } = this.view.me
@@ -329,6 +331,42 @@ export class Robot {
     await this.tapOne(`[data-side="get"] [data-pick="${get}"]`)
     for (let i = 1; i < 9; i++) await this.tapOne(`[data-side="get"] [data-pick="${get}"] button:first-of-type`)
     return this.tapOne('[data-action="propose_trade"]:enabled')
+  }
+
+  /**
+   * Two offers, and I can pay only one. With the switch on, the other one gets a No and is never shown, also in the
+   * next game on this device.
+   */
+  async #refusePoor() {
+    const { page } = this
+    const offers = page.locator('[data-offer]')
+    const dear = () => this.view.offers.find((offer) => offer.receive.coin)
+    const cheap = () => this.view.offers.find((offer) => offer.receive.wool)
+    const check = async (when) => {
+      for (let i = 0; i < 50 && !dear()?.declined.includes(this.view.me.seat); i++) await page.waitForTimeout(100)
+      if (!dear()?.declined.includes(this.view.me.seat))
+        this.problems.push(`${when}: the offer that I cannot pay got no No`)
+      if (cheap()?.declined.includes(this.view.me.seat))
+        this.problems.push(`${when}: the offer that I can pay got a No`)
+      const shown = await offers.evaluateAll((all) => all.map((offer) => offer.dataset.offer))
+      if (shown.join() !== cheap()?.id) this.problems.push(`${when}: the offers on the screen are ${shown}`)
+    }
+    await offers.nth(1).waitFor()
+    await this.tapOne('[data-refuse="poor"][aria-pressed="false"]')
+    await check('after the switch')
+    // The same situation again, with the switch already on: the offer must not appear for a moment either.
+    await page.addInitScript(() => {
+      window.everShown = new Set()
+      new MutationObserver(() => {
+        for (const offer of document.querySelectorAll('[data-offer]')) window.everShown.add(offer.dataset.offer)
+      }).observe(document, { childList: true, subtree: true })
+    })
+    await this.go('/test/offer_too_dear', this.look)
+    await offers.first().waitFor()
+    await check('in the next game')
+    const ever = await page.evaluate(() => [...window.everShown])
+    if (ever.join() !== cheap()?.id) this.problems.push(`an offer that I cannot pay was on the screen: ${ever}`)
+    return true
   }
 
   /** Open the dice window after a roll, and close it. It has its own place, and the roll is counted. */

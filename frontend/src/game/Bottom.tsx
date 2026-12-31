@@ -6,6 +6,7 @@ import type { View } from '../api/types'
 import { Art, type ArtName } from '../art/Art'
 import { CardIcon, Die, Glyph, type Card } from '../art/icons'
 import type { GlyphName } from '../art/glyphs'
+import { useSettings } from '../settings'
 import { openDrawer, refuseOffers, send, useGame, type Tab } from '../store/game'
 import { deckOf } from './CardsView'
 import { HintButton } from './Hint'
@@ -100,10 +101,11 @@ function Hand({ view }: { view: View }) {
   )
 }
 
-/** The trade, and the switch that says No to offers for me. */
+/** The trade, and the two switches that say No to offers for me. */
 function Deals({ view, busy }: { view: View; busy: boolean }) {
   const { t } = useTranslation()
   const { drawer, refusing } = useGame()
+  const { refuseUnpayable, change } = useSettings()
   const { seat } = view.me
   const waiting = useOffers(view).filter((offer) => offer.seat !== seat && !offer.accepted.includes(seat)).length
   const open = drawer?.tab === 'trade'
@@ -136,6 +138,14 @@ function Deals({ view, busy }: { view: View; busy: boolean }) {
         about={t('now.refuse_about')}
         onClick={() => refuseOffers(!refusing)}
         data-refuse="all"
+      />
+      <Switch
+        on={refuseUnpayable}
+        symbol="no_cards"
+        name={t('now.refuse_poor')}
+        about={t('now.refuse_poor_about')}
+        onClick={() => change({ refuseUnpayable: !refuseUnpayable })}
+        data-refuse="poor"
       />
     </div>
   )

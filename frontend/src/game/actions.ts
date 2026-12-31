@@ -1,4 +1,4 @@
-// How something is started, from a drawer or from the pictures at the bottom. If there is only one place for it, it is
+// How something is started, from a drawer, a key or a small button at the bottom. If there is only one place for it, it is
 // sent at once. Otherwise the map asks.
 import type { PlayableCard, View } from '../api/types'
 import { openDrawer, send, setMode } from '../store/game'

@@ -232,7 +232,9 @@
     "possible_many": "Teraz możliwych jest {{count}} ruchów:",
     "possible_other": "Teraz możliwe są {{count}} ruchu:",
     "nothing": "Teraz nic nie można zrobić.",
-    "can_improve": "Możesz teraz ulepszyć"
+    "can_improve": "Możesz teraz ulepszyć",
+    "refuse_poor": "Odrzucaj oferty, na które mnie nie stać",
+    "refuse_poor_about": "Oferta, która prosi o karty, których nie masz, od razu dostaje od ciebie „nie” i jej nie widzisz. Inne oferty nadal się pojawiają."
   },
   "task": {
     "setup": "Postaw swoje pierwsze budynki",

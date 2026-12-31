@@ -31,6 +31,7 @@ export const GOALS = {
     offer_received: ['respond_trade'],
     offer_with_counter: ['respond_trade'],
     'offer_received refuse_all': ['tap:refuse', 'auto:respond_trade'],
+    'offer_too_dear refuse_poor': ['tap:refuse_poor'],
     'many_cards talk': ['tap:talk', 'end_turn'],
     'many_cards refused': ['tap:greedy_offer', 'auto:cancel_trade'],
   },
