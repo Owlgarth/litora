@@ -35,8 +35,8 @@ export function LobbyRoom({ game }: { game: Game }) {
 
   return (
     <Page ready={!scenarios.isPending} title={t('lobby.title')}>
-      {/* Two columns: the right one goes past both parts of the left one. On a narrow screen, one after another. */}
-      <div className="grid items-start gap-5 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
+      {/* Left: who comes, the start and the chat. Right: how the game will be. On a narrow screen, one after another. */}
+      <div className="grid items-start gap-5 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-5">
           <Panel title={t('lobby.invite')}>
             <output
@@ -49,18 +49,6 @@ export function LobbyRoom({ game }: { game: Game }) {
               {t('lobby.invite_help', { address: `${window.location.origin}/?join=${game.invite_code}` })}
             </p>
           </Panel>
-          <Players game={game} work={work} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-5 lg:row-span-2">
-          <RoomTalk game={game} />
-          {game.you_are_host ? (
-            <Options game={game} work={work} scenarios={scenarios.data ?? []} />
-          ) : (
-            <Chosen game={game} scenarios={scenarios.data ?? []} />
-          )}
-        </div>
-        <div className="flex min-w-0 flex-col gap-5">
-          {game.you_are_host && <BotSettings game={game} disabled={busy} />}
           <div className="flex flex-col gap-3 panel rounded-lg p-5">
             <p className="font-semibold">{t(game.can_start ? `lobby.${wait}` : 'lobby.fill_seats')}</p>
             <div className="flex gap-3">
@@ -80,6 +68,16 @@ export function LobbyRoom({ game }: { game: Game }) {
             </div>
             <Problem error={change.error ?? leave.error ?? scenarios.error} />
           </div>
+          <RoomTalk game={game} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-5">
+          <Players game={game} work={work} />
+          {game.you_are_host && <BotSettings game={game} disabled={busy} />}
+          {game.you_are_host ? (
+            <Options game={game} work={work} scenarios={scenarios.data ?? []} />
+          ) : (
+            <Chosen game={game} scenarios={scenarios.data ?? []} />
+          )}
         </div>
       </div>
     </Page>

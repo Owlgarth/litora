@@ -52,7 +52,8 @@ export function RoomTalk({ game }: { game: Game }) {
           onScroll={scrolled}
           role="log"
           aria-label={t('lobby:talk.title')}
-          className="flex h-44 flex-col gap-1 overflow-y-auto rounded-md border border-line bg-[#0f1a20] p-3 select-text"
+          // Lower on a short screen, so that the line to write in is there without scrolling.
+          className="flex h-44 [@media(max-height:780px)]:h-28 flex-col gap-1 overflow-y-auto rounded-md border border-line bg-[#0f1a20] p-3 select-text"
         >
           {!lines.length && (
             <li className="text-muted">{t(game.you_are_host ? 'lobby:talk.nothing' : 'lobby:talk.ask')}</li>
