@@ -80,7 +80,7 @@ CREATE TABLE game_seats (
     seat            smallint NOT NULL CHECK (seat BETWEEN 0 AND 3),
     controller      text NOT NULL CHECK (controller IN ('open', 'human', 'bot')),
     user_id         uuid REFERENCES users(id),
-    bot_difficulty  text CHECK (bot_difficulty IN ('easy', 'medium', 'hard')),
+    bot_difficulty  text CHECK (bot_difficulty IN ('easy', 'medium', 'hard', 'ai')),
     display_name    text,
     color_key       text,
     joined_at       timestamptz,

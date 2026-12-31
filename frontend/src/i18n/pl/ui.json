@@ -80,7 +80,8 @@
   },
   "level": {
     "easy": "Łatwy",
-    "medium": "Średni"
+    "medium": "Średni",
+    "ai": "AI"
   },
   "table": {
     "messages": "Wiadomości",
@@ -120,6 +121,16 @@
     "tone_open": "Neutralne",
     "tone_hostile": "Wrogie",
     "show": "Pokazuj wiadomości innych"
+  },
+  "ai": {
+    "privacy": "Boty AI grają przez zewnętrzną usługę. Widzi ona to, co widać z ich miejsca, ale nie otrzymuje imion, wiadomości ani emoji.",
+    "not_now": "AI nie może teraz grać: {{reason}}.",
+    "reason_off": "ten serwer nie ma usługi AI",
+    "reason_refused": "usługa AI nie przyjmuje klucza tego serwera",
+    "reason_unavailable": "usługa AI nie odpowiada",
+    "away": "{{state}} (nieobecny)",
+    "away_log": "AI jest chwilowo nieobecne. Zastępuje je średni bot.",
+    "back_log": "AI wróciło do gry."
   },
   "color": {
     "yellow": "Żółty",
@@ -261,7 +272,8 @@
     "pick_progress_card": "Weź kartę postępu",
     "choose_knight_to_remove": "Tracisz strażnika",
     "place_defected_knight": "Wystaw strażnika",
-    "give_cards": "Oddaj karty"
+    "give_cards": "Oddaj karty",
+    "thinks": "Myśli {{name}}"
   },
   "blocker": {
     "progress_hand_over_limit": "Możesz mieć najwyżej 4 karty postępu. Zagraj jedną albo odrzuć."
@@ -595,6 +607,10 @@
     "wins": "Wygrywa {{name}}",
     "player": "Gracz",
     "total": "Punkty"
+  },
+  "comments": {
+    "title": "Myśli AI",
+    "none": "AI nic nie powiedziało o tej grze."
   },
   "test": {
     "title": "Testowanie",

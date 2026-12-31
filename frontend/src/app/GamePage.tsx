@@ -315,7 +315,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
         )}
         {side === 'menu' && game && <Menu game={game} view={view} onWhole={() => setRecenter((times) => times + 1)} />}
         <Moments view={view} />
-        {over && !closed && !moments.length && <Summary view={view} onClose={() => setClosed(true)} />}
+        {over && !closed && !moments.length && <Summary view={view} game={game} onClose={() => setClosed(true)} />}
       </main>
       <Bottom
         view={view}

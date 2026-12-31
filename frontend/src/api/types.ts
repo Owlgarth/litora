@@ -8,6 +8,7 @@ export type Seat = Schemas['SeatOut']
 export type Scenario = Schemas['ScenarioOut']
 export type Situation = Schemas['SituationOut']
 export type ColorKey = NonNullable<Seat['color_key']>
+export type Comment = Schemas['CommentOut']
 /** One step of the tutorial. */
 export type Lesson = Omit<Schemas['LessonOut'], 'command'> & { command: Command | null }
 export type LivePlayer = Schemas['LivePlayer']

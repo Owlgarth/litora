@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { api, type BotLevel, type GameChanges } from '../api/client'
-import type { ColorKey, Game, Scenario, Seat } from '../api/types'
+import type { ColorKey, Features, Game, Scenario, Seat } from '../api/types'
 import { BotSettings } from './BotSettings'
 import { Choice } from './Choice'
 import { Chosen, InShort } from './Chosen'
@@ -88,6 +88,12 @@ export function LobbyRoom({ game }: { game: Game }) {
 
 function Players({ game, work }: { game: Game; work: Work }) {
   const { t } = useTranslation()
+  // The service can go away or come back while people wait here.
+  const features = useQuery({ queryKey: ['features'], queryFn: api.features, refetchInterval: 15_000 })
+  const ai = features.data?.ai_bots
+  const seated = game.seats.some((seat) => seat.difficulty === 'ai')
+  // A server without such a service has no problem, unless somebody waits for it.
+  const problem = ai?.reason && (seated || ai.reason !== 'off') ? ai.reason : null
   const mine = game.seats.find((seat) => seat.you)
   // Bots give way, so only the colours of other people are taken.
   const taken = game.seats.flatMap((seat) => (seat.controller === 'human' && !seat.you ? [seat.color_key] : []))
@@ -95,9 +101,19 @@ function Players({ game, work }: { game: Game; work: Work }) {
     <Fold name="players" title={t('lobby.players')} summary={<SeatIcons seats={game.seats} />}>
       <ul className="flex flex-col gap-2">
         {game.seats.map((seat) => (
-          <SeatLine key={seat.seat} game={game} seat={seat} work={work} />
+          <SeatLine key={seat.seat} game={game} seat={seat} work={work} ai={ai} />
         ))}
       </ul>
+      {game.you_are_host && problem && (
+        <p className="text-bad" data-ai-problem={problem}>
+          {t('ai.not_now', { reason: t(`ai.reason_${problem}`) })}
+        </p>
+      )}
+      {seated && (
+        <p className="text-muted" data-ai-info>
+          {t('ai.privacy')}
+        </p>
+      )}
       <h3 className="font-semibold">{t('lobby.color')}</h3>
       <div className="flex flex-wrap gap-2">
         {COLORS.map((color) => (
@@ -118,10 +134,13 @@ function Players({ game, work }: { game: Game; work: Work }) {
   )
 }
 
-type LineProps = { game: Game; seat: Seat; work: Work }
+type LineProps = { game: Game; seat: Seat; work: Work; ai: Features['ai_bots'] | undefined }
 
-function SeatLine({ game, seat, work }: LineProps) {
+function SeatLine({ game, seat, work, ai }: LineProps) {
   const { t } = useTranslation()
+  // The AI stands in the list if it can play, and also, switched off, if only something is wrong at the moment.
+  const offered = ai && ai.reason !== 'off'
+  const levels: BotLevel[] = offered || seat.difficulty === 'ai' ? [...LEVELS, 'ai'] : LEVELS
   // A level without a text is no reason to show its key.
   const level = seat.difficulty && t(`level.${seat.difficulty}`, { defaultValue: '' })
   const button = (action: string, text: string, request: () => Promise<unknown>) => (
@@ -162,8 +181,8 @@ function SeatLine({ game, seat, work }: LineProps) {
               work.run(() => api.setSeat(game.id, seat.seat, 'bot', chosen))
             }}
           >
-            {LEVELS.map((name) => (
-              <option key={name} value={name}>
+            {levels.map((name) => (
+              <option key={name} value={name} disabled={name === 'ai' && !ai?.available}>
                 {t(`level.${name}`)}
               </option>
             ))}

@@ -10,10 +10,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from hexgame.api import accounts, games, live, testing, tutorial
-from hexgame.api.deps import Services, same_site, services_of
-from hexgame.api.messages import ErrorOut, LiveTypes, error_body
-from hexgame.api.schemas import Features
+from hexgame.api.deps import Services, Shared, same_site, services_of
+from hexgame.api.messages import ErrorOut, LiveTypes, error_body, parse_command
+from hexgame.api.schemas import AiBotsOut, Features
 from hexgame.db.database import Database
+from hexgame.services.ai import MOST_SEATS, AiBots
 from hexgame.services.errors import ServiceError
 from hexgame.services.live import LiveGames
 from hexgame.settings import get_settings
@@ -24,12 +25,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     logging.basicConfig(level=settings.log_level, format="%(levelname)s:  %(name)s: %(message)s")
     db = Database(settings.database_url)
-    games = LiveGames(db, (settings.bot_min_think_ms, settings.bot_max_think_ms))
-    app.state.services = Services(db, games)
+    ai = AiBots(settings, parse_command)
+    ai.start()
+    games = LiveGames(db, (settings.bot_min_think_ms, settings.bot_max_think_ms), ai)
+    app.state.services = Services(db, games, ai)
     cleaner = asyncio.create_task(games.forget_unused())
     yield
     cleaner.cancel()
     await games.close()
+    await ai.close()
     await db.close()
 
 
@@ -74,9 +78,11 @@ def create_app() -> FastAPI:
         return await call_next(request)
 
     @router.get("/features", response_model=Features)
-    async def features() -> Features:
+    async def features(services: Shared) -> Features:
         """What this server can do. The page asks before it offers something."""
-        return Features(test_tools=get_settings().test_tools)
+        problem = services.ai.problem
+        bots = AiBotsOut(available=problem is None, reason=problem, max_seats=MOST_SEATS)
+        return Features(ai_bots=bots, test_tools=get_settings().test_tools)
 
     @app.get("/healthz", include_in_schema=False)
     def healthz() -> dict[str, str]:

@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from hexgame.db.database import Database
 from hexgame.db.tables import User
 from hexgame.services.accounts import WrongCodes, user_of
+from hexgame.services.ai import AiBots
 from hexgame.services.errors import ServiceError
 from hexgame.services.live import LiveGames
 from hexgame.services.rooms import Rooms
@@ -27,6 +28,7 @@ class Services:
 
     db: Database
     games: LiveGames
+    ai: AiBots
     wrong_codes: WrongCodes = field(default_factory=WrongCodes)
     rooms: Rooms = field(default_factory=Rooms)
     talk_speed: Speed = field(default_factory=Speed)  # in the waiting rooms

@@ -49,6 +49,18 @@ its position, its dice and every move, and the server refuses all others. The te
 The rulebook (`/rules`, also for printing or as a PDF) and the question marks in the game show the same topics, from
 `frontend/src/rules/` and `rules.json`. When a rule in `docs/rules/` changes, change its topic too.
 
+## AI bots
+
+The bots of this repository are Easy and Medium. A stronger bot, "AI", can come from a service of its own, which is not a
+part of this repository. Set its address `AI_BOTS_URL` and its key `AI_BOTS_KEY` in `.env`, and start the server again.
+Without them, everything else works, and the server never contacts anybody.
+
+`backend/src/hexgame/services/ai.py` is the whole connection. For every move of such a seat, the server sends
+`POST /v1/command` with what this seat can see: the map, the position and the events so far. It never sends names, messages
+or emojis. The answer is `{"command": ..., "comment": ...}`, both may be null. The engine checks the command like that of a
+person. Without a good answer, the Medium bot plays. `GET /v1/status` says whether the service is there. `./dev.sh proof ai`
+checks all of it with a stand-in.
+
 ## Deploy to a server
 
 Not available yet.

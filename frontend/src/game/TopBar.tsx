@@ -147,13 +147,14 @@ function useTask({ meta, legal, pending, me }: View): { text: string; shown: boo
   const { t } = useTranslation()
   const players = useGame((state) => state.players)
   const mine = legal.decisions[0]
+  const thinking = players.find((player) => player.thinking)
   const others = [...new Set(pending.map((entry) => entry.seat))].filter((seat) => seat !== me.seat)
   if (meta.phase === 'GAME_OVER') return { text: t('task.game_over'), shown: true }
   if (mine) return { text: t(`task.${mine.kind}`), shown: true }
   // Whose turn it is stands on the cards of the players. Here it is only for screen readers.
   if (meta.active !== me.seat) {
-    const name = nameOf(players, meta.active)
-    return { text: t('task.others_turn', { name }), shown: false }
+    const name = thinking?.name ?? nameOf(players, meta.active)
+    return { text: t(thinking ? 'task.thinks' : 'task.others_turn', { name }), shown: false }
   }
   if (others.length) {
     const names = others.map((seat) => nameOf(players, seat)).join(', ')

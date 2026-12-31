@@ -17,7 +17,7 @@ const nowhere = () => {} // no message says where on the map it happened
 export function Messages({ view }: { view: View }) {
   const { t } = useTranslation()
   const players = useGame((state) => state.players)
-  const written = useGame((state) => state.notes.length > 0)
+  const written = useGame((state) => state.notes.some((note) => note.kind === 'talk'))
   const shown = useSettings((settings) => settings.talk)
   // Whoever has a bot in their place can still come back and read it.
   const people = players.filter(

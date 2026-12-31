@@ -46,6 +46,7 @@ export type Message = {
 }
 /** An emoji that somebody has just given. */
 export type Given = { kind: 'emoji'; id: string; seat: number; target: Target; about: number; emoji: Emoji }
+export type Note = Message | { kind: 'away' | 'back'; seat: number; seq: number }
 
 /** The name of an event or a message in `reactions`. */
 export const reactionKey = (target: Target, id: number) => `${target} ${id}`
@@ -64,8 +65,8 @@ type State = {
   map: BoardMap | null
   players: LivePlayer[]
   log: SeenEvent[]
-  /** What was said. It is not an event of the game. */
-  notes: Message[]
+  /** What stands in the log although it is not an event of the game: what was said, and when an AI bot is away. */
+  notes: Note[]
   /** The newest sentence or emoji of each seat, as long as it is shown. */
   said: Record<number, Message | Given>
   /** Who has reacted to what: `reactionKey` -> seat -> emoji. */
@@ -246,7 +247,10 @@ function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
       answerNext()
       break
     case 'presence':
-      useGame.setState({ players: message.players })
+      useGame.setState(({ players, notes, view }) => ({
+        players: message.players,
+        notes: [...notes, ...changes(players, message.players, view?.meta.seq ?? 0)],
+      }))
       break
     case 'talk': {
       const { id, seat, to, seq, text, ready } = message
@@ -281,6 +285,12 @@ function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
       break
   }
 }
+
+/** Whether an AI bot has gone away or come back since the last message. */
+const changes = (before: LivePlayer[], after: LivePlayer[], seq: number): Note[] =>
+  after
+    .filter(({ seat, away }) => before.some((old) => old.seat === seat && old.away !== away))
+    .map(({ seat, away }) => ({ kind: away ? 'away' : 'back', seat, seq }))
 
 export const forgetTalk = (seat: number) =>
   useGame.setState(({ said }) => ({

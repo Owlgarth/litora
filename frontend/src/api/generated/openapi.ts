@@ -97,6 +97,26 @@ export interface paths {
         patch: operations["change_bots_api_v1_games__game_id__bots_patch"];
         trace?: never;
     };
+    "/api/v1/games/{game_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Comments
+         * @description Why the AI bots moved as they did, for everybody who played. It can tell hidden cards, so only at the end.
+         */
+        get: operations["comments_api_v1_games__game_id__comments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/games/{game_id}/dice": {
         parameters: {
             query?: never;
@@ -472,6 +492,15 @@ export interface webhooks {
 }
 export interface components {
     schemas: {
+        /** AiBotsOut */
+        AiBotsOut: {
+            /** Available */
+            available: boolean;
+            /** Max Seats */
+            max_seats: number;
+            /** Reason */
+            reason: ("off" | "refused" | "unavailable") | null;
+        };
         /** BankView */
         BankView: {
             cards: components["schemas"]["Cards"];
@@ -522,7 +551,7 @@ export interface components {
             trade_wait_s?: components["schemas"]["TradeWait"] | null;
         };
         /** @enum {string} */
-        BotLevel: "easy" | "medium";
+        BotLevel: "easy" | "medium" | "ai";
         /** @enum {string} */
         BotSpeed: "fast" | "normal" | "slow";
         /** BotsOut */
@@ -606,6 +635,18 @@ export interface components {
              */
             type: "command_result";
         };
+        /**
+         * CommentOut
+         * @description Why an AI bot has made a move, for reading after the game. It calls the players P0 to P3.
+         */
+        CommentOut: {
+            /** Seat */
+            seat: number;
+            /** Text */
+            text: string;
+            /** Turn */
+            turn: number;
+        };
         /** @enum {string} */
         Controller: "human" | "bot";
         /** @enum {string} */
@@ -663,6 +704,7 @@ export interface components {
         EventDie: "ship" | "science" | "trade" | "politics";
         /** Features */
         Features: {
+            ai_bots: components["schemas"]["AiBotsOut"];
             /** Test Tools */
             test_tools: boolean;
         };
@@ -859,6 +901,8 @@ export interface components {
         };
         /** LivePlayer */
         LivePlayer: {
+            /** Away */
+            away: boolean;
             /** Can Return */
             can_return: boolean;
             color_key: components["schemas"]["ColorKey"];
@@ -869,6 +913,8 @@ export interface components {
             online: boolean;
             /** Seat */
             seat: number;
+            /** Thinking */
+            thinking: boolean;
         };
         /**
          * LiveTypes
@@ -1678,6 +1724,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    comments_api_v1_games__game_id__comments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentOut"][];
+                };
             };
             /** @description Client Error */
             "4XX": {

@@ -25,5 +25,6 @@
   "INSUFFICIENT_RESOURCES": "Masz za mało kart.",
   "CARD_NOT_PLAYABLE": "Ta karta nie ma teraz żadnego efektu.",
   "TRADE_NO_LONGER_VALID": "Ta oferta jest już nieaktualna.",
+  "AI_UNAVAILABLE": "AI nie może teraz zagrać.",
   "TUTORIAL_OTHER_MOVE": "Samouczek prosi teraz o coś innego."
 }

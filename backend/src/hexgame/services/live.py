@@ -15,7 +15,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from hexgame.bots.runner import choose_command, safe_default, seats_to_ask
+from hexgame.bots.runner import POLICIES, choose_command, safe_default, seats_to_ask
 from hexgame.db.database import Database
 from hexgame.db.tables import Game
 from hexgame.engine.commands import (
@@ -40,6 +40,8 @@ from hexgame.engine.testkit.situations import PreparedRolls
 from hexgame.engine.view import MapShape, SeenEvent, View
 from hexgame.engine.words import Controller, Json
 from hexgame.services import lobby, store, testing, tutorial
+from hexgame.services.ai import LEVEL as AI_LEVEL
+from hexgame.services.ai import AiBots, AiSeats
 from hexgame.services.errors import ServiceError
 from hexgame.services.store import Actor
 from hexgame.services.table import Emoji, Message, Reaction, Ready, Table, Target, clean
@@ -79,6 +81,8 @@ class PlayerInfo:
     controller: Controller
     online: bool
     can_return: bool  # a bot plays for this person at the moment
+    away: bool  # an AI bot for which the Medium bot plays at the moment
+    thinking: bool  # the AI service has been asked, and the answer is not there yet
 
 
 type TimerKind = Literal["turn", "decision"]
@@ -105,7 +109,7 @@ class Connection:
 class LiveGame:
     """One running game in memory. The database is right, this is a copy of it."""
 
-    def __init__(self, game_id: UUID, db: Database, think_ms: tuple[int, int]) -> None:
+    def __init__(self, game_id: UUID, db: Database, think_ms: tuple[int, int], ai: AiBots) -> None:
         self.id = game_id
         self.connections: list[Connection] = []
         self.last_used = time.monotonic()
@@ -116,6 +120,8 @@ class LiveGame:
         self._answers: OrderedDict[tuple[int, UUID], Outcome] = OrderedDict()
         self._stale = False  # saving failed, so the copy has to be read again
         self._table = Table(game_id)
+        self._ai = AiSeats(ai, self._tell_presence)
+        self._thinking: asyncio.Task[None] | None = None  # a question to the AI service that is not answered yet
         self._bots: asyncio.Task[None] | None = None
         self._clock: asyncio.Task[None] | None = None
         self._time_changed = asyncio.Event()  # a deadline is different, so the clock looks again
@@ -147,6 +153,10 @@ class LiveGame:
         self._names = [seat.display_name or "" for seat in seats]
         self._colors = [seat.color_key or "" for seat in seats]
         await self._table.load(db)
+        ai = [seat.seat for seat in seats if seat.bot_difficulty == AI_LEVEL]
+        # They need the whole game, and it is long. The other bots do not.
+        events = await store.events_after(db, self.id, 0, None) if ai else []
+        self._ai.load(ai, game.bot_seed, game.scenario_def, events)
 
     async def close(self) -> None:
         tasks = [task for task in (self._bots, self._clock) if task]
@@ -174,6 +184,8 @@ class LiveGame:
                 controller=player.controller,
                 online=self._users[seat] is None or seat in online,
                 can_return=self._users[seat] is not None and player.controller == "bot" and not player.resigned,
+                away=seat in self._ai and self._ai.away,
+                thinking=self._ai.thinking == seat,
             )
             for seat, player in enumerate(self.state.players)
         ]
@@ -200,6 +212,8 @@ class LiveGame:
         self._time_changed.set()
         self._people_changed.set()
         self._tell_presence()
+        if self.paused and self._thinking:
+            self._thinking.cancel()  # nobody waits for the answer. When somebody is back, the question comes again
 
     async def resync(self, connection: Connection, after_seq: int) -> None:
         """A page has missed something. It gets the events again, or everything if there are too many."""
@@ -291,6 +305,7 @@ class LiveGame:
         old = self.state.seq
         self.state, self._step, self._deadlines = result.state, move.step, deadlines
         events = list(enumerate(result.events, old + 1))
+        self._ai.see(events)
         self._tell(old, events)
         return Outcome(True)
 
@@ -520,13 +535,13 @@ class LiveGame:
             log.error("bot failed in game %s, or the clock. Its task ended", self.id, exc_info=problem)
 
     def _bot_to_ask(self) -> int | None:
-        """The first bot that has to do something."""
+        """The first bot that has to do something. Whoever needs no time to think comes before the AI bots."""
         if self._script:
             return self._script.bot_at(self._step)
         seats = seats_to_ask(project_view(self.state, 0))
         # The active player comes last (it may end the turn, and with it all offers), unless there are decisions.
         waiting, last = (seats, []) if self.state.pending else (seats[:-1], seats[-1:])
-        for seat in [*waiting, *last]:
+        for seat in [*sorted(waiting, key=lambda seat: seat in self._ai), *last]:
             if self.state.players[seat].controller == "bot":
                 return seat
         return None
@@ -537,11 +552,14 @@ class LiveGame:
             if self._waits_for_people(seat):
                 await self._wait_for_people()
                 continue
+            started = time.monotonic()
+            if seat in self._ai:
+                await self._ask_ai(seat)
             seq = self.state.seq
             pause = random.uniform(*self._think_ms) / 1000 * SPEEDS[self._bot_options["speed"]]
-            await asyncio.sleep(pause)
+            await asyncio.sleep(max(0, pause - (time.monotonic() - started)))
             async with self._lock:
-                # Something else can have happened in the meantime.
+                # Something else can have happened in the meantime, above all while an AI bot was thinking.
                 if self._bots_rest or self.state.seq != seq or self._waits_for_people(seat):
                     continue
                 if self._bot_to_ask() != seat:
@@ -552,12 +570,28 @@ class LiveGame:
                     return  # even the safe default is refused. The log has the story
                 await asyncio.sleep(TRY_AGAIN_AFTER)
 
+    async def _ask_ai(self, seat: int) -> None:
+        """Without the lock: people can trade, look around and connect while the service thinks."""
+        self._thinking = asyncio.create_task(self._ai.think(self.state, seat, self._offers_left()))
+        try:
+            await asyncio.wait({self._thinking})
+        finally:
+            self._thinking.cancel()  # only if this game is closed. Otherwise it has ended
+            [problem] = await asyncio.gather(self._thinking, return_exceptions=True)
+            self._thinking = None
+        if isinstance(problem, Exception):
+            log.error("the AI service failed in game %s, seat %s", self.id, seat, exc_info=problem)
+
     async def _move_bot(self, seat: int, kind: Literal["bot", "timeout"] = "bot") -> Outcome:
         """The bot of this seat moves, or the Easy bot for a person who was too late."""
         if self._script and (move := self._script.move_at(self._step)):
             return await self._apply(Actor(kind, seat), move.command)
         view, topo = project_view(self.state, seat), self.state.topo
+        if seat in self._ai and (outcome := await self._move_ai(kind, seat)):
+            return outcome
         level = self.state.players[seat].difficulty or "easy"
+        if level not in POLICIES:
+            level = "medium"  # stands in for a bot that does not play here
         seed = f"{self._bot_seed}|{seat}|{self.state.seq}"
         command, problem = choose_command(level, view, topo, seed, self._offers_left())
         if problem is None:
@@ -569,6 +603,20 @@ class LiveGame:
             problem = f"{command.kind} is refused: {outcome.code} {outcome.details}"
         log.error("bot failed in game %s, step %s, seat %s: %s", self.id, self._step, seat, problem)
         return await self._apply(Actor(kind, seat, meta={"fallback": True}), safe_default(view, topo))
+
+    async def _move_ai(self, kind: Literal["bot", "timeout"], seat: int) -> Outcome | None:
+        """The command of the AI service. None if there is none, or if the engine refuses it."""
+        answer = self._ai.take(self.state, seat)
+        if answer.command is None:
+            return None
+        meta = {"comment": answer.comment} if answer.comment else None
+        outcome = await self._apply(Actor(kind, seat, meta=meta), answer.command)
+        if outcome.ok and isinstance(answer.command, ProposeTrade):
+            self._offers_made += 1
+        if outcome.ok or self._stale:
+            return outcome
+        log.warning("game %s: %s of the AI service is refused: %s", self.id, answer.command.kind, outcome.code)
+        return None
 
     def _offers_left(self) -> int:
         """The view shows only open offers, so somebody has to count them. After a restart, the count begins again."""
@@ -711,8 +759,9 @@ def _open_decisions(state: GameState) -> set[str]:
 class LiveGames:
     """All games that somebody plays at the moment."""
 
-    def __init__(self, db: Database, think_ms: tuple[int, int]) -> None:
+    def __init__(self, db: Database, think_ms: tuple[int, int], ai: AiBots) -> None:
         self._db = db
+        self._ai = ai
         self._think_ms = think_ms
         self._games: dict[UUID, LiveGame] = {}
         self._lock = asyncio.Lock()  # so that a game is never loaded twice
@@ -721,7 +770,7 @@ class LiveGames:
         async with self._lock:
             game = self._games.get(game_id)
             if game is None:
-                game = LiveGame(game_id, self._db, self._think_ms)
+                game = LiveGame(game_id, self._db, self._think_ms, self._ai)
                 async with self._db.transaction() as db:
                     await game.load(db)
                 self._games[game_id] = game

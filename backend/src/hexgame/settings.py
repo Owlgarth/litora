@@ -1,6 +1,7 @@
 from functools import lru_cache
 from urllib.parse import quote
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings
 
 
@@ -14,6 +15,12 @@ class Settings(BaseSettings):
     postgres_db: str = "hexgame"
     postgres_user: str = "hexgame"
     postgres_password: str = "hexgame"
+
+    # AI bots live in a service of their own. Without its address, there are none. See services/ai.py
+    ai_bots_url: str = ""
+    ai_bots_key: SecretStr = SecretStr("")
+    ai_bots_timeout_s: float = 60  # for one command
+    ai_bots_check_again_s: float = 30  # whether it is back
 
     @property
     def database_url(self) -> str:

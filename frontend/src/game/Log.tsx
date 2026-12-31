@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { SeenEvent, View } from '../api/types'
 import i18n from '../i18n'
 import { useSettings } from '../settings'
-import { reactionKey, useGame, type Message } from '../store/game'
+import { reactionKey, useGame, type Note } from '../store/game'
 import type { Track } from './mode'
 import { CardList, nameOf, seatColor, useCardName, type Pile, seatPaint, WindowHead } from './parts'
 import { Words } from './Words'
@@ -169,7 +169,13 @@ export function Log({
       {!lines.length && <li className="event">{t(messages ? 'table.nothing' : 'log.nothing')}</li>}
       {lines.map((line) =>
         'kind' in line ? (
-          <NoteLine key={`talk ${line.id}`} note={line} view={view} picking={picking} onPick={setPicking} />
+          <NoteLine
+            key={line.kind === 'talk' ? `talk ${line.id}` : `${line.kind} ${line.seat} ${line.seq}`}
+            note={line}
+            view={view}
+            picking={picking}
+            onPick={setPicking}
+          />
         ) : (
           <Line
             key={line.seq}
@@ -186,21 +192,30 @@ export function Log({
   )
 }
 
-/** The messages, or the events. */
-function useLines(events: SeenEvent[], messages: boolean): (SeenEvent | Message)[] {
+/** The messages, or the events and that an AI bot has gone away or come back between them. */
+function useLines(events: SeenEvent[], messages: boolean): (SeenEvent | Note)[] {
   const notes = useGame((state) => state.notes)
   const talk = useSettings((settings) => settings.talk)
   const me = useGame((state) => state.seat)
   return useMemo(() => {
-    if (messages) return notes.filter((note) => talk || note.seat === me)
-    return logged(events)
+    if (messages) return notes.filter((note) => note.kind === 'talk' && (talk || note.seat === me))
+    const first = events[0]?.seq ?? 0
+    const between = notes.filter((note) => note.kind !== 'talk' && note.seq >= first)
+    // Sorting keeps the order of lines with the same number: first the event, then what happened after it.
+    return [...logged(events), ...between].sort((a, b) => a.seq - b.seq)
   }, [events, notes, talk, me, messages])
 }
 
-function NoteLine({ note, view, picking, onPick }: { note: Message; view: View } & Picking) {
+function NoteLine({ note, view, picking, onPick }: { note: Note; view: View } & Picking) {
   const { t } = useTranslation()
   const players = useGame((state) => state.players)
   const { me } = view
+  if (note.kind !== 'talk')
+    return (
+      <li className="event" data-note={note.kind}>
+        <b>{nameOf(players, note.seat)}:</b> {t(`ai.${note.kind}_log`)}
+      </li>
+    )
   const key = reactionKey('message', note.id)
   const mine = note.seat === me.seat
   return (

@@ -220,6 +220,13 @@ async def events_after(db: AsyncSession, game_id: UUID, seq: int, limit: int | N
     return [(row.seq, event_of(row)) for row in rows]
 
 
+async def comments(db: AsyncSession, game_id: UUID) -> list[tuple[int, int, str]]:
+    """The seat, the turn and the text of every move that a bot has explained."""
+    text = Move.actor_meta["comment"].as_string()
+    query = select(Move.seat, Move.turn_no, text).where(Move.game_id == game_id, text.is_not(None)).order_by(Move.step)
+    return [(seat, turn, comment) for seat, turn, comment in await db.execute(query)]
+
+
 async def dice_counts(db: AsyncSession, game_id: UUID) -> dict[int, int]:
     """How often each sum of the two number dice has come up so far."""
     both = StoredEvent.payload["marked"].as_integer() + StoredEvent.payload["plain"].as_integer()

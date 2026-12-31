@@ -1,18 +1,23 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { View } from '../api/types'
+import type { Game, View } from '../api/types'
 import { useGame } from '../store/game'
+import { Comments } from './Comments'
 import { nameOf, seatPaint } from './parts'
 
 /** Who won, and where all points come from. */
-export function Summary({ view, onClose }: { view: View; onClose: () => void }) {
+export function Summary({ view, game, onClose }: { view: View; game: Game | null; onClose: () => void }) {
   const { t } = useTranslation()
   const players = useGame((state) => state.players)
+  const [comments, setComments] = useState(false)
   const { winner } = view.meta
+  const ai = view.players.some((player) => player.difficulty === 'ai')
   const lines = [...view.players].sort((a, b) => Number(b.seat === winner) - Number(a.seat === winner) || b.vp - a.vp)
   const parts = Object.keys(lines[0]?.vp_parts ?? {})
   let title = t('summary.nobody')
   if (winner === view.me.seat) title = t('summary.you_win')
   else if (winner !== null) title = t('summary.wins', { name: nameOf(players, winner) })
+  if (comments && game) return <Comments gameId={game.id} onClose={() => setComments(false)} />
   return (
     <div className="veil still" data-summary>
       <section className="attack summary panel" role="dialog" aria-modal aria-label={t('summary.title')}>
@@ -51,6 +56,11 @@ export function Summary({ view, onClose }: { view: View; onClose: () => void }) 
             ))}
           </tbody>
         </table>
+        {ai && (
+          <button className="mt-4" data-action="comments" onClick={() => setComments(true)}>
+            {t('comments.title')}
+          </button>
+        )}
       </section>
     </div>
   )

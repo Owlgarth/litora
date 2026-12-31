@@ -13,14 +13,18 @@ from hexgame.engine.scenario import scenario_from
 from hexgame.engine.state import RulesConfig, SeatInfo
 from hexgame.engine.words import Controller
 from hexgame.services import lobby, lobby_talk, store
+from hexgame.services.ai import LEVEL as AI_LEVEL
+from hexgame.services.ai import AiBots
 from hexgame.services.errors import ServiceError
 
 
-async def start(db: AsyncSession, user: User, game_id: UUID) -> tuple[Game, lobby.Seats]:
+async def start(db: AsyncSession, ai: AiBots, user: User, game_id: UUID) -> tuple[Game, lobby.Seats]:
     """The host starts the game. The first position is saved as step 0."""
     game, seats = await lobby.load_as_host(db, user, game_id)
     if not lobby.can_start(game, seats):
         raise ServiceError("SEATS_OPEN")
+    if any(seat.bot_difficulty == AI_LEVEL for seat in seats):
+        ai.need()
     config = RulesConfig(**game.rules_config)
     scenario = scenario_from(game.scenario_def)
     infos = [SeatInfo(cast(Controller, seat.controller), seat.bot_difficulty) for seat in seats]

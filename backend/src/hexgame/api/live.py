@@ -186,6 +186,8 @@ def _players(players: list[PlayerInfo]) -> list[LivePlayer]:
                 "controller": player.controller,
                 "online": player.online,
                 "can_return": player.can_return,
+                "away": player.away,
+                "thinking": player.thinking,
             }
         )
         for player in players

@@ -29,6 +29,9 @@ PASSWORD = os.environ.get("POSTGRES_PASSWORD", "hexgame")
 
 type Json = dict[str, Any]
 
+# Whatever .env says, a proof asks no real AI service.
+NO_SERVICE = {"AI_BOTS_URL": "", "AI_BOTS_KEY": ""}
+
 
 class Failed(Exception):
     pass
@@ -59,6 +62,7 @@ class Server:
             "BOT_MIN_THINK_MS": "0",
             "BOT_MAX_THINK_MS": "0",
             "TEST_TOOLS": "true",
+            **NO_SERVICE,
             "PYTHONPATH": str(Path(__file__).parent.parent / "backend" / "src"),
             **settings,
         }

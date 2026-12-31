@@ -101,8 +101,29 @@
   .table-talk,
   .dice-stats,
   .sheet,
-  .attack {
+  .attack,
+  .comments {
     width: min(calc(820 * var(--u)), 100vw - calc(24 * var(--u)));
+  }
+  .comments h2 {
+    position: sticky;
+    top: calc(-20 * var(--u));
+    z-index: 1;
+    margin: calc(-20 * var(--u)) calc(-24 * var(--u)) 0;
+    padding: calc(14 * var(--u)) calc(24 * var(--u));
+    background: #17242b;
+  }
+  .attack.comments li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: calc(3 * var(--u));
+    padding: calc(12 * var(--u)) 0;
+    border-top: 1px solid #ffffff1f;
+    overflow-wrap: anywhere;
+  }
+  .attack.comments li small {
+    color: var(--color-muted);
   }
   .dicebox {
     background: linear-gradient(#1b2a32, #111b21);

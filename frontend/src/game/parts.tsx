@@ -15,6 +15,10 @@ export type Pile = Partial<Record<Card, number>>
 export const total = (pile: Record<string, number | undefined>) =>
   Object.values(pile).reduce<number>((sum, count) => sum + (count ?? 0), 0)
 
+/** The AI bots know the players only as P0 to P3. People read their names. */
+export const withNames = (players: LivePlayer[], text: string) =>
+  text.replace(/\bP([0-3])\b/g, (code, seat) => players[Number(seat)]?.name ?? code)
+
 export const nameOf = (players: LivePlayer[], seat: number) =>
   players.find((player) => player.seat === seat)?.name ?? ''
 export const seatColor = (seat: number) => `var(--seat-${seat})`
@@ -190,6 +194,7 @@ export function useRole({ me }: View) {
     if (controller !== 'bot') return live?.online ? '' : t('game.offline')
     // Without a level, a bot plays for a person. A level without a text is no reason to show its key.
     const level = difficulty && t(`level.${difficulty}`, { defaultValue: '' })
-    return level ? t('game.bot_level', { level }) : t('game.bot')
+    const state = level ? t('game.bot_level', { level }) : t('game.bot')
+    return live?.away ? t('ai.away', { state }) : state
   }
 }

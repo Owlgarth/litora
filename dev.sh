@@ -43,6 +43,7 @@ Quality
                       situations [1]             every test situation, and the testing menu
                       tutorial [1]               the tutorial from the first lesson to the victory, and its texts
                       play tutorial [1180x820]   the same in a browser, by somebody who follows only the golden frame
+                      ai [1 4]                   the connection to a service with AI bots, with a stand-in for it
   look <path> [name]  Take a screenshot of a page into tmp/look/. Needs ./dev.sh up
 EOF
 }
@@ -179,6 +180,7 @@ proof() {
         situations) with_db situation_play "${@:2}" ;;
         tutorial) with_db tutorial_play "${@:2}" ;;
         play) with_db screen_play "${@:2}" ;;
+        ai) with_db ai_play "${@:2}" ;;
         "" | -*) die "which proof? Run ./dev.sh for the list" ;;
         *) tool examples "$1" ;;
     esac
@@ -221,6 +223,7 @@ check() {
         [ ! -f tools/live_play.py ] || step "live games" proof live
         [ ! -f tools/situation_play.py ] || step "situations" proof situations
         step "tutorial" proof tutorial
+        step "AI connection" proof ai
         [ ! -f tools/screen_play.py ] || step "screen" proof play
         step "tutorial on the screen" proof play tutorial
     fi

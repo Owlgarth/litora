@@ -9,6 +9,7 @@ from fastapi import APIRouter, Path
 from hexgame.api.deps import Db, Me, Services, Shared
 from hexgame.api.messages import (
     BotChange,
+    CommentOut,
     DiceOut,
     GameChange,
     GameOut,
@@ -25,6 +26,8 @@ from hexgame.engine.projection import map_shape
 from hexgame.engine.scenario import hex_id
 from hexgame.engine.words import Json
 from hexgame.services import lobby, lobby_talk, start, store
+from hexgame.services.ai import LEVEL as AI_LEVEL
+from hexgame.services.errors import ServiceError
 from hexgame.services.live import LiveGame
 
 router = APIRouter(tags=["games"])
@@ -151,6 +154,8 @@ async def change_mine(game_id: UUID, body: MySeatChange, user: Me, db: Db, servi
 @router.put("/games/{game_id}/seats/{number}")
 async def set_seat(game_id: UUID, number: SeatNumber, body: SeatChange, user: Me, db: Db, services: Shared) -> GameOut:
     difficulty = body.difficulty if body.type == "bot" else None
+    if difficulty == AI_LEVEL:
+        services.ai.need()
     return await _changed(db, services, user, await lobby.set_seat(db, user, game_id, number, difficulty))
 
 
@@ -177,7 +182,7 @@ async def talk(game_id: UUID, body: LobbyTalkIn, user: Me, db: Db, services: Sha
 
 @router.post("/games/{game_id}/start")
 async def start_game(game_id: UUID, user: Me, db: Db, services: Shared) -> GameOut:
-    return await _changed(db, services, user, await start.start(db, user, game_id))
+    return await _changed(db, services, user, await start.start(db, services.ai, user, game_id))
 
 
 @router.post("/games/{game_id}/leave", status_code=204)
@@ -217,6 +222,15 @@ async def end_game(game_id: UUID, user: Me, db: Db, services: Shared) -> None:
 async def dice(game_id: UUID, user: Me, db: Db) -> DiceOut:
     await lobby.load_mine(db, user, game_id)
     return DiceOut(counts=await store.dice_counts(db, game_id))
+
+
+@router.get("/games/{game_id}/comments")
+async def comments(game_id: UUID, user: Me, db: Db) -> list[CommentOut]:
+    """Why the AI bots moved as they did, for everybody who played. It can tell hidden cards, so only at the end."""
+    game, _ = await lobby.load_mine(db, user, game_id)
+    if game.status != "finished":
+        raise ServiceError("FORBIDDEN")
+    return [CommentOut(seat=seat, turn=turn, text=text) for seat, turn, text in await store.comments(db, game_id)]
 
 
 @router.post("/games/{game_id}/reports", status_code=204)

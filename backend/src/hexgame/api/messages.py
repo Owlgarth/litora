@@ -22,7 +22,7 @@ from hexgame.engine.words import Controller, ErrorCode, Json
 from hexgame.services.table import LONGEST_TEXT, Emoji, Ready, Target
 
 type Nickname = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=24)]
-type BotLevel = Literal["easy", "medium"]  # hard comes with its bot
+type BotLevel = Literal["easy", "medium", "ai"]  # hard comes with its bot
 type BotSpeed = Literal["fast", "normal", "slow"]
 type TradeWait = Literal[15, 30, 45, 60]  # seconds
 type MapName = Literal["the_bay", "four_corners", "three_large_islands"]
@@ -105,6 +105,14 @@ class GiveToBot(Strict):
 
 class DiceOut(BaseModel):
     counts: dict[int, int]  # how often each sum came up; sums that never came are left out
+
+
+class CommentOut(BaseModel):
+    """Why an AI bot has made a move, for reading after the game. It calls the players P0 to P3."""
+
+    seat: int
+    turn: int  # 0: the setup
+    text: str
 
 
 class LobbyTalkIn(Strict):
@@ -286,6 +294,8 @@ class LivePlayer(BaseModel):
     controller: Controller
     online: bool
     can_return: bool  # a bot plays for this person at the moment
+    away: bool  # the AI service does not answer, so the Medium bot plays
+    thinking: bool  # the AI service has been asked and has not answered yet
 
 
 class LobbyTalk(BaseModel):

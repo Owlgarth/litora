@@ -36,13 +36,14 @@ export function Players({ view, focus, onFocus }: Props) {
     <ul className="players" onPointerLeave={(event) => event.pointerType === 'mouse' && setHovered(null)}>
       {order.map((player) => {
         const { seat, vp } = player
+        const live = players.find((entry) => entry.seat === seat)
         const state = role(player)
         const turn = !over && meta.active === seat
         // The game waits for this player although it is not their turn.
         const awaited = !over && !turn && deciding.has(seat)
         // While others have to decide, the active player only waits. Nobody has to tell me that I am thinking.
         const waits = deciding.size ? deciding.has(seat) && turn : turn
-        const thinking = !over && seat !== me.seat && waits
+        const thinking = !over && seat !== me.seat && (live?.thinking || waits)
         const mine = seat === me.seat
         let flag = ''
         if (turn) flag = t(mine ? 'player.your_turn' : 'player.turn')

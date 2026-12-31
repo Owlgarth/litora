@@ -78,7 +78,8 @@
   },
   "level": {
     "easy": "Easy",
-    "medium": "Medium"
+    "medium": "Medium",
+    "ai": "AI"
   },
   "table": {
     "messages": "Messages",
@@ -118,6 +119,16 @@
     "tone_open": "Neither for nor against somebody",
     "tone_hostile": "Hostile",
     "show": "Show what the others say"
+  },
+  "ai": {
+    "privacy": "The AI bots play over an outside service. It gets what their seat can see, but no names, messages or emojis.",
+    "not_now": "The AI cannot play now: {{reason}}.",
+    "reason_off": "this server has no AI service",
+    "reason_refused": "the AI service does not accept the key of this server",
+    "reason_unavailable": "the AI service does not answer",
+    "away": "{{state}} (away)",
+    "away_log": "The AI is away. The Medium bot plays.",
+    "back_log": "The AI is back."
   },
   "color": {
     "yellow": "Yellow",
@@ -251,7 +262,8 @@
     "pick_progress_card": "Take a progress card",
     "choose_knight_to_remove": "You lose a Warden",
     "place_defected_knight": "Place a Warden",
-    "give_cards": "Give cards"
+    "give_cards": "Give cards",
+    "thinks": "{{name}} thinks"
   },
   "blocker": {
     "progress_hand_over_limit": "You can keep only 4 progress cards. Play one or put one back."
@@ -553,6 +565,10 @@
     "wins": "{{name}} wins",
     "player": "Player",
     "total": "Points"
+  },
+  "comments": {
+    "title": "What the AI thought",
+    "none": "The AI has said nothing about this game."
   },
   "test": {
     "title": "Testing",

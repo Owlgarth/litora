@@ -25,5 +25,6 @@
   "INSUFFICIENT_RESOURCES": "Недостатньо карток.",
   "CARD_NOT_PLAYABLE": "Зараз ця картка не матиме ефекту.",
   "TRADE_NO_LONGER_VALID": "Ця пропозиція вже недійсна.",
+  "AI_UNAVAILABLE": "ШІ зараз не може грати.",
   "TUTORIAL_OTHER_MOVE": "Зараз навчання просить про інше."
 }

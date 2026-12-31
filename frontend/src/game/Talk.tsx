@@ -44,7 +44,9 @@ function Talk({ message }: { message: Message | Given }) {
 function About({ given: { target, about, emoji } }: { given: Given }) {
   const { t } = useTranslation()
   const event = useGame((state) => state.log.find((entry) => target === 'event' && entry.seq === about))
-  const said = useGame((state) => state.notes.find((note) => target === 'message' && note.id === about))
+  const said = useGame((state) =>
+    state.notes.find((note) => target === 'message' && note.kind === 'talk' && note.id === about),
+  )
   return (
     <>
       <span className="emoji" role="img" aria-label={t(`table.emoji_${emoji}`)}>
