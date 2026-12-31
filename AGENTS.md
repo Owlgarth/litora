@@ -57,7 +57,8 @@ Without them, everything else works, and the server never contacts anybody.
 
 `backend/src/hexgame/services/ai.py` is the whole connection. For every move of such a seat, the server sends
 `POST /v1/command` with what this seat can see: the map, the position and the events so far. It never sends names, messages
-or emojis. The answer is `{"command": ..., "comment": ...}`, both may be null. The engine checks the command like that of a
+or emojis. The answer is `{"command": ..., "comment": ..., "away": false}`. The command and the comment may be null. With
+`away`, the players see that the AI does not think for itself at the moment. The engine checks the command like that of a
 person. Without a good answer, the Medium bot plays. `GET /v1/status` says whether the service is there. `./dev.sh proof ai`
 checks all of it with a stand-in.
 
