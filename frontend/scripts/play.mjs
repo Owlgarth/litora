@@ -1,9 +1,9 @@
 // Play prepared situations or whole games through the screen. Usage:
-//   ./dev.sh proof play [group or situation ...]
+//   ./dev.sh proof play [group or situation ...]         two_people: two people at one table write to each other
 //   ./dev.sh proof play --tablet [...]           with animations, and every place has to be confirmed
 //   ./dev.sh proof play --3d [...]               on the 3D board
 //   ./dev.sh proof play --whole [seed ...]        one game for each number, at the same time
-import { launch, Robot } from './robot.mjs'
+import { BASE, launch, Robot } from './robot.mjs'
 import { GOALS } from './goals.mjs'
 
 const wanted = process.argv.slice(2)
@@ -120,6 +120,84 @@ async function game(seed) {
   return robot.problems
 }
 
+/**
+ * Two people at one table with two bots: the number of new messages, writing to everybody and to one of them, and what
+ * is there after a reload. The log has none of it.
+ */
+async function twoPeople() {
+  const size = wanted.includes('--tablet') ? { size: '820x1180', touch: true } : {}
+  const ann = await Robot.open(browser, { seed, name: 'Ann', ...size })
+  const bo = await Robot.open(browser, { seed: seed + 1, name: 'Bo', ...size })
+  const problems = []
+  const ask = async (robot, path, data) => {
+    const answer = await robot.page.context().request.post(`${BASE}/api/v1${path}`, { data })
+    if (!answer.ok()) throw new Error(`${path}: ${answer.status()}`)
+    return answer.status() === 204 ? null : answer.json()
+  }
+  const game = await ask(ann, '/games')
+  const joined = await ask(bo, `/games/code/${game.invite_code}/join`, {})
+  await ask(ann, `/games/${game.id}/start`)
+  for (const robot of [ann, bo]) await robot.go(`/game/${game.id}`, LOOK)
+
+  const number = (robot) =>
+    robot.page.evaluate(() => document.querySelector('[data-messages] sup')?.textContent ?? '0')
+  const expect = async (robot, who, wanted, when) => {
+    for (let i = 0; i < 50 && (await number(robot)) !== wanted; i++) await robot.page.waitForTimeout(100)
+    const shown = await number(robot)
+    if (shown !== wanted) problems.push(`${when}: ${who} has ${shown} new messages, not ${wanted}`)
+  }
+  const open = async (robot) => {
+    await robot.page.locator('[data-messages]').click()
+    await robot.page.locator('[data-window="talk"]').waitFor()
+  }
+  const close = async (robot) => {
+    await robot.page.locator('[data-window="talk"] [data-close]').click()
+    await robot.page.locator('[data-window]').waitFor({ state: 'detached' })
+  }
+  const write = async (robot, text, to) => {
+    if (to !== undefined) await robot.page.locator('[data-to]').selectOption(String(to))
+    await robot.page.locator('[data-say]').fill(text)
+    await robot.page.locator('[data-action="say"]').click()
+    await robot.page.locator('[data-message] p', { hasText: text }).waitFor()
+  }
+  const read = (robot) => robot.page.locator('[data-window="talk"] [data-message] p').allInnerTexts()
+  const has = async (robot, who, texts, when) => {
+    const shown = await read(robot)
+    if (shown.length !== texts.length || !texts.every((text, i) => shown[i].includes(text)))
+      problems.push(`${when}: ${who} reads ${JSON.stringify(shown)}, not ${JSON.stringify(texts)}`)
+  }
+
+  const theirs = joined.seats.find((seat) => seat.you).seat
+  await open(ann)
+  await write(ann, 'good luck all')
+  await expect(bo, 'Bo', '1', 'after a message to everybody')
+  await write(ann, 'only for you', theirs)
+  await expect(bo, 'Bo', '2', 'after a message to Bo')
+  await expect(ann, 'Ann', '0', 'with her own messages')
+  await bo.page.locator('[data-log]').click()
+  if (await bo.page.locator('[data-window="log"] [data-message]').count()) problems.push('the log shows messages')
+  await expect(bo, 'Bo', '2', 'with the log open')
+  await open(bo)
+  await has(bo, 'Bo', ['good luck all', 'only for you'], 'in the window')
+  await expect(bo, 'Bo', '0', 'with the window open')
+  await close(bo)
+  await expect(bo, 'Bo', '0', 'after closing the window')
+  await close(ann)
+  await open(bo)
+  await write(bo, 'and to you')
+  await expect(ann, 'Ann', '1', 'after an answer')
+  await bo.page.reload()
+  await bo.ready()
+  await expect(bo, 'Bo', '0', 'after a reload')
+  await open(bo)
+  await has(bo, 'Bo', ['good luck all', 'only for you', 'and to you'], 'after a reload')
+  for (const robot of [ann, bo]) {
+    problems.push(...robot.problems)
+    await robot.page.context().close()
+  }
+  return problems
+}
+
 const words = wanted.filter((word) => !word.startsWith('--') && !/^\d+$/.test(word))
 const jobs = whole
   ? (seeds.length ? seeds : [1]).map((number) => [`whole game ${number}`, () => game(number)])
@@ -127,6 +205,7 @@ const jobs = whole
       .flatMap(([group, entries]) => Object.entries(entries).map(([name, goals]) => [group, name.split(' ')[0], goals]))
       .filter(([group, name]) => !words.length || words.includes(group) || words.includes(name))
       .map(([, name, goals]) => [`${name}: ${goals.join(', ')}`, () => situation(name, goals)])
+if (!whole && (!words.length || words.includes('two_people'))) jobs.push(['two people and their messages', twoPeople])
 
 let correct = 0
 const total = jobs.length

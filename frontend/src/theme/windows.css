@@ -709,7 +709,7 @@
     max-height: calc(100dvh - var(--tall) - calc(92 * var(--u)) - var(--safe-top) - var(--safe-bottom));
   }
 
-  /* The log and what is said, with one line to write. Only the list scrolls. */
+  /* The log, and the messages with one line to write. Only the list scrolls. */
   .table-talk {
     display: flex;
     flex-direction: column;
@@ -719,12 +719,6 @@
   .table-talk h2 {
     padding: calc(6 * var(--u)) calc(8 * var(--u)) calc(6 * var(--u)) calc(14 * var(--u));
     border-bottom: 1px solid #a98a5560;
-  }
-  .table-talk h2 button:not(.round) {
-    min-height: calc(34 * var(--u));
-    padding: 0 calc(13 * var(--u));
-    border-radius: calc(17 * var(--u));
-    font-size: var(--small);
   }
   .composer-talk {
     display: grid;
@@ -894,6 +888,10 @@
   }
   .picker .tone[data-tone='hostile'] {
     background: #a5313c33;
+  }
+  .table-talk .nobody {
+    flex: 1;
+    padding: calc(14 * var(--u));
   }
   .table-talk .hint {
     padding: calc(8 * var(--u)) calc(14 * var(--u)) calc(11 * var(--u));

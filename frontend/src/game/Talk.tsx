@@ -9,7 +9,7 @@ import { Words } from './Words'
 
 const SHOWN = 12_000 // milliseconds. Whoever looks at the map needs time to notice it
 
-/** What the others have just said, below the players. The table keeps it. */
+/** What the others have just said, below the players. The window of the messages keeps it. */
 export function Talks() {
   const said = useGame((state) => state.said)
   const wanted = useSettings((settings) => settings.talk)

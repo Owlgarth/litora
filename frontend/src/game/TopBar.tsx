@@ -102,14 +102,14 @@ type ToolsProps = {
   side: Side | null
   /** How many lines are new since the log was closed. */
   news: number
-  /** How many of the others' messages are new. They count more than events. */
+  /** How many of the others' messages are new since their window was closed. */
   messages: number
 }
 
 /** The small buttons at the top right. Each opens a window at the right side, and always stands at the same place. */
 export function Tools({ side, news, messages }: ToolsProps) {
   const { t } = useTranslation()
-  const tool = (opens: Side, symbol: GlyphName, name: string, more: object) => (
+  const tool = (opens: Side, symbol: GlyphName, name: string, more: object, count = 0) => (
     <HintButton
       name={name}
       aria-pressed={side === opens}
@@ -117,14 +117,20 @@ export function Tools({ side, news, messages }: ToolsProps) {
       {...more}
     >
       <Glyph name={symbol} size={28} />
-      {opens === 'log' && (messages > 0 || news > 0) && (
-        <sup className={messages ? 'spoken' : ''}>{messages || news}</sup>
-      )}
+      {/* What people write counts more than what happens: gold. */}
+      {count > 0 && <sup className={opens === 'talk' ? 'spoken' : ''}>{count}</sup>}
     </HintButton>
   )
   return (
     <nav className="tools panel">
-      {tool('log', 'log', t('log.title'), { 'data-log': true })}
+      {tool('log', 'log', t('log.title'), { 'data-log': true }, news)}
+      {tool(
+        'talk',
+        'talk',
+        t('table.messages'),
+        { 'data-messages': true, about: messages > 0 && t('lobby:talk.new', { count: messages }) },
+        messages,
+      )}
       {tool('dice', 'dice', t('stats.title'), { 'data-stats': true, about: t('stats.open') })}
       {tool('menu', 'menu', t('menu.title'), { 'data-menu': true })}
     </nav>

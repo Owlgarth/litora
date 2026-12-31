@@ -15,7 +15,7 @@ import { CardsView } from '../game/CardsView'
 import { seatColors } from '../game/colors'
 import { BackToSheet, DecisionSheet, sheetOf, StealWindow } from '../game/Decisions'
 import { DiceStats } from '../game/DiceStats'
-import { logged } from '../game/Log'
+import { logged, LogWindow } from '../game/Log'
 import { AwayBar, Menu } from '../game/Menu'
 import { actingAt, IDLE } from '../game/mode'
 import { Moments } from '../game/Moments'
@@ -24,7 +24,7 @@ import { questionOf } from '../game/question'
 import { useTidyOffers } from '../game/offers'
 import { offersByPlace } from '../game/quick'
 import { Summary } from '../game/Summary'
-import { Table as TableTalk } from '../game/Table'
+import { Messages } from '../game/Messages'
 import { Tools, Top } from '../game/TopBar'
 import { OfferTray, TradeTable } from '../game/Trade'
 import { useSettings } from '../settings'
@@ -75,12 +75,12 @@ export function GamePage() {
 function Table({ view, map }: { view: View; map: BoardMap }) {
   const { t } = useTranslation()
   const { game, online, players, mode, chosen, drawer, side, sending, moments, log, notes } = useGame()
-  const { style, confirm } = useSettings()
+  const { style, confirm, talk } = useSettings()
   const loading = useSolid((solid) => solid.state === 'loading')
   useTidyOffers(view)
   const [focus, setFocus] = useState<number | null>(null)
   const [read, setRead] = useState(view.meta.seq) // the last event before the log was closed
-  const [heard, setHeard] = useState(0) // the last message before the log was closed
+  const [heard, setHeard] = useState(0) // the last message before the window of the messages was closed
   const [sideBefore, setSideBefore] = useState(side)
   const [place, setPlace] = useState<string | null>(null) // where something in the log happened
   const [hint, setHint] = useState<Ghost['kind'] | null>(null) // what the mouse points at in the box at a place
@@ -102,13 +102,11 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
   const sheet = away || attacked ? undefined : sheetOf(view)
   const hidden = sheet !== undefined && sheet.id === lookedAway
   const forced = away || legal.decisions.length > 0 || Boolean(question?.forced)
-  // What stood in the log until it closed has been seen.
+  // What stood in a window until it closed has been seen.
   if (side !== sideBefore) {
     setSideBefore(side)
-    if (side === 'log' || sideBefore === 'log') {
-      setRead(meta.seq)
-      setHeard(lastMessage)
-    }
+    if (side === 'log' || sideBefore === 'log') setRead(meta.seq)
+    if (side === 'talk' || sideBefore === 'talk') setHeard(lastMessage)
   }
 
   useEffect(() => {
@@ -232,12 +230,13 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
           side={side}
           news={side === 'log' ? 0 : logged(log).filter((event) => event.seq > read).length}
           messages={
-            side === 'log'
+            side === 'talk' || !talk
               ? 0
               : messages.filter((note) => note.fresh && note.id > heard && note.seat !== me.seat).length
           }
         />
-        {side === 'log' && <TableTalk view={view} onShow={setPlace} />}
+        {side === 'log' && <LogWindow view={view} onShow={setPlace} />}
+        {side === 'talk' && <Messages view={view} />}
         {side === 'dice' && game && <DiceStats game={game} view={view} />}
         {over && closed && (
           <button className="result main" onClick={() => setClosed(false)}>

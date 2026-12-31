@@ -11,9 +11,10 @@
 //   data-left                 how many pieces of one kind are left, in that window
 //   data-stock, data-count    the same where something is built
 //   data-window               a window at the right side, opened by a small button; data-close is its ✕
+//   data-log, data-messages   the buttons of the log and of the messages, with the number of what is new
 import { chromium } from '@playwright/test'
 
-const BASE = `http://localhost:${process.env.UI_PORT}`
+export const BASE = `http://localhost:${process.env.UI_PORT}`
 // The order in which players see their cards. Written down here on purpose, not taken from the page.
 const CARD_ORDER = ['lumber', 'brick', 'wool', 'grain', 'ore', 'paper', 'cloth', 'coin']
 // What every player has at the start (CMP-30 to CMP-36). Also written down here on purpose.
@@ -733,11 +734,14 @@ export class Robot {
     return true
   }
 
-  /** Give an emoji to an event, take it back, and look at the messages. Alone with bots, there is nobody to write to. */
+  /**
+   * Give an emoji to an event in the log and take it back, then look at the messages, which have their own window. Alone
+   * with bots, there is nobody to write to, and it says so.
+   */
   async #talk() {
     const { page } = this
     await this.tapOne('[data-log]')
-    if (await this.any('[data-say]')) this.problems.push('there is a line to write, but only bots would read it')
+    if (await this.any('[data-say]')) this.problems.push('the log has a line to write')
     const line = page.locator('[data-event]').last()
     const give = async () => {
       await line.locator('[data-react]').click()
@@ -747,9 +751,12 @@ export class Robot {
     await line.locator('[data-given="swords"][aria-pressed="true"]').waitFor()
     await give()
     await line.locator('[data-given]').waitFor({ state: 'detached' })
-    await this.tapOne('[data-only-messages]')
-    await page.locator('[data-event]').first().waitFor({ state: 'detached' })
-    await this.tapOne('[data-log]')
+    await this.tapOne('[data-messages]')
+    await page.locator('[data-window="talk"] [data-nobody]').waitFor()
+    if (await this.any('[data-event]')) this.problems.push('the messages show what happened')
+    if (await this.any('[data-say]')) this.problems.push('there is a line to write, but only bots would read it')
+    await this.tapOne('[data-messages]')
+    await page.locator('[data-window]').waitFor({ state: 'detached' })
     return true
   }
 

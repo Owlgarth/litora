@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LivePlayer, Ready, View } from '../api/types'
+import { useSettings } from '../settings'
 import { say, useGame } from '../store/game'
 import { EMOJIS } from './emojis'
 import { Log } from './Log'
@@ -10,27 +11,30 @@ import { EmojiPicker } from './Reactions'
 const LONGEST = 300 // letters, as on the server
 const READY: Ready[] = ['take', 'sorry', 'truce']
 
-/** What has happened and what was said, in one window. */
-export function Table({ view, onShow }: { view: View; onShow: (place: string) => void }) {
+const nowhere = () => {} // no message says where on the map it happened
+
+/** The window of what people have written, with the line to write. */
+export function Messages({ view }: { view: View }) {
   const { t } = useTranslation()
-  const [only, setOnly] = useState(false)
   const players = useGame((state) => state.players)
+  const written = useGame((state) => state.notes.length > 0)
+  const shown = useSettings((settings) => settings.talk)
   // Whoever has a bot in their place can still come back and read it.
   const people = players.filter(
     (player) => player.seat !== view.me.seat && (player.controller === 'human' || player.can_return),
   )
   return (
-    <section className="table-talk panel" aria-label={t('log.title')} data-table data-window="log">
-      <WindowHead title={t('log.title')}>
-        <button aria-pressed={!only} onClick={() => setOnly(false)}>
-          {t('table.all')}
-        </button>
-        <button aria-pressed={only} data-only-messages onClick={() => setOnly(true)}>
-          {t('table.messages')}
-        </button>
-      </WindowHead>
-      <Log key={String(only)} view={view} onlyMessages={only} onShow={onShow} />
-      {people.length ? <Composer people={people} /> : null}
+    <section className="table-talk panel" aria-label={t('table.messages')} data-window="talk">
+      <WindowHead title={t('table.messages')} />
+      {!people.length && !written ? (
+        <p className="nobody" data-nobody>
+          {t('table.nobody')}
+        </p>
+      ) : (
+        <Log view={view} messages onShow={nowhere} />
+      )}
+      {people.length > 0 && !shown && <p className="hint">{t('table.hidden')}</p>}
+      {people.length > 0 && <Composer people={people} />}
       {view.players.some(({ controller }) => controller === 'bot') && <p className="hint">{t('table.bots')}</p>}
     </section>
   )

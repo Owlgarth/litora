@@ -78,9 +78,10 @@
     "medium": "Medium"
   },
   "table": {
-    "all": "All",
     "messages": "Messages",
     "nothing": "Nobody has said anything yet.",
+    "nobody": "There is nobody to write to: all the others are bots.",
+    "hidden": "What the others write is hidden. You can change that in the settings.",
     "everybody": "To everybody",
     "to": "To {{name}}",
     "to_you": "to you",
@@ -499,7 +500,8 @@
     "shortage": "The bank does not have enough {{card}}"
   },
   "log": {
-    "title": "Table"
+    "title": "Log",
+    "nothing": "Nothing has happened yet."
   },
   "stats": {
     "title": "Dice",

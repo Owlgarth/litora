@@ -80,9 +80,10 @@
     "medium": "Średni"
   },
   "table": {
-    "all": "Wszystko",
     "messages": "Wiadomości",
     "nothing": "Przy stole na razie cisza.",
+    "nobody": "Nie ma do kogo pisać: wszyscy pozostali to boty.",
+    "hidden": "Wiadomości innych są ukryte. Można to zmienić w ustawieniach.",
     "everybody": "Do wszystkich",
     "to": "Do: {{name}}",
     "to_you": "do ciebie",
@@ -539,7 +540,8 @@
     "shortage": "W banku brakuje kart: {{card}}"
   },
   "log": {
-    "title": "Stół"
+    "title": "Dziennik",
+    "nothing": "Na razie nic się nie wydarzyło."
   },
   "stats": {
     "title": "Kości",

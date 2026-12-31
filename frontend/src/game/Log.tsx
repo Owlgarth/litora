@@ -5,7 +5,7 @@ import i18n from '../i18n'
 import { useSettings } from '../settings'
 import { reactionKey, useGame, type Message } from '../store/game'
 import type { Track } from './mode'
-import { CardList, nameOf, seatColor, useCardName, type Pile, seatPaint } from './parts'
+import { CardList, nameOf, seatColor, useCardName, type Pile, seatPaint, WindowHead } from './parts'
 import { Words } from './Words'
 import type { Card } from '../art/icons'
 import { Reactions } from './Reactions'
@@ -62,10 +62,22 @@ type Props = { onShow: (place: string) => void }
 /** For which line the emojis are open. */
 type Picking = { picking: string | null; onPick: (key: string | null) => void }
 
-export function Log({ view, onlyMessages, onShow }: Props & { view: View; onlyMessages: boolean }) {
+/** The window of what has happened in the game, with the emojis on it. What people write is not in it. */
+export function LogWindow({ view, onShow }: Props & { view: View }) {
+  const { t } = useTranslation()
+  return (
+    <section className="table-talk panel" aria-label={t('log.title')} data-table data-window="log">
+      <WindowHead title={t('log.title')} />
+      <Log view={view} messages={false} onShow={onShow} />
+    </section>
+  )
+}
+
+/** The events of the game, or else only what people wrote. */
+export function Log({ view, messages, onShow }: Props & { view: View; messages: boolean }) {
   const { t } = useTranslation()
   const events = useGame((state) => state.log)
-  const lines = useLines(events, onlyMessages)
+  const lines = useLines(events, messages)
   const [picking, setPicking] = useState<string | null>(null)
   const list = useRef<HTMLOListElement>(null)
   const atEnd = useRef(true)
@@ -78,8 +90,8 @@ export function Log({ view, onlyMessages, onShow }: Props & { view: View; onlyMe
     atEnd.current = scrollHeight - scrollTop - clientHeight < 30
   }
   return (
-    <ol className="log" ref={list} onScroll={scrolled} aria-label={t('log.title')}>
-      {!lines.length && <li className="event">{t('table.nothing')}</li>}
+    <ol className="log" ref={list} onScroll={scrolled} aria-label={t(messages ? 'table.messages' : 'log.title')}>
+      {!lines.length && <li className="event">{t(messages ? 'table.nothing' : 'log.nothing')}</li>}
       {lines.map((line) =>
         'kind' in line ? (
           <NoteLine key={`talk ${line.id}`} note={line} view={view} picking={picking} onPick={setPicking} />
@@ -91,19 +103,15 @@ export function Log({ view, onlyMessages, onShow }: Props & { view: View; onlyMe
   )
 }
 
-/** The events and what was said between them, in the right order. */
-function useLines(events: SeenEvent[], onlyMessages: boolean): (SeenEvent | Message)[] {
+/** The messages, or the events. */
+function useLines(events: SeenEvent[], messages: boolean): (SeenEvent | Message)[] {
   const notes = useGame((state) => state.notes)
   const talk = useSettings((settings) => settings.talk)
   const me = useGame((state) => state.seat)
   return useMemo(() => {
-    const first = events[0]?.seq ?? 0
-    const heard = notes.filter((note) => talk || note.seat === me)
-    if (onlyMessages) return heard
-    const shown = heard.filter((note) => note.seq >= first)
-    // Sorting keeps the order of lines with the same number: first the event, then what was said after it.
-    return [...logged(events), ...shown].sort((a, b) => a.seq - b.seq)
-  }, [events, notes, talk, me, onlyMessages])
+    if (messages) return notes.filter((note) => talk || note.seat === me)
+    return logged(events)
+  }, [events, notes, talk, me, messages])
 }
 
 function NoteLine({ note, view, picking, onPick }: { note: Message; view: View } & Picking) {
