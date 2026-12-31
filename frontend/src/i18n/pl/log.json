@@ -1,5 +1,6 @@
 {
   "a_card": "1 karta",
+  "card_named": ": „{{card}}”",
   "TurnStarted": "Tura {{turn}}: {{name}}",
   "SetupPiecePlaced": "stawia początkowy pionek",
   "RoadBuilt": "buduje drogę",

@@ -1,12 +1,13 @@
 // Play prepared situations or whole games through the screen. Usage:
 //   ./dev.sh proof play [group or situation ...]         two_people: two people at one table write to each other
 //                                                played_card: the card that everybody sees, at several screens
+//                                                log_card: the card that a click on its name in the log shows
 //   ./dev.sh proof play --tablet [...]           with animations, and every place has to be confirmed
 //   ./dev.sh proof play --3d [...]               on the 3D board
 //   ./dev.sh proof play --whole [seed ...]        one game for each number, at the same time
 import { BASE, launch, Robot } from './robot.mjs'
 import { GOALS } from './goals.mjs'
-import { playedCards, watchCards } from './played.mjs'
+import { logCards, playedCards, watchCards } from './played.mjs'
 
 const wanted = process.argv.slice(2)
 const seeds = wanted.filter((word) => /^\d+$/.test(word)).map(Number)
@@ -224,12 +225,17 @@ const jobs = whole
       .filter(([group, name]) => !words.length || words.includes(group) || words.includes(name))
       .map(([, name, goals]) => [`${name}: ${goals.join(', ')}`, () => situation(name, goals)])
 if (!whole && (!words.length || words.includes('two_people'))) jobs.push(['two people and their messages', twoPeople])
-if (!whole && (!words.length || words.includes('played_card'))) {
+if (!whole && (!words.length || words.includes('played_card') || words.includes('log_card'))) {
   const screens = wanted.includes('--tablet')
     ? [{ size: '820x1180', touch: true, lang: 'uk' }]
     : [{}, { size: '1024x768', lang: 'pl' }, { size: '820x1180', touch: true, lang: 'uk' }]
-  for (const screen of screens)
-    jobs.push([`the card that was played, ${screen.size ?? '1366x768'}`, () => playedCards(browser, LOOK, screen)])
+  for (const screen of screens) {
+    const on = screen.size ?? '1366x768'
+    if (!words.length || words.includes('played_card'))
+      jobs.push([`the card that was played, ${on}`, () => playedCards(browser, LOOK, screen)])
+    if (!words.length || words.includes('log_card'))
+      jobs.push([`the card in the log, ${on}`, () => logCards(browser, LOOK, screen)])
+  }
 }
 
 let correct = 0

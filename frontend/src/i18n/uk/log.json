@@ -1,5 +1,6 @@
 {
   "a_card": "1 картка",
+  "card_named": ": «{{card}}»",
   "TurnStarted": "Хід {{turn}}: {{name}}",
   "SetupPiecePlaced": "виставляє початкову фігуру",
   "RoadBuilt": "будує дорогу",

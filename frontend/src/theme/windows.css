@@ -956,6 +956,43 @@
   .log li > button:hover {
     background: #ffffff14;
   }
+  /* The name of a progress card shows the card. A thin line below says that it can be tapped. */
+  .log .card-name {
+    min-width: 0;
+    min-height: 0;
+    /* More room for a finger, without moving anything. */
+    margin: calc(-5 * var(--u)) calc(-3 * var(--u));
+    padding: calc(5 * var(--u)) calc(3 * var(--u));
+    border-radius: calc(4 * var(--u));
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: underline dotted var(--color-gold) max(1.5px, calc(1.5 * var(--u)));
+    text-underline-offset: 0.22em;
+  }
+  .log .named {
+    white-space: nowrap;
+  }
+  .log .card-name:hover,
+  .log .card-name[aria-expanded='true'] {
+    color: var(--color-gold);
+  }
+  .log .card-name[aria-expanded='true'] {
+    text-decoration-style: solid;
+  }
+  .log .pin-only {
+    min-width: 0;
+    min-height: 0;
+    padding: 0 calc(6 * var(--u));
+    background: none;
+    box-shadow: none;
+    float: right;
+  }
+  .log .pin-only .pin {
+    position: static;
+  }
   .log .pin {
     position: absolute;
     right: calc(2 * var(--u));
@@ -1357,6 +1394,86 @@
     right: calc(var(--side) + calc((330 + 36) * var(--u)));
   }
 
+  /* The card that was chosen in the log: always left of the log, or left of the offers that stand there. A card that
+     somebody plays meanwhile moves one place further. On an upright screen it lies at the bottom left, see below. */
+  .map {
+    --looked: max(180px, calc(214 * var(--u)));
+  }
+  .looked {
+    position: absolute;
+    z-index: 1;
+    width: var(--looked);
+    display: flex;
+    cursor: pointer;
+  }
+  .looked:empty {
+    pointer-events: none;
+  }
+  .looked > div {
+    display: flex;
+    width: 100%;
+  }
+  .looked .progress {
+    flex: 1;
+    min-width: 0;
+  }
+  /* The ✕ on the paper of the card. */
+  .looked > .round {
+    position: absolute;
+    top: calc(3 * var(--u));
+    right: calc(3 * var(--u));
+    width: 36px;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0;
+    border-radius: 50%;
+    color: #2c2216;
+  }
+  .looked > .round::after {
+    content: '';
+    position: absolute;
+    inset: -5px; /* for a finger */
+  }
+  .looked > .round:hover {
+    background: #d9caa6;
+  }
+  @media not (max-aspect-ratio: 1/1) {
+    .looked {
+      top: calc(calc(80 * var(--u)) + var(--safe-top)); /* below the bar in the middle */
+      right: calc(var(--side) + calc(24 * var(--u)));
+    }
+    /* A line at the top for who it was and for the ✕, so that the ✕ does not cover the picture. */
+    .looked .progress {
+      position: relative;
+      padding-top: 40px;
+    }
+    .looked .progress > .by {
+      position: absolute;
+      top: 12px;
+      right: 40px;
+      left: 40px;
+      line-height: 1.15;
+    }
+    .map:has(.offer-tray) .looked {
+      right: calc(var(--side) + calc((330 + 36) * var(--u)));
+    }
+    .map:has(.looked .progress) .played {
+      right: calc(var(--side) + var(--looked) + calc(36 * var(--u)));
+    }
+    .map:has(.looked .progress):has(.offer-tray) .played {
+      right: calc(var(--side) + var(--looked) + calc((330 + 48) * var(--u)));
+    }
+  }
+
+  /* No room for two more cards side by side beside the offers: the newer card then lies on the older one. */
+  @media not (max-aspect-ratio: 1/1) {
+    @media (max-width: 1799px) {
+      .map:has(.looked .progress):has(.offer-tray) .played > button + button {
+        margin-left: calc(-180 * var(--u));
+      }
+    }
+  }
+
   .veil {
     position: fixed;
     inset: 0;
@@ -1743,17 +1860,29 @@
       left: calc(12 * var(--u));
       flex-direction: column;
     }
-    .played > button {
+    .played > button,
+    .looked {
       width: calc(490 * var(--u));
       text-align: left;
     }
-    .played .progress {
+    /* Below the map is room too, right above my things. A card that was played just now is above the map. */
+    .looked {
+      bottom: calc(var(--tall) + calc(8 * var(--u)) + var(--safe-bottom));
+      left: calc(12 * var(--u));
+    }
+    .looked .progress > b,
+    .looked .progress > .by {
+      padding: 0 36px; /* the ✕ */
+    }
+    .played .progress,
+    .looked .progress {
       display: grid;
       grid-template: auto auto 1fr / calc(132 * var(--u)) minmax(0, 1fr);
       align-items: start;
       column-gap: calc(12 * var(--u));
     }
-    .played .progress .art {
+    .played .progress .art,
+    .looked .progress .art {
       grid-area: 1 / 1 / 4 / 2;
       aspect-ratio: 1;
     }

@@ -1,5 +1,6 @@
 {
   "a_card": "a card",
+  "card_named": ": {{card}}",
   "TurnStarted": "Turn {{turn}}: {{name}}",
   "SetupPiecePlaced": "starts with a new piece",
   "RoadBuilt": "builds a Road",

@@ -181,3 +181,134 @@ export async function playedCards(browser, look, screen) {
   }
   return problems
 }
+
+/** The card that a click on its name in the log shows. Every case on the given screen. */
+export async function logCards(browser, look, screen) {
+  const problems = []
+  const words = texts(screen.lang ?? 'en')
+
+  /** What can be done with a card in the log. `robot` or `seat`: whatever has a page and a list of problems. */
+  const tools = ({ page, problems: found }) => {
+    const name = (type) => page.locator(`[data-window="log"] [data-show-card="${type}"]`)
+    const card = page.locator('.looked [data-card]')
+    const log = page.locator('[data-window="log"]')
+    return {
+      name,
+      card,
+      log,
+      async open(type) {
+        await name(type).click()
+        await this.shows(type)
+      },
+      async shows(type) {
+        await page.locator(`.looked [data-card="${type}"]`).waitFor({ timeout: 2000 })
+        const text = await card.innerText()
+        if (!text.includes(words[type])) found.push(`${type} in the log reads ${JSON.stringify(text)}`)
+      },
+      async gone(how) {
+        await card.waitFor({ state: 'detached', timeout: 2000 }).catch(() => found.push(`the card stays after ${how}`))
+        if (!(await log.count())) found.push(`the log closed with the card after ${how}`)
+      },
+      /** Whether the card lies on the log, on a button, or on a marked place. */
+      async check(when) {
+        const covered = await page.evaluate(() => {
+          const looked = document.querySelector('.looked').getBoundingClientRect()
+          const list = []
+          for (const other of document.querySelectorAll('[data-window="log"], .played > button, .offer-tray, footer')) {
+            const box = other.getBoundingClientRect()
+            if (!box.width || !box.height) continue
+            if (
+              box.right > looked.left &&
+              box.left < looked.right &&
+              box.bottom > looked.top &&
+              box.top < looked.bottom
+            )
+              list.push(other.className)
+          }
+          for (const target of document.querySelectorAll('.game button:not(:disabled), .game [data-target]')) {
+            if (target.closest('.looked')) continue
+            const { x, y, width, height } = target.getBoundingClientRect()
+            if (!width || !height) continue
+            if (document.elementFromPoint(x + width / 2, y + height / 2)?.closest('.looked'))
+              list.push(target.getAttribute('data-action') ?? target.textContent)
+          }
+          return list
+        })
+        if (covered.length) found.push(`${when}: the card of the log covers ${covered.join(', ')}`)
+      },
+    }
+  }
+
+  // A card that I really play: its name in the log shows it, and Escape closes the card but not the log.
+  const robot = await Robot.open(browser, screen)
+  await robot.go('/test/card_free_wall', `${look}&lang=${screen.lang ?? 'en'}`)
+  await (async () => {
+    const { page } = robot
+    const log = tools(robot)
+    for (let i = 0; i < 20 && !robot.sent.includes('card:free_wall'); i++) {
+      await robot.ready()
+      if (!(await robot.answer())) await robot.start('card:free_wall')
+    }
+    await robot.ready()
+    await page.locator('[data-log]').click()
+    await log.open('free_wall')
+    await log.check('after my own card')
+    await page.keyboard.press('Escape')
+    await log.gone('Escape')
+  })().catch((error) => robot.problems.push(error.message.split('\n')[0]))
+  problems.push(...robot.problems.map((problem) => `card_free_wall: ${problem}`))
+  await robot.page.context().close()
+
+  // Made-up lines, to have two cards, a secret one, and one with a place.
+  const seat = await table(browser, 'many_cards', look, screen)
+  await (async () => {
+    const { page } = seat
+    const log = tools(seat)
+    seat.send('ProgressCardDrawn', { seat: 1, track: 'science' })
+    seat.send('ProgressCardDrawn', { seat: 0, track: 'science', card_type: 'free_wall' })
+    seat.play('commodity_exchange')
+    seat.send('ProgressCardPlayed', { seat: 2, card_type: 'leaders_discard', hex: '0,0' })
+    // The cards that the others play lie on the screen too: the one of the log has to leave them room.
+    await seat.card('leaders_discard').waitFor()
+    await page.locator('[data-log]').click()
+    if ((await page.locator('[data-window="log"] [data-show-card]').count()) !== 3)
+      seat.problems.push('not exactly the three known cards can be tapped')
+
+    await log.open('commodity_exchange')
+    await log.check('with two cards that were just played')
+    await log.open('free_wall')
+    await log.name('free_wall').click()
+    await log.gone('its name')
+    await log.open('free_wall')
+    await page.locator('.looked [data-close-card]').click()
+    await log.gone('the ✕')
+    await log.open('free_wall')
+    await log.card.click()
+    await log.gone('a tap on it')
+
+    await log.name('commodity_exchange').focus()
+    await page.keyboard.press('Enter')
+    await log.shows('commodity_exchange')
+    await page.keyboard.press('Escape')
+    await log.gone('Escape')
+    if (!(await log.name('commodity_exchange').evaluate((button) => button === document.activeElement)))
+      seat.problems.push('the keyboard loses its place with the card')
+
+    await page.locator('[data-window="log"] [data-place="0,0"]').click()
+    if (await log.card.count()) seat.problems.push('the sign for the place opens the card')
+    await log.open('leaders_discard')
+
+    await page.locator('[data-window="log"] [data-close]').click()
+    await log.card.waitFor({ state: 'detached', timeout: 2000 })
+    await page.locator('[data-log]').click()
+    if (await log.card.count()) seat.problems.push('the card is back with the log')
+    await log.open('free_wall')
+    await page.keyboard.press('Escape')
+    await log.gone('Escape')
+    await page.keyboard.press('Escape')
+    await log.log.waitFor({ state: 'detached', timeout: 2000 })
+  })().catch((error) => seat.problems.push(error.message.split('\n')[0]))
+  problems.push(...seat.problems.map((problem) => `many_cards: ${problem}`))
+  await seat.close()
+  return problems
+}
