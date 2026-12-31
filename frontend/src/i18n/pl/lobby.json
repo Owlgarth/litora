@@ -2,5 +2,16 @@
   "chosen": {
     "title": "Ta gra",
     "bots": "Jak grają boty"
+  },
+  "talk": {
+    "title": "Czat",
+    "nothing": "Nie ma jeszcze wiadomości.",
+    "ask": "Nie ma jeszcze wiadomości. Chcesz inną mapę albo innego bota? Poproś tutaj gospodarza.",
+    "write": "Napisz do wszystkich w pokoju",
+    "who": "Widzą to tylko osoby w tym pokoju. Po rozpoczęciu gry wszystko zostanie usunięte.",
+    "new_one": "{{count}} nowa wiadomość",
+    "new_few": "{{count}} nowe wiadomości",
+    "new_many": "{{count}} nowych wiadomości",
+    "new_other": "{{count}} nowej wiadomości"
   }
 }

@@ -9,6 +9,7 @@ export type Scenario = Schemas['ScenarioOut']
 export type Situation = Schemas['SituationOut']
 export type ColorKey = NonNullable<Seat['color_key']>
 export type LivePlayer = Schemas['LivePlayer']
+export type LobbyTalk = Schemas['LobbyTalk']
 
 export type View = Schemas['View']
 export type MapShape = Schemas['MapShape']

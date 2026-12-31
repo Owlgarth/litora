@@ -9,7 +9,8 @@ import { Choice } from './Choice'
 import { Chosen } from './Chosen'
 import { MapPreview } from './MapPreview'
 import { Page, Panel, Problem } from './Page'
-import { DARK } from '../game/colors'
+import { colorOf } from './paint'
+import { RoomTalk } from './RoomTalk'
 
 const COLORS: ColorKey[] = [
   ...(['yellow', 'violet', 'magenta', 'black', 'lime', 'mint', 'turquoise', 'cyan'] as const),
@@ -34,7 +35,8 @@ export function LobbyRoom({ game }: { game: Game }) {
 
   return (
     <Page ready={!scenarios.isPending} title={t('lobby.title')}>
-      <div className="grid items-start gap-5 lg:grid-cols-2">
+      {/* Two columns: the right one goes past both parts of the left one. On a narrow screen, one after another. */}
+      <div className="grid items-start gap-5 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
         <div className="flex min-w-0 flex-col gap-5">
           <Panel title={t('lobby.invite')}>
             <output
@@ -48,6 +50,16 @@ export function LobbyRoom({ game }: { game: Game }) {
             </p>
           </Panel>
           <Players game={game} work={work} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-5 lg:row-span-2">
+          <RoomTalk game={game} />
+          {game.you_are_host ? (
+            <Options game={game} work={work} scenarios={scenarios.data ?? []} />
+          ) : (
+            <Chosen game={game} scenarios={scenarios.data ?? []} />
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col gap-5">
           {game.you_are_host && <BotSettings game={game} disabled={busy} />}
           <div className="flex flex-col gap-3 panel rounded-lg p-5">
             <p className="font-semibold">{t(game.can_start ? `lobby.${wait}` : 'lobby.fill_seats')}</p>
@@ -69,21 +81,10 @@ export function LobbyRoom({ game }: { game: Game }) {
             <Problem error={change.error ?? leave.error ?? scenarios.error} />
           </div>
         </div>
-        {game.you_are_host ? (
-          <Options game={game} work={work} scenarios={scenarios.data ?? []} />
-        ) : (
-          <Chosen game={game} scenarios={scenarios.data ?? []} />
-        )}
       </div>
     </Page>
   )
 }
-
-const colorOf = (key: ColorKey) => ({
-  background: `var(--player-${key})`,
-  // A dark swatch would disappear on the dark panel.
-  boxShadow: DARK.includes(key) ? `0 0 0 1.5px var(--edge-${key})` : undefined,
-})
 
 function Players({ game, work }: { game: Game; work: Work }) {
   const { t } = useTranslation()

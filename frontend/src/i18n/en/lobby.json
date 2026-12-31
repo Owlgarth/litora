@@ -2,5 +2,14 @@
   "chosen": {
     "title": "This game",
     "bots": "How the bots play"
+  },
+  "talk": {
+    "title": "Chat",
+    "nothing": "No messages yet.",
+    "ask": "No messages yet. Would you like another map or another bot? Ask the host here.",
+    "write": "Write to everybody here",
+    "who": "Only the people in this room can read it. It is deleted when the game starts.",
+    "new_one": "{{count}} new message",
+    "new_other": "{{count}} new messages"
   }
 }

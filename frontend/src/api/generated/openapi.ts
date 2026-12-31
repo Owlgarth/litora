@@ -253,6 +253,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/games/{game_id}/talk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Talk
+         * @description Only in the waiting room. In a running game, messages come over the live connection.
+         */
+        post: operations["talk_api_v1_games__game_id__talk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -812,11 +832,34 @@ export interface components {
         /** LobbyMessage */
         LobbyMessage: {
             lobby: components["schemas"]["GameOut"];
+            /** Talk */
+            talk: components["schemas"]["LobbyTalk"][];
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "lobby";
+        };
+        /**
+         * LobbyTalk
+         * @description What somebody writes in the waiting room. This is the text of a stranger: show it as plain text only.
+         */
+        LobbyTalk: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Seat */
+            seat: number | null;
+            /** Text */
+            text: string;
+            /** You */
+            you: boolean;
+        };
+        /** LobbyTalkIn */
+        LobbyTalkIn: {
+            /** Text */
+            text: string;
         };
         /** LongestRouteView */
         LongestRouteView: {
@@ -1870,6 +1913,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GameOut"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    talk_api_v1_games__game_id__talk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LobbyTalkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {

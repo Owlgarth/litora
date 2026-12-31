@@ -16,6 +16,7 @@ from hexgame.services.accounts import WrongCodes, user_of
 from hexgame.services.errors import ServiceError
 from hexgame.services.live import LiveGames
 from hexgame.services.rooms import Rooms
+from hexgame.services.table import Speed
 
 COOKIE = "litora_session"
 
@@ -28,6 +29,7 @@ class Services:
     games: LiveGames
     wrong_codes: WrongCodes = field(default_factory=WrongCodes)
     rooms: Rooms = field(default_factory=Rooms)
+    talk_speed: Speed = field(default_factory=Speed)  # in the waiting rooms
 
     def online(self, game_id: UUID) -> set[UUID]:
         """Everybody who has the waiting room or the game open."""

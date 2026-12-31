@@ -142,7 +142,7 @@ async def join(db: AsyncSession, user: User, code: str, number: int | None) -> t
     game, seats = await load(db, game_id)
     if any(seat.user_id == user.id for seat in seats):
         return game, seats
-    _only_lobby(game)
+    only_lobby(game)
     if all(seat.controller != "open" for seat in seats):
         raise ServiceError("GAME_FULL")
     _sit_down(_open_at(seats, number), user, _free_color(seats))
@@ -156,7 +156,7 @@ async def change_mine(
     """Everybody chooses their own seat and colour."""
     game, seats = await load(db, game_id)
     mine = seat_of(seats, user)
-    _only_lobby(game)
+    only_lobby(game)
     if number is not None and number != mine.seat:
         mine = await _move(db, mine, _open_at(seats, number))
     if color is not None:
@@ -223,7 +223,7 @@ async def leave(db: AsyncSession, user: User, game_id: uuid.UUID) -> None:
     """The seat is open again. Without people, the waiting room disappears."""
     game, seats = await load(db, game_id)
     mine = seat_of(seats, user)
-    _only_lobby(game)
+    only_lobby(game)
     others = [seat for seat in seats if seat.controller == "human" and seat is not mine]
     if not others:
         await db.execute(delete(Game).where(Game.id == game.id))
@@ -239,7 +239,7 @@ async def leave(db: AsyncSession, user: User, game_id: uuid.UUID) -> None:
 # --- Parts of the changes ---
 
 
-def _only_lobby(game: Game) -> None:
+def only_lobby(game: Game) -> None:
     if game.status != "lobby":
         raise ServiceError("GAME_ALREADY_STARTED")
 
@@ -249,7 +249,7 @@ async def load_as_host(db: AsyncSession, user: User, game_id: uuid.UUID) -> tupl
     seat_of(seats, user)
     if game.host_user_id != user.id:
         raise ServiceError("FORBIDDEN")
-    _only_lobby(game)
+    only_lobby(game)
     return game, seats
 
 

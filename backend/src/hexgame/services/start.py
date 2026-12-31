@@ -12,7 +12,7 @@ from hexgame.engine.new_game import empty_state, new_game
 from hexgame.engine.scenario import scenario_from
 from hexgame.engine.state import RulesConfig, SeatInfo
 from hexgame.engine.words import Controller
-from hexgame.services import lobby, store
+from hexgame.services import lobby, lobby_talk, store
 from hexgame.services.errors import ServiceError
 
 
@@ -41,5 +41,6 @@ async def start(db: AsyncSession, user: User, game_id: UUID) -> tuple[Game, lobb
         },
     )
     await store.append(db, game.id, move)
+    await lobby_talk.forget(db, game.id)
     await db.refresh(game)
     return game, seats

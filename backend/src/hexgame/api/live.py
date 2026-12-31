@@ -20,6 +20,7 @@ from hexgame.api.messages import (
     GameOut,
     LivePlayer,
     LobbyMessage,
+    LobbyTalk,
     PingMessage,
     PresenceMessage,
     ReactionMessage,
@@ -36,7 +37,7 @@ from hexgame.api.messages import (
 )
 from hexgame.db.tables import User
 from hexgame.engine.view import MapShape, SeenEvent, View
-from hexgame.services import lobby
+from hexgame.services import lobby, lobby_talk
 from hexgame.services.accounts import user_of
 from hexgame.services.errors import ServiceError
 from hexgame.services.live import Connection, LiveGame, Outcome, PlayerInfo, TimerKind
@@ -147,11 +148,17 @@ async def _waiting_room(page: Page, services: Services, user: User, game_id: UUI
             try:
                 async with services.db.transaction() as db:
                     game, seats = await lobby.load_mine(db, user, game_id)
+                    talk = await lobby_talk.lines(db, user, game, seats)
             except ServiceError as problem:  # the lobby is gone, or this person has left
                 page.send(ClosedMessage())
                 page.close(REFUSED, problem.code)
                 return
-            page.send(LobbyMessage(lobby=game_out(game, seats, user, services.online(game_id))))
+            page.send(
+                LobbyMessage(
+                    lobby=game_out(game, seats, user, services.online(game_id)),
+                    talk=[LobbyTalk.model_validate(line) for line in talk],
+                )
+            )
             if game.status != "lobby":
                 page.close(CONNECT_AGAIN)
 

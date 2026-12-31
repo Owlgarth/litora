@@ -5,6 +5,7 @@ They are not moves. Bots never get a message: they learn only what the emojis on
 
 import time
 from collections import defaultdict, deque
+from collections.abc import Hashable
 from dataclasses import dataclass
 from typing import Any, Literal, cast, get_args
 from uuid import UUID
@@ -53,13 +54,26 @@ MOST, IN_SECONDS = 8, 15.0  # of one person
 JOINER = "\u200d"  # holds the parts of some emojis together
 
 
+class Speed:
+    """Nobody can write too much at once. Counted for each seat of a game, or for each person."""
+
+    def __init__(self) -> None:
+        self._times: defaultdict[Hashable, deque[float]] = defaultdict(lambda: deque(maxlen=MOST))
+
+    def check(self, who: Hashable) -> None:
+        times, now = self._times[who], time.monotonic()
+        if len(times) == MOST and now - times[0] < IN_SECONDS:
+            raise ServiceError("RATE_LIMITED")
+        times.append(now)
+
+
 class Table:
     def __init__(self, game_id: UUID) -> None:
         self._game_id = game_id
         self.entries: list[Entry] = []  # in order. A reaction that was changed or taken back is not here any more
         self._deeds: dict[int, Deed] = {}  # the events that somebody has reacted to
         self._attacks: list[Deed] = []  # who has robbed whom
-        self._times: defaultdict[int, deque[float]] = defaultdict(lambda: deque(maxlen=MOST))
+        self._speed = Speed()
 
     async def load(self, db: AsyncSession) -> None:
         messages = await db.scalars(
@@ -164,10 +178,7 @@ class Table:
 
     def check_speed(self, seat: int) -> None:
         """Nobody can flood the table."""
-        times, now = self._times[seat], time.monotonic()
-        if len(times) == MOST and now - times[0] < IN_SECONDS:
-            raise ServiceError("RATE_LIMITED")
-        times.append(now)
+        self._speed.check(seat)
 
     def check_target(self, target: Target, target_id: int, seq: int) -> None:
         if target == "event" and not 1 <= target_id <= seq:

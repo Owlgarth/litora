@@ -7,6 +7,7 @@ from collections.abc import Awaitable, Callable
 
 import httpx
 from server import Failed, Json, Person, Server, expect, run_checks
+from websockets.asyncio.client import ClientConnection
 from websockets.exceptions import ConnectionClosed
 
 
@@ -157,6 +158,87 @@ async def live_lobby(server: Server) -> None:
     await page.close()
 
 
+async def talk(server: Server) -> None:
+    anna, ben = await Person(server, "Anna").sign_in(), await Person(server, "Ben").sign_in()
+    game = await anna.do("POST", "/games")
+    path, code = f"/games/{game['id']}", game["invite_code"]
+
+    async def read(page: ClientConnection, count: int) -> list[Json]:
+        """The lines, as soon as there are so many."""
+        while True:
+            message = json.loads(await asyncio.wait_for(page.recv(), 5))
+            if message["type"] == "lobby" and len(message["talk"]) >= count:
+                lines: list[Json] = message["talk"]
+                return lines
+
+    async def reload(person: Person, count: int) -> list[Json]:
+        page = await person.open(game["id"])
+        lines = await read(page, count)
+        await page.close()
+        return lines
+
+    def short(line: Json) -> tuple[object, ...]:
+        return line["name"], line["seat"], line["you"], line["text"]
+
+    # A guest writes, and the host reads it at once.
+    hosts_page = await anna.open(game["id"])
+    await ben.refused("POST", f"{path}/talk", {"text": "Let me in"}, 403, "NOT_IN_GAME")
+    await ben.do("POST", f"/games/code/{code}/join", {})
+    await ben.do("POST", f"{path}/talk", {"text": "  <b>Another map</b>,\n please\u0000! "}, status=204)
+    text = "<b>Another map</b>, please !"
+    expect("Anna reads it", [short(line) for line in await read(hosts_page, 1)], [("Ben", 1, False, text)])
+    expect("Ben reads it too", short((await reload(ben, 1))[0]), ("Ben", 1, True, text))
+    await ben.refused("POST", f"{path}/talk", {"text": " \n "}, 409, "INVALID_PARAMS")
+    await ben.do("POST", f"{path}/talk", {"text": "x" * 301}, status=422)
+
+    # Nobody else can read or write.
+    cleo, nobody = await Person(server, "Cleo").sign_in(), Person(server, "Nobody")
+    await cleo.refused("POST", f"{path}/talk", {"text": "Hello"}, 403, "NOT_IN_GAME")
+    await nobody.refused("POST", f"{path}/talk", {"text": "Hello"}, 401, "NOT_AUTHENTICATED")
+    for person in (cleo, nobody):
+        page = await person.open(game["id"])
+        try:
+            raise Failed(f"{person.name} gets {await asyncio.wait_for(page.recv(), 5)!r}")
+        except ConnectionClosed as closed:
+            expect(f"{person.name} is sent away", closed.rcvd and closed.rcvd.code, 4403)
+
+    # A line stays with its writer: on another seat, after leaving, and after coming back.
+    await anna.do("PUT", f"{path}/seats/3", {"type": "open"})
+    await ben.do("PATCH", f"{path}/seats/me", {"seat": 3})
+    expect("Ben on another seat", short((await reload(anna, 1))[0]), ("Ben", 3, False, text))
+    await ben.do("POST", f"{path}/leave", status=204)
+    expect("Ben has left", short((await reload(anna, 1))[0]), ("Ben", None, False, text))
+    await ben.refused("POST", f"{path}/talk", {"text": "One more thing"}, 403, "NOT_IN_GAME")
+    await cleo.do("POST", f"/games/code/{code}/join", {})
+    expect(
+        "Cleo has the old seat of Ben, but not the line", short((await reload(cleo, 1))[0])[:3], ("Ben", None, False)
+    )
+    await ben.do("POST", f"/games/code/{code}/join", {})
+    expect("Ben is back", short((await reload(ben, 1))[0]), ("Ben", 3, True, text))
+
+    # Not too much at once, and only for the person who does it.
+    for number in range(8):
+        await anna.do("POST", f"{path}/talk", {"text": f"Line {number}"}, status=204)
+    await anna.refused("POST", f"{path}/talk", {"text": "Line 8"}, 429, "RATE_LIMITED")
+    await ben.do("POST", f"{path}/talk", {"text": "Enough!"}, status=204)
+    server.kill()
+    await server.start()
+    order = [line["text"] for line in await reload(cleo, 10)]
+    expect("the order, also after a restart", order, [text, *(f"Line {number}" for number in range(8)), "Enough!"])
+
+    # The start deletes everything, so that nothing can reach a bot.
+    await anna.do("POST", f"{path}/start")
+    await anna.refused("POST", f"{path}/talk", {"text": "Too late"}, 409, "GAME_ALREADY_STARTED")
+    page = await ben.open(game["id"])
+    welcome = str(await asyncio.wait_for(page.recv(), 5))
+    await page.close()
+    expect("the game says nothing about it", ("welcome" in welcome, "Another map" in welcome), (True, False))
+    for row in await server.rows("SELECT tablename FROM pg_tables WHERE schemaname = 'public'"):
+        name = row["tablename"]
+        found = await server.rows(f'SELECT 1 FROM "{name}" entry WHERE entry::text ~ $1', "Another map|Enough!|Line 7")
+        expect(f"lines in the table {name}", len(found), 0)
+
+
 CHECKS: list[tuple[str, Callable[[Server], Awaitable[None]], Json]] = [
     ("1 signing in, and a second device", sign_in, {}),
     ("2 a new lobby and joining it", first_lobby, {}),
@@ -164,6 +246,7 @@ CHECKS: list[tuple[str, Callable[[Server], Awaitable[None]], Json]] = [
     ("4 maps and options, only for the host", options, {}),
     ("5 leaving", leaving, {}),
     ("6 everybody sees changes at once", live_lobby, {}),
+    ("7 the chat: who reads and writes, and what stays", talk, {}),
 ]
 
 

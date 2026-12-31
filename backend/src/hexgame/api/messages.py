@@ -278,9 +278,22 @@ class LivePlayer(BaseModel):
     can_return: bool  # a bot plays for this person at the moment
 
 
+class LobbyTalk(BaseModel):
+    """What somebody writes in the waiting room. This is the text of a stranger: show it as plain text only."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    seat: int | None  # where this person sits now. None: they have left
+    you: bool
+    text: str
+
+
 class LobbyMessage(BaseModel):
     type: Literal["lobby"] = "lobby"
     lobby: GameOut
+    talk: list[LobbyTalk]  # the newest ones, in order
 
 
 class WelcomeMessage(BaseModel):

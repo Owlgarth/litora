@@ -4,6 +4,7 @@ import type {
   Emoji,
   Game,
   LivePlayer,
+  LobbyTalk,
   Ready,
   SeenEvent,
   ServerMessage,
@@ -48,6 +49,8 @@ type State = {
   status: 'connecting' | 'lobby' | 'playing' | 'refused'
   online: boolean
   lobby: Game | null
+  /** What people have written in the waiting room. */
+  lobbyTalk: LobbyTalk[]
   game: Game | null
   /** My seat. */
   seat: number
@@ -87,6 +90,7 @@ const EMPTY: State = {
   status: 'connecting',
   online: false,
   lobby: null,
+  lobbyTalk: [],
   game: null,
   seat: 0,
   view: null,
@@ -163,7 +167,7 @@ type Update = Extract<ServerMessage, { type: 'update' }>
 function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
   switch (message.type) {
     case 'lobby':
-      useGame.setState({ status: 'lobby', lobby: message.lobby })
+      useGame.setState({ status: 'lobby', lobby: message.lobby, lobbyTalk: message.talk })
       break
     case 'welcome':
       received = message.seq
@@ -172,6 +176,7 @@ function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
       useGame.setState(({ map, drawer }) => ({
         status: 'playing',
         lobby: null,
+        lobbyTalk: [],
         game: message.game,
         seat: message.seat,
         view: message.view,

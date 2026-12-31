@@ -14,6 +14,7 @@ from hexgame.api.messages import (
     GameOut,
     GiveToBot,
     JoinGame,
+    LobbyTalkIn,
     MySeatChange,
     ReportIn,
     ScenarioOut,
@@ -22,7 +23,7 @@ from hexgame.api.messages import (
 from hexgame.db.tables import Game, GameSeat, User
 from hexgame.engine.projection import map_shape
 from hexgame.engine.scenario import hex_id
-from hexgame.services import lobby, start, store
+from hexgame.services import lobby, lobby_talk, start, store
 from hexgame.services.live import LiveGame
 
 router = APIRouter(tags=["games"])
@@ -155,6 +156,14 @@ async def change_bots(game_id: UUID, body: BotChange, user: Me, db: Db, services
         await services.rooms.tell(game_id)
     else:
         await (await _running(db, services, game_id)).change_bots(user.id, changes)
+
+
+@router.post("/games/{game_id}/talk", status_code=204)
+async def talk(game_id: UUID, body: LobbyTalkIn, user: Me, db: Db, services: Shared) -> None:
+    """Only in the waiting room. In a running game, messages come over the live connection."""
+    await lobby_talk.say(db, services.talk_speed, user, game_id, body.text)
+    await db.commit()
+    await services.rooms.tell(game_id)
 
 
 @router.post("/games/{game_id}/start")

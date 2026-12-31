@@ -62,6 +62,7 @@ export const api = {
   changeBots: (id: string, changes: BotChanges) => request<undefined>('PATCH', `/games/${id}/bots`, changes),
   changeMine: (id: string, changes: { seat?: number; color_key?: ColorKey }) =>
     request<Game>('PATCH', `/games/${id}/seats/me`, changes),
+  talk: (id: string, text: string) => request<undefined>('POST', `/games/${id}/talk`, { text }),
   startGame: (id: string) => request<Game>('POST', `/games/${id}/start`),
   leaveGame: (id: string) => request<undefined>('POST', `/games/${id}/leave`),
 
