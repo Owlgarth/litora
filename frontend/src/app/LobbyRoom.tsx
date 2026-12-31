@@ -1,14 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useMemo, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { api, type BotLevel, type GameChanges } from '../api/client'
 import type { ColorKey, Game, Scenario, Seat } from '../api/types'
-import { boardMap } from '../board/geometry'
-import { FlatBoard } from '../board/FlatBoard'
-import { useSettings } from '../settings'
 import { BotSettings } from './BotSettings'
 import { Choice } from './Choice'
+import { Chosen } from './Chosen'
+import { MapPreview } from './MapPreview'
 import { Page, Panel, Problem } from './Page'
 import { DARK } from '../game/colors'
 
@@ -49,7 +48,7 @@ export function LobbyRoom({ game }: { game: Game }) {
             </p>
           </Panel>
           <Players game={game} work={work} />
-          <BotSettings game={game} disabled={busy} />
+          {game.you_are_host && <BotSettings game={game} disabled={busy} />}
           <div className="flex flex-col gap-3 panel rounded-lg p-5">
             <p className="font-semibold">{t(game.can_start ? `lobby.${wait}` : 'lobby.fill_seats')}</p>
             <div className="flex gap-3">
@@ -70,7 +69,11 @@ export function LobbyRoom({ game }: { game: Game }) {
             <Problem error={change.error ?? leave.error ?? scenarios.error} />
           </div>
         </div>
-        <Options game={game} work={work} scenarios={scenarios.data ?? []} />
+        {game.you_are_host ? (
+          <Options game={game} work={work} scenarios={scenarios.data ?? []} />
+        ) : (
+          <Chosen game={game} scenarios={scenarios.data ?? []} />
+        )}
       </div>
     </Page>
   )
@@ -173,9 +176,9 @@ function SeatLine({ game, seat, work }: LineProps) {
   )
 }
 
+/** The host chooses. Everybody else sees `Chosen` instead. */
 function Options({ game, work, scenarios }: { game: Game; work: Work; scenarios: Scenario[] }) {
   const { t } = useTranslation()
-  const disabled = work.busy || !game.you_are_host
   const change = (changes: GameChanges) => work.run(() => api.changeGame(game.id, changes))
   const scenario = scenarios.find((entry) => entry.id === game.scenario_id)
   const limits = [
@@ -187,33 +190,32 @@ function Options({ game, work, scenarios }: { game: Game; work: Work; scenarios:
       label={t(`lobby.${name}`)}
       value={game.timers[name]}
       options={limits}
-      disabled={disabled}
+      disabled={work.busy}
       onChoose={(value) => change({ timers: { [name]: value } })}
     />
   )
   return (
     <Panel title={t('lobby.settings')}>
-      {!game.you_are_host && <p className="text-muted">{t('lobby.host_only')}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Choice
           label={t('lobby.map')}
           value={game.scenario_id}
           options={scenarios.map(({ id }) => ({ value: id as string, text: t(`names:map.${id}.name`) }))}
-          disabled={disabled}
+          disabled={work.busy}
           onChoose={(scenario_id) => change({ scenario_id })}
         />
         <Choice
           label={t('lobby.count')}
           value={game.player_count}
           options={[3, 4].map((value) => ({ value, text: String(value) }))}
-          disabled={disabled}
+          disabled={work.busy}
           onChoose={(player_count) => change({ player_count })}
         />
         <Choice
           label={t('lobby.target')}
           value={game.vp_target}
           options={POINTS.map((value) => ({ value, text: String(value) }))}
-          disabled={disabled}
+          disabled={work.busy}
           onChoose={(vp_target) => change({ vp_target })}
         />
         {limit('turn_timeout_s')}
@@ -221,22 +223,5 @@ function Options({ game, work, scenarios }: { game: Game; work: Work; scenarios:
       </div>
       {scenario && <MapPreview scenario={scenario} />}
     </Panel>
-  )
-}
-
-/** Land, sea and harbor places. Everything else is unknown before the start. */
-function MapPreview({ scenario }: { scenario: Scenario }) {
-  const style = useSettings((settings) => settings.style)
-  const map = useMemo(() => boardMap(scenario.shape), [scenario])
-  const hexes = useMemo(
-    () => scenario.shape.hexes.map(({ id }) => ({ id, terrain: null, number: null, island: null })),
-    [scenario],
-  )
-  const harbors = useMemo(() => scenario.harbors.map((edge) => ({ edge, type: null })), [scenario])
-  return (
-    // Only a picture: without pointer events, the page can be scrolled over it.
-    <div className="pointer-events-none overflow-hidden rounded-xl [&_text]:[text-anchor:middle]">
-      <FlatBoard map={map} hexes={hexes} harbors={harbors} style={style} />
-    </div>
   )
 }

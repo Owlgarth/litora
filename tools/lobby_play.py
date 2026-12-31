@@ -95,7 +95,21 @@ async def options(server: Server) -> None:
     expect("time limits", (await anna.do("PATCH", path, {"timers": limits}))["timers"], limits)
     await anna.do("PATCH", path, {"timers": {"turn_timeout_s": 60}}, status=422)
     await anna.do("PATCH", path, {"secret": 1}, status=422)
-    await ben.refused("PATCH", path, {"vp_target": 12}, 403, "FORBIDDEN")
+    await anna.do("PUT", f"{path}/seats/2", {"type": "open"})
+    before = await anna.do("GET", path)
+    not_for_guests: list[tuple[str, str, Json | None]] = [
+        ("PATCH", path, {"vp_target": 12}),
+        ("PATCH", path, {"scenario_id": "the_bay"}),
+        ("PATCH", path, {"player_count": 3}),
+        ("PATCH", path, {"timers": {"turn_timeout_s": 300}}),
+        ("PATCH", f"{path}/bots", {"speed": "fast"}),
+        ("PUT", f"{path}/seats/2", {"type": "bot", "difficulty": "medium"}),
+        ("PUT", f"{path}/seats/3", {"type": "open"}),
+        ("POST", f"{path}/start", None),
+    ]
+    for method, place, body in not_for_guests:
+        await ben.refused(method, place, body, 403, "FORBIDDEN")
+    expect("a guest has changed nothing", await anna.do("GET", path), before)
     maps = await anna.do("GET", "/scenarios")
     expect("three maps", [entry["id"] for entry in maps], ["the_bay", "four_corners", "three_large_islands"])
     for entry in maps:
@@ -147,7 +161,7 @@ CHECKS: list[tuple[str, Callable[[Server], Awaitable[None]], Json]] = [
     ("1 signing in, and a second device", sign_in, {}),
     ("2 a new lobby and joining it", first_lobby, {}),
     ("3 seats, colours and bots", seats_and_colors, {}),
-    ("4 maps and options", options, {}),
+    ("4 maps and options, only for the host", options, {}),
     ("5 leaving", leaving, {}),
     ("6 everybody sees changes at once", live_lobby, {}),
 ]
