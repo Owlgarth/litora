@@ -547,7 +547,8 @@
     flex: 1;
     display: flex;
     justify-content: space-between;
-    margin-right: calc(10 * var(--u));
+    min-width: 0;
+    margin-right: calc(8 * var(--u));
   }
   .hand li {
     position: relative;
@@ -556,7 +557,9 @@
     justify-content: center;
     align-items: center;
     gap: 0 calc(5 * var(--u));
-    width: calc(72 * var(--u));
+    /* A long word at the right takes a little room from them. */
+    flex: 0 1 calc(72 * var(--u));
+    min-width: 0;
   }
   .hand li:nth-child(6) {
     margin-left: calc(10 * var(--u));
@@ -596,6 +599,7 @@
     background: var(--color-alarm);
   }
   .hand p {
+    flex: none;
     min-width: calc(96 * var(--u));
     padding-left: calc(10 * var(--u));
     border-left: 1px solid #a98a5540;
@@ -977,6 +981,11 @@
   .hinted.held > .tip {
     transition: none;
   }
+  /* The window that it opened says more, and the box would lie on top of it. */
+  .hinted[aria-expanded='true']:not(.held, :focus-visible) > .tip {
+    visibility: hidden;
+    opacity: 0;
+  }
   .tip strong,
   h2,
   h3 {
@@ -1011,7 +1020,7 @@
 
   /* iPad held upright: much space above and below the map. */
   @media (max-aspect-ratio: 1/1) {
-    --low: calc(262 * var(--u));
+    --low: calc(270 * var(--u));
     --tall: var(--low);
     --side: calc(420 * var(--u));
     header {
