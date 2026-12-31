@@ -120,13 +120,15 @@ def _map_metadata(scenario: Scenario) -> tuple[list[int | None], list[bool]]:
     return islands, discovered
 
 
-def _harbor_edges(scenario: Scenario) -> tuple[int, ...]:
+def _harbor_edges(scenario: Scenario, players: int) -> tuple[int, ...]:
+    """SEA-02: with 3 players, the map leaves out one harbor."""
     topo = scenario.topo
-    positions = cast(list[Json], scenario.data["harbors"]["positions"])
+    places = cast(list[Json], scenario.data["harbors"]["positions"])
+    positions = [entry for entry in places if players >= entry.get("min_players", 0)]
     return tuple(topo.edge_index[f"e:{entry['q']}:{entry['r']}:{entry['side']}"] for entry in positions)
 
 
-def _make_plan(scenario: Scenario) -> _BoardPlan:
+def _make_plan(scenario: Scenario, players: int) -> _BoardPlan:
     islands, _ = _map_metadata(scenario)
     regions: list[_RegionPlan] = []
     for entry in cast(list[Json], scenario.data["regions"]):
@@ -138,10 +140,12 @@ def _make_plan(scenario: Scenario) -> _BoardPlan:
         terrains = tuple(cast(Terrain, kind) for kind, count in pool.items() for _ in range(count))
         numbers = tuple(sorted(cast(list[int], entry["number_pool"]), key=lambda number: number not in (6, 8)))
         regions.append(_RegionPlan(hexes, bool(entry["discovered"]), terrains, numbers))
-    harbor_pool = cast(dict[str, int], scenario.data["harbors"]["types"])
+    edges = _harbor_edges(scenario, players)
+    harbor_pool = dict(cast(dict[str, int], scenario.data["harbors"]["types"]))
+    harbor_pool["generic"] -= len(scenario.data["harbors"]["positions"]) - len(edges)  # CMP-12
     harbor_types = tuple(cast(HarborType, kind) for kind, count in harbor_pool.items() for _ in range(count))
     constraints = frozenset(cast(list[str], scenario.data.get("constraints", [])))
-    return _BoardPlan(tuple(regions), constraints, _harbor_edges(scenario), harbor_types)
+    return _BoardPlan(tuple(regions), constraints, edges, harbor_types)
 
 
 def _number_fits(
@@ -293,7 +297,7 @@ def empty_state(scenario: Scenario, seats: list[SeatInfo], config: RulesConfig) 
             hex_number=[None] * len(topo.hex_ids),
             hex_island=islands,
             hex_discovered=discovered,
-            harbors=[Harbor(edge=edge, type="generic") for edge in _harbor_edges(scenario)],
+            harbors=[Harbor(edge=edge, type="generic") for edge in _harbor_edges(scenario, len(seats))],
             robber_entry_hex=robber_entry,
             pirate_entry_hex=topo.hex_index[hex_id(pirate)],
             home_islands=list(cast(list[int], scenario.data["setup"]["allowed_islands"])),
@@ -312,7 +316,7 @@ def new_game(
     """Create the five setup events and apply them to a new state."""
     state = empty_state(scenario, seats, config)
     rng = GameRng(seed)
-    plan = _make_plan(scenario)
+    plan = _make_plan(scenario, len(seats))
     terrains, numbers, harbor_types = _generate_board(plan, scenario, rng)
     topo = scenario.topo
     hexes: list[Json] = [

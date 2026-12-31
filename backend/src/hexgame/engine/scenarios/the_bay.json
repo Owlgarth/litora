@@ -1,6 +1,6 @@
 {
   "id": "the_bay",
-  "version": 1,
+  "version": 2,
   "name_key": "map.the_bay.name",
   "players": {
     "min": 3,
@@ -168,7 +168,7 @@
   ],
   "harbors": {
     "positions": [
-      { "q": 6, "r": 2, "side": "NW" },
+      { "q": 6, "r": 2, "side": "NW", "min_players": 4 },
       { "q": 7, "r": 3, "side": "NW" },
       { "q": 7, "r": 5, "side": "NW" },
       { "q": 5, "r": 6, "side": "NW" },

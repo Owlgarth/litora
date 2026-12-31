@@ -27,9 +27,10 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--map", default="the_bay")
     parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--players", type=int, choices=[3, 4], default=4)
     parser.add_argument("--all", action="store_true")
     args = parser.parse_args()
-    seats = [SeatInfo("human")] * 4
+    seats = [SeatInfo("human")] * args.players
     state, _ = new_game(RulesConfig(), load_scenario(args.map), seats, seed_from(args.seed))
     board, topo = state.board, state.topo
     places = {}

@@ -185,7 +185,8 @@ class ScenarioOut(BaseModel):
     vp_target: int
     shape: MapShape
     islands: dict[str, int]  # land hex to island
-    harbors: list[str]  # edges
+    harbors: list[str]  # edges, with 4 players
+    harbors_for_three: list[str]
 
 
 # --- Live connection: browser to server ---

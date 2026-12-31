@@ -60,7 +60,13 @@
           "type": "array", "minItems": 1,
           "items": {
             "type": "object", "additionalProperties": false, "required": ["q", "r", "side"],
-            "properties": {"q": {"type": "integer"}, "r": {"type": "integer"}, "side": {"enum": ["NE", "NW", "W"]}}
+            "properties": {
+              "q": {"type": "integer"}, "r": {"type": "integer"}, "side": {"enum": ["NE", "NW", "W"]},
+              "min_players": {
+                "type": "integer", "minimum": 4,
+                "description": "With fewer players, this harbor is left out, and one general harbor with it (SEA-02)."
+              }
+            }
           }
         },
         "types": {

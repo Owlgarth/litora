@@ -41,7 +41,7 @@ developers.
 |---|---|---|
 | **CMP-10** | Land Tiles on the home island | 19: 4 Woodland, 4 Meadow, 4 Farmland, 3 Clay Pits, 3 Highlands, 1 Wasteland |
 | **CMP-11** | Number markers on the home island | 18: one each of 2 and 12, two each of 3, 4, 5, 6, 8, 9, 10 and 11 |
-| **CMP-12** | Harbors on the home island | 9: four that trade any card 3:1, and one 2:1 harbor for each resource |
+| **CMP-12** | Harbors on the home island | With 4 players 9: four that trade any card 3:1, and one 2:1 harbor for each resource. With 3 players 8: only three that trade 3:1 |
 | **CMP-13** | Resource cards | 19 of each type, 95 in total. They can run out (PRD-07) |
 | **CMP-14** | Commodity cards | 12 of each type, 36 in total. They can run out (PRD-07) |
 | **CMP-15** | Progress cards | 54: 18 in each of the three decks (PC-01) |
@@ -217,7 +217,10 @@ Each map (SEA-41) is a JSON file. It fixes the positions and lists the terrains 
   "profile": "balanced",
   "sea_hexes": [{ "q": 3, "r": 0 }],
   "harbors": {
-    "positions": [{ "q": 3, "r": 0, "side": "W" }],
+    "positions": [
+      { "q": 3, "r": 0, "side": "W" },
+      { "q": 2, "r": -2, "side": "NW", "min_players": 4 } // left out with 3 players, see SEA-02
+    ],
     "types": { "generic": 4, "brick": 1, "lumber": 1, "wool": 1, "grain": 1, "ore": 1 }
   },
   "robber_entry_hex": "first_desert",        // see ROB-11

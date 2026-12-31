@@ -117,6 +117,7 @@ async def options(server: Server) -> None:
         text = json.dumps(entry)
         expect(f"{entry['id']} shows no terrain", [word for word in ("hills", "number", "gold") if word in text], [])
         expect(f"{entry['id']} has 9 harbors", len(entry["harbors"]), 9)
+        expect(f"{entry['id']} has 8 of them with 3 players", len(set(entry["harbors_for_three"]) & set(entry["harbors"])), 8)
 
 
 async def leaving(server: Server) -> None:

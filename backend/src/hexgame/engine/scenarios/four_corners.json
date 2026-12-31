@@ -1,6 +1,6 @@
 {
   "id": "four_corners",
-  "version": 1,
+  "version": 2,
   "name_key": "map.four_corners.name",
   "players": {
     "min": 3,
@@ -153,7 +153,7 @@
       { "q": 4, "r": 2, "side": "NE" },
       { "q": 6, "r": 2, "side": "NW" },
       { "q": 7, "r": 3, "side": "W" },
-      { "q": 6, "r": 5, "side": "NW" },
+      { "q": 6, "r": 5, "side": "NW", "min_players": 4 },
       { "q": 5, "r": 6, "side": "W" },
       { "q": 2, "r": 7, "side": "NE" },
       { "q": 2, "r": 6, "side": "W" },

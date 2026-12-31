@@ -130,6 +130,16 @@ def board(name: str, scenario: Any, number: int) -> Iterator[str]:
                 yield f"{topo.hex_ids[h]} and {topo.hex_ids[other]} must not be neighbours: {sorted(map(str, pair))}"
     if Counter(harbor.type for harbor in here.harbors) != Counter(data["harbors"]["types"]):
         yield "the harbors are not the ones of the map"
+    three, _ = new_game(s.RulesConfig(), scenario, SEATS[:3], seed_from(number))
+    marked = [
+        f"e:{at['q']}:{at['r']}:{at['side']}" for at in data["harbors"]["positions"] if at.get("min_players", 0) > 3
+    ]
+    places, fewer = ([topo.edge_ids[harbor.edge] for harbor in one.board.harbors] for one in (state, three))
+    if len(marked) != 1 or fewer != [place for place in places if place not in marked]:
+        yield "with 3 players, not exactly the marked harbor is left out"
+    if Counter(h.type for h in three.board.harbors) != Counter(data["harbors"]["types"]) - Counter(["generic"]):
+        yield "with 3 players, there is not exactly one general harbor less"
+    yield from check_invariants(three)
     deserts = [topo.hex_ids[h] for h, kind in enumerate(here.hex_terrain) if kind == "desert"]
     if topo.hex_ids[here.robber_entry_hex] != min(deserts, key=lambda d: (numbers(d)[1], numbers(d)[0])):
         yield "the robber would start on the wrong desert (ROB-11)"

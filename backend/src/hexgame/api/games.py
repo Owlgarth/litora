@@ -23,6 +23,7 @@ from hexgame.api.messages import (
 from hexgame.db.tables import Game, GameSeat, User
 from hexgame.engine.projection import map_shape
 from hexgame.engine.scenario import hex_id
+from hexgame.engine.words import Json
 from hexgame.services import lobby, lobby_talk, start, store
 from hexgame.services.live import LiveGame
 
@@ -64,6 +65,12 @@ def game_out(game: Game, seats: list[GameSeat], user: User, online: set[UUID]) -
     )
 
 
+def _harbors(data: Json, players: int) -> list[str]:
+    """SEA-02: with 3 players, one place stays empty."""
+    places = data["harbors"]["positions"]
+    return [f"e:{at['q']}:{at['r']}:{at['side']}" for at in places if players >= at.get("min_players", 0)]
+
+
 @lru_cache
 def _maps() -> list[ScenarioOut]:
     """Land, sea and harbor places. Terrain and numbers stay hidden: nobody may know them before the start."""
@@ -78,7 +85,8 @@ def _maps() -> list[ScenarioOut]:
                     "vp_target": data["vp_target"],
                     "shape": map_shape(scenario.topo),
                     "islands": {hex_id(entry): entry["island"] for entry in data["hexes"]},
-                    "harbors": [f"e:{at['q']}:{at['r']}:{at['side']}" for at in data["harbors"]["positions"]],
+                    "harbors": _harbors(data, 4),
+                    "harbors_for_three": _harbors(data, 3),
                 }
             )
         )

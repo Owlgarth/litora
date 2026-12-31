@@ -1154,6 +1154,8 @@ export interface components {
         ScenarioOut: {
             /** Harbors */
             harbors: string[];
+            /** Harbors For Three */
+            harbors_for_three: string[];
             id: components["schemas"]["MapName"];
             /** Islands */
             islands: {

@@ -1,6 +1,6 @@
 {
   "id": "three_large_islands",
-  "version": 1,
+  "version": 2,
   "name_key": "map.three_large_islands.name",
   "players": {
     "min": 3,
@@ -151,7 +151,7 @@
       { "q": 8, "r": 2, "side": "NW" },
       { "q": 8, "r": 3, "side": "NE" },
       { "q": 7, "r": 5, "side": "NW" },
-      { "q": 5, "r": 6, "side": "NE" },
+      { "q": 5, "r": 6, "side": "NE", "min_players": 4 },
       { "q": 3, "r": 6, "side": "NE" },
       { "q": 3, "r": 5, "side": "NW" },
       { "q": 4, "r": 3, "side": "W" },

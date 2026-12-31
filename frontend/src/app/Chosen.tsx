@@ -21,7 +21,7 @@ export function Chosen({ game, scenarios }: { game: Game; scenarios: Scenario[] 
           decision_timeout_s: [t('lobby.decision_timeout_s'), limit(game.timers.decision_timeout_s)],
         }}
       />
-      {scenario && <MapPreview scenario={scenario} />}
+      {scenario && <MapPreview scenario={scenario} players={game.player_count} />}
       {game.seats.some((seat) => seat.controller === 'bot') && (
         <>
           <h3 className="font-semibold">{t('lobby:chosen.bots')}</h3>

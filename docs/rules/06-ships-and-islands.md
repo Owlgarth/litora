@@ -36,12 +36,13 @@ developers.
 | The Bay | `scenarios/the_bay.json` | 4, with 4, 4, 3 and 3 Tiles |
 | Three Large Islands | `scenarios/three_large_islands.json` | 3, with 5, 5 and 4 Tiles |
 
-All three have 19 Tiles and 9 harbors on the home island and 14 Tiles on the foreign islands, with the same terrains
-and numbers to distribute. A single ship can reach every foreign island from the home island.
+All three have 19 Tiles and 9 harbors on the home island (8 with 3 players) and 14 Tiles on the foreign islands, with
+the same terrains and numbers to distribute. A single ship can reach every foreign island from the home island.
 
 - **SEA-01** The map consists of land Tiles and sea Tiles. Connected land Tiles form an island, unless the map file
   assigns them to islands itself (`hexes[].island`).
-- **SEA-02** The map file lists the position of every harbor.
+- **SEA-02** The map file lists the position of every harbor. With 3 players, the position marked `min_players: 4` stays
+  empty, and one general harbor less is distributed (CMP-12). It is the same position in every game on that map.
 - **SEA-03** What can be built on a Path depends on the Tiles on either side:
 
 | Tiles | Road | Ship |

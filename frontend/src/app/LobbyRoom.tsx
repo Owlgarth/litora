@@ -222,7 +222,7 @@ function Options({ game, work, scenarios }: { game: Game; work: Work; scenarios:
         {limit('turn_timeout_s')}
         {limit('decision_timeout_s')}
       </div>
-      {scenario && <MapPreview scenario={scenario} />}
+      {scenario && <MapPreview scenario={scenario} players={game.player_count} />}
     </Fold>
   )
 }
