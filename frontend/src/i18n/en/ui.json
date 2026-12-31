@@ -113,7 +113,7 @@
     "emoji_devil": "Evil grin",
     "emoji_watching": "I am watching you",
     "emoji_down": "Not nice",
-    "bots": "Bots cannot read messages. They understand emojis on what happens.",
+    "bots": "Bots cannot read messages or emojis.",
     "tone_friendly": "Friendly",
     "tone_open": "Neither for nor against somebody",
     "tone_hostile": "Hostile",

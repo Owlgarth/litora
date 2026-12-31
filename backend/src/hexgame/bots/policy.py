@@ -18,7 +18,6 @@ class Wish:
     plan: str = ""  # the key of a goal. It leads until its first own purchase
     focus: Focus = "none"  # goals of this kind count more
     pressure_seat: int | None = None  # a player who has to be held back
-    moods: tuple[float, ...] = ()  # how each player seems to feel about this bot. Empty: nothing is known
 
 
 @dataclass(frozen=True, slots=True)

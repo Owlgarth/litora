@@ -1,6 +1,6 @@
 import type { Emoji } from '../api/types'
 
-/** The picture of each reaction. The server and the bots know only the words, and what each one means to them. */
+/** The picture of each reaction. The server knows only the words. */
 export const EMOJIS: Record<Emoji, string> = {
   deal: '🤝',
   heart: '❤️',

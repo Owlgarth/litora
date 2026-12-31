@@ -1,30 +1,46 @@
-"""The table of one game: messages between people, and emojis of everybody.
+"""The table of one game: what people write to each other, and their emojis on messages and on events.
 
-They are not moves. Bots never get a message: they learn only what the emojis on events say about a mood.
+They are not moves, and they are only for people: bots read none of it, and they write none of it.
 """
 
 import time
 from collections import defaultdict, deque
 from collections.abc import Hashable
 from dataclasses import dataclass
-from typing import Any, Literal, cast, get_args
+from typing import Literal, get_args
 from uuid import UUID
 
-from sqlalchemy import Select, select
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from hexgame.bots.moods import ATTACKS, EMOJIS, Deed, Feeling, deed_of, moods
-from hexgame.bots.moods import Emoji as Emoji
-from hexgame.db.tables import Move, StoredEvent, TableMessage, TableReaction
-from hexgame.engine.events import Event
-from hexgame.engine.serialize import to_plain
-from hexgame.engine.words import Json
+from hexgame.db.tables import TableMessage, TableReaction
 from hexgame.services.errors import ServiceError
 
 type Target = Literal["event", "message"]
 type Ready = Literal["take", "sorry", "truce"]  # sentences that every page has in its own language
 READY: tuple[Ready, ...] = get_args(Ready.__value__)
+type Emoji = Literal[
+    "deal",
+    "heart",
+    "cheers",
+    "thanks",
+    "clap",
+    "smile",
+    "laugh",
+    "wink",
+    "cool",
+    "wow",
+    "think",
+    "sad",
+    "angry",
+    "revenge",
+    "swords",
+    "devil",
+    "watching",
+    "down",
+]
+EMOJIS: tuple[Emoji, ...] = get_args(Emoji.__value__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,8 +87,6 @@ class Table:
     def __init__(self, game_id: UUID) -> None:
         self._game_id = game_id
         self.entries: list[Entry] = []  # in order. A reaction that was changed or taken back is not here any more
-        self._deeds: dict[int, Deed] = {}  # the events that somebody has reacted to
-        self._attacks: list[Deed] = []  # who has robbed whom
         self._speed = Speed()
 
     async def load(self, db: AsyncSession) -> None:
@@ -92,42 +106,6 @@ class Table:
             (row.created_at, _reaction(row)) for row in reactions
         ]
         self.entries = [entry for _, entry in sorted(found, key=lambda pair: pair[0])]
-        self._deeds = {}
-        for entry in self.entries:
-            if isinstance(entry, Reaction) and entry.target == "event":
-                await self.learn(db, entry.target_id)
-        rows = await db.execute(self._events().where(StoredEvent.type.in_(ATTACKS)))
-        self._attacks = [deed_of(kind, data, turn) for _, kind, data, turn in rows]
-
-    def _events(self) -> Select[int, str, dict[str, Any], int]:
-        return (
-            select(StoredEvent.seq, StoredEvent.type, StoredEvent.payload, Move.turn_no)
-            .join(Move, (Move.game_id == StoredEvent.game_id) & (Move.step == StoredEvent.step))
-            .where(StoredEvent.game_id == self._game_id)
-            .order_by(StoredEvent.seq)
-        )
-
-    async def learn(self, db: AsyncSession, seq: int) -> None:
-        """Who has done what in the event that somebody reacts to."""
-        if seq not in self._deeds and (row := (await db.execute(self._events().where(StoredEvent.seq == seq))).first()):
-            self._deeds[seq] = deed_of(row[1], row[2], row[3])
-
-    # --- For the bots ---
-
-    def see(self, events: list[tuple[int, Event]], turn: int) -> None:
-        self._attacks += [
-            deed_of(event.type, cast(Json, to_plain(event)), turn) for _, event in events if event.type in ATTACKS
-        ]
-
-    def moods(self, seat: int, turn: int, players: int) -> tuple[float, ...]:
-        """How everybody seems to feel about this seat. Empty as long as nobody has used an emoji on an event."""
-        feelings = [
-            Feeling(entry.seat, entry.emoji, deed)
-            for entry in self.entries
-            if isinstance(entry, Reaction) and entry.target == "event" and entry.emoji
-            if (deed := self._deeds.get(entry.target_id))
-        ]
-        return moods(feelings, self._attacks, seat, turn, players) if feelings else ()
 
     @property
     def messages(self) -> list[Message]:
@@ -145,8 +123,6 @@ class Table:
 
     async def save_reaction(self, db: AsyncSession, reaction: Reaction) -> None:
         """One reaction for each player and thing. A new one takes the place of the old one."""
-        if reaction.target == "event":
-            await self.learn(db, reaction.target_id)
         key = {
             "game_id": self._game_id,
             "seat": reaction.seat,

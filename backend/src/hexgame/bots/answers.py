@@ -20,7 +20,6 @@ from hexgame.engine.words import Cards, CardType, Json
 
 ALMOST_WON = 3  # points that are missing
 PRESSURE = 0.5  # more threat for a player who has to be held back
-MOOD = 0.3  # so much less threat from a friend, and so much more from an enemy
 
 
 def threat(game: Position, seat: int) -> float:
@@ -28,10 +27,7 @@ def threat(game: Position, seat: int) -> float:
     ahead = max(0, game.vp(seat) - game.vp(game.seat))
     missing = game.view["meta"]["vp_target"] - game.vp(seat)
     value = 1 + 0.25 * ahead + (1 if missing <= ALMOST_WON else 0) + (PRESSURE if seat == game.pressure else 0)
-    mood = game.mood(seat)
-    if missing <= ALMOST_WON:
-        mood = min(0.0, mood)  # nobody spares a friend who is about to win
-    return value * (1 - MOOD * mood)
+    return value
 
 
 def robber_value(game: Position, hex: str) -> float:
@@ -90,7 +86,7 @@ def best_victim(game: Position, candidates: list[int]) -> int:
 
 
 def answer(bot: BotInput, decision: OpenDecision) -> Json:
-    game, rng = position_of(bot.view, bot.topo, bot.wish.pressure_seat, bot.wish.moods), bot.rng
+    game, rng = position_of(bot.view, bot.topo, bot.wish.pressure_seat), bot.rng
     data = decision["payload"]
     bank = only(bot.view["bank"]["cards"], RESOURCES)
     match decision["kind"]:
