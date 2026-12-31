@@ -57,10 +57,10 @@
     "marked_die": "Omen die",
     "plain_die": "Plain die",
     "event_die": "Event die",
-    "ship": "Raider sail",
-    "science": "Scholarship gate",
-    "trade": "Commerce gate",
-    "politics": "Statecraft gate"
+    "ship": "Raiders",
+    "science": "Scholarship",
+    "trade": "Commerce",
+    "politics": "Statecraft"
   },
   "track": {
     "science": "Scholarship",

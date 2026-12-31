@@ -42,7 +42,7 @@
   then: {refused: NOT_YOUR_TURN}
 
 - id: DIC-03 a
-  says: The Raider sail moves the fleet by 1.
+  says: The Raiders face moves the fleet by 1.
   also: [BAR-01]
   given: {turn: {phase: TURN_START}, raiders: 3}
   do: [{roll: [1, 1, ship]}]

@@ -371,7 +371,7 @@
     "CIT-02": "Highest level",
     "CIT-04": "You need a City",
     "MET-05": "You need a City without a Capital",
-    "draw": "You draw a card with this gate if the Omen die shows 1 to {{count}}",
+    "draw": "You draw a card on this symbol if the Omen die shows 1 to {{count}}",
     "draw_none": "You draw no cards from this deck yet",
     "ability_science": "Level 3: if a roll brings you nothing, take 1 resource",
     "ability_trade": "Level 3: trade 2 equal commodities for any 1 card",
@@ -458,8 +458,8 @@
     "nothing": "No cards for you",
     "raiders": "The Raiders sail on: {{position}} of {{length}}",
     "raiders_attack": "The Raiders attack!",
-    "gate": "{{track}} gate",
-    "gate_drawn": "{{track}} gate: you draw a card"
+    "gate": "{{track}}",
+    "gate_drawn": "{{track}}: you draw a card"
   },
   "attack": {
     "title": "The Raiders attack",

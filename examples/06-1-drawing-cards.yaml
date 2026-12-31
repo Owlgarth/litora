@@ -1,7 +1,7 @@
 # Drawing progress cards and the hand limit. The words are explained in README.md.
 
 - id: DIC-04 a
-  says: The Scholarship gate and an Omen die of 2. Level 1 draws, level 0 does not.
+  says: Scholarship and an Omen die of 2. Level 1 draws, level 0 does not.
   also: [PC-02, PC-07]
   given: {turn: {phase: TURN_START}, levels: {1: {science: 1}}, decks: {science: [free_wall]}}
   do: [{roll: [2, 1, science]}]

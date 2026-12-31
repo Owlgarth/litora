@@ -237,7 +237,7 @@ Each map (SEA-41) is a JSON file. It fixes the positions and lists the terrains 
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Pips (chances in 36) | 1 | 2 | 3 | 4 | 5 | 6 | 5 | 4 | 3 | 2 | 1 |
 
-- The Event die shows the Raider sail half of the time, and each gate one time in six.
+- The Event die shows Raiders half of the time, and each track (Scholarship, Commerce, Statecraft) one time in six.
 - The Raider fleet attacks every 14 rolls on average, counting all players' rolls.
 - On each roll, a player at level `L` of a track (1 or higher) has a chance of `(L + 1) / 36` to draw one of its
   progress cards.

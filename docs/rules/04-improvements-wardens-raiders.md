@@ -158,7 +158,7 @@ def reachable_vertices(player, start) -> set[int]:
 
 ### 5.1 The track
 
-- **BAR-01** The Raider fleet starts at position 0 and advances by 1 each time the event die shows the Raider sail
+- **BAR-01** The Raider fleet starts at position 0 and advances by 1 each time the event die shows Raiders
   (`ship`, DIC-03). When it reaches `barbarian_track_length` (7), the attack happens immediately, **before**
   production.
 - **BAR-02** An attack can happen on anyone's roll and always involves all players.

@@ -27,7 +27,7 @@ This file defines what every progress card does. It is written for developers.
 
 - **PC-01** There are three decks of 18 cards: Scholarship, Commerce and Statecraft. The headings below give the
   number of copies of each card. Every copy has its own ID, such as `pc_science_07`, and a `type`, such as `set_dice`.
-- **PC-02** Players draw cards when the Event die shows a gate (DIC-04) and when they tie as the best defender
+- **PC-02** Players draw cards when the Event die shows a track (DIC-04) and when they tie as the best defender
   (BAR-14).
 - **PC-03** A player can play as many progress cards as they like in their own Action phase, as long as no decision is
   pending. There are two exceptions:

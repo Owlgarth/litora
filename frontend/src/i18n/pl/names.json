@@ -2,18 +2,18 @@
   "board": {
     "player": "Gracz",
     "vp": "Punkt zwycięstwa",
-    "hex": "Kafelek",
-    "undiscovered": "Nieznany kafelek",
+    "hex": "Pole",
+    "undiscovered": "Nieodkryte pole",
     "vertex": "Skrzyżowanie",
-    "edge": "Ścieżka",
-    "number_token": "Znacznik liczby",
-    "harbor": "Przystań"
+    "edge": "Trasa",
+    "number_token": "Żeton liczbowy",
+    "harbor": "Port"
   },
   "terrain": {
     "hills": "Glinianki",
     "forest": "Bór",
     "pasture": "Łąka",
-    "fields": "Niwa",
+    "fields": "Pole uprawne",
     "mountains": "Wyżyna",
     "desert": "Pustkowie",
     "gold": "Złote pole",
@@ -22,8 +22,8 @@
   "resource": {
     "brick": "Glina",
     "lumber": "Drewno",
-    "wool": "Runo",
-    "grain": "Ziarno",
+    "wool": "Wełna",
+    "grain": "Zboże",
     "ore": "Żelazo"
   },
   "commodity": {
@@ -36,7 +36,7 @@
     "ship": "Statek",
     "settlement": "Wioska",
     "city": "Miasto",
-    "city_wall": "Wał",
+    "city_wall": "Mur",
     "knight": "Strażnik",
     "metropolis": "Stolica",
     "robber": "Bandyta",
@@ -49,27 +49,27 @@
     "knight_1": "Ochotnik",
     "knight_2": "Weteran",
     "knight_3": "Czempion",
-    "metropolis_science": "Stolica uczonych",
-    "metropolis_trade": "Stolica kupców",
-    "metropolis_politics": "Stolica władcy"
+    "metropolis_science": "Stolica naukowa",
+    "metropolis_trade": "Stolica handlowa",
+    "metropolis_politics": "Stolica polityczna"
   },
   "dice": {
     "marked_die": "Kość omenów",
     "plain_die": "Zwykła kość",
     "event_die": "Kość wydarzeń",
-    "ship": "Żagiel najeźdźców",
-    "science": "Brama uczoności",
-    "trade": "Brama kupiectwa",
-    "politics": "Brama rządów"
+    "ship": "Najeźdźcy",
+    "science": "Nauka",
+    "trade": "Handel",
+    "politics": "Polityka"
   },
   "track": {
-    "science": "Uczoność",
-    "trade": "Kupiectwo",
-    "politics": "Rządy"
+    "science": "Nauka",
+    "trade": "Handel",
+    "politics": "Polityka"
   },
   "level": {
     "science": {
-      "0": "Zwykłe miasto",
+      "0": "Miasto",
       "1": "Skryptorium",
       "2": "Archiwum",
       "3": "Warsztat",
@@ -77,16 +77,16 @@
       "5": "Akademia"
     },
     "trade": {
-      "0": "Zwykłe miasto",
+      "0": "Miasto",
       "1": "Bazar",
       "2": "Magazyn",
       "3": "Karawanseraj",
-      "4": "Kantor",
+      "4": "Skarbiec",
       "5": "Sala giełdowa"
     },
     "politics": {
-      "0": "Zwykłe miasto",
-      "1": "Chata rady",
+      "0": "Miasto",
+      "1": "Sala rady",
       "2": "Dom posłów",
       "3": "Cytadela",
       "4": "Trybunał",
@@ -94,35 +94,35 @@
     }
   },
   "card": {
-    "set_dice": "Podkręcony los",
-    "discount_improvement": "Mistrz budowlany",
-    "free_wall": "Kamieniarze",
-    "swap_numbers": "Mapa mierniczego",
-    "grain_harvest": "Obfite żniwa",
-    "cheap_city": "Przywilej miejski",
-    "ore_harvest": "Głębokie złoża",
-    "vp_science": "Wielki traktat",
-    "free_roads": "Przecieracze szlaków",
-    "free_promotions": "Mistrzowie kuźni",
-    "commodity_exchange": "Flota wymienna",
-    "take_from_leader": "Danina",
-    "place_merchant": "Kramarz",
-    "trade_rate_boost": "Pasaty",
-    "take_resource_type": "Opanowany rynek",
-    "take_commodity_type": "Embargo gildii",
-    "remove_route": "Traktat graniczny",
-    "steal_progress_card": "Siatka szpiegów",
-    "activate_all_knights": "Okrzyk bojowy",
-    "force_displace": "Spisek",
-    "robber_tax": "Poborca podatków",
+    "set_dice": "Wybór kości",
+    "discount_improvement": "Tanie ulepszenie",
+    "free_wall": "Darmowy mur",
+    "swap_numbers": "Zamiana żetonów",
+    "grain_harvest": "Zbiór zboża",
+    "cheap_city": "Tanie miasto",
+    "ore_harvest": "Bogate złoża",
+    "vp_science": "Traktat naukowy",
+    "free_roads": "Dwa szlaki",
+    "free_promotions": "Awans strażników",
+    "commodity_exchange": "Surowiec za towar",
+    "take_from_leader": "Dwie karty lidera",
+    "place_merchant": "Handlarz",
+    "trade_rate_boost": "Wymiana 2:1",
+    "take_resource_type": "Zbiór surowca",
+    "take_commodity_type": "Zbiór towaru",
+    "remove_route": "Usunięcie trasy",
+    "steal_progress_card": "Kradzież karty",
+    "activate_all_knights": "Mobilizacja",
+    "force_displace": "Wypędzenie strażnika",
+    "robber_tax": "Poborca podatkowy",
     "vp_politics": "Karta praw",
-    "defect_knight": "Renegat",
-    "leader_gifts": "Królewska uczta",
+    "defect_knight": "Przekupstwo",
+    "leader_gifts": "Dary od liderów",
     "leaders_discard": "Zamieszki"
   },
   "map": {
     "four_corners": {
-      "name": "Cztery narożniki"
+      "name": "Cztery zakątki"
     },
     "the_bay": {
       "name": "Zatoka"

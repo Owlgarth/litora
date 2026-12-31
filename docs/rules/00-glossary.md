@@ -66,10 +66,10 @@ The code uses `active_player` for the player whose turn it is.
 | Omen die | `marked_die` |
 | Plain die | `plain_die` |
 | Event die | `event_die` |
-| Raider sail (three faces of the Event die) | `ship` |
-| Scholarship gate | `science` |
-| Commerce gate | `trade` |
-| Statecraft gate | `politics` |
+| Raiders (three faces of the Event die) | `ship` |
+| Scholarship | `science` |
+| Commerce | `trade` |
+| Statecraft | `politics` |
 
 ## 5. Improvement tracks
 
