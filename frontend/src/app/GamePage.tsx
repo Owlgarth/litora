@@ -245,7 +245,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
               title={t(shown === '3d' ? 'board.to_flat' : 'board.to_3d')}
               onClick={() => chooseBoard(shown === '3d' ? 'flat' : '3d')}
             >
-              {t(shown === '3d' ? 'menu.board_flat' : 'menu.board_3d')}
+              {t(shown === '3d' ? 'board.flat' : 'menu.board_3d')}
             </button>
           )}
         </Tools>

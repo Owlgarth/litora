@@ -139,7 +139,8 @@
     "label": "Mapa",
     "recenter": "Pokaż całą mapę",
     "to_3d": "Pokaż mapę w 3D",
-    "to_flat": "Pokaż płaską mapę"
+    "to_flat": "Pokaż płaską mapę",
+    "flat": "2D"
   },
   "harbor": {
     "brick": {

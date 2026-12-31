@@ -266,6 +266,7 @@ export class Robot {
     if (what === 'talk') return this.#talk()
     if (what === 'stats') return this.#stats()
     if (what === 'harbors') return this.#harbors()
+    if (what === 'tools') return this.#tools()
     if (what === 'card_order') return this.#cardOrder()
     if (what === 'refuse') return this.tapOne('[data-refuse][aria-pressed="false"]')
     // An offer that nobody accepts: 1 card for many.
@@ -343,6 +344,39 @@ export class Robot {
       this.problems.push('a tap on a harbor ended the question about a place')
     await this.tapOne('.go [data-action="cancel"]')
     await page.locator('[data-target]').first().waitFor({ state: 'detached' })
+    return true
+  }
+
+  /** In every language and on both maps, what stands on a small button at the top fits into it. */
+  async #tools() {
+    const { page } = this
+    for (const language of ['uk', 'pl', 'en']) {
+      await this.tapOne('[data-menu]')
+      await this.tapOne(`[data-language="${language}"]`)
+      await this.tapOne('[data-menu]')
+      await page.locator('[data-language]').first().waitFor({ state: 'detached' })
+      for (let i = 0; i < 2; i++) {
+        const [old, board] = (await page.locator('[data-board="3d"]').count()) ? ['3d', 'flat'] : ['flat', '3d']
+        await this.tapOne('[data-action="switch_board"]')
+        await page.locator(`[data-board="${board}"]`).waitFor()
+        await page.locator(`[data-board="${old}"]`).waitFor({ state: 'detached' })
+        const wide = await page.locator('.tools button').evaluateAll((buttons) =>
+          buttons
+            .filter((button) => {
+              const { left, right } = button.getBoundingClientRect()
+              return [...button.childNodes].some((node) => {
+                if (node.nodeName === 'SUP') return false // a number that hangs over the corner
+                const range = document.createRange()
+                range.selectNode(node)
+                const inside = range.getBoundingClientRect()
+                return inside.left < left || inside.right > right
+              })
+            })
+            .map((button) => button.textContent || button.title),
+        )
+        if (wide.length) this.problems.push(`too wide for its button, ${language}, ${board} map: ${wide.join(', ')}`)
+      }
+    }
     return true
   }
 

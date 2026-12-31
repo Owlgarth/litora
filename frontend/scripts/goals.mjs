@@ -40,6 +40,9 @@ export const GOALS = {
   harbors: {
     'many_cards look': ['tap:harbors', 'end_turn'],
   },
+  tools: {
+    'many_cards tools': ['tap:tools', 'end_turn'],
+  },
   wardens: {
     many_cards: ['recruit_knight', 'activate_knight', 'promote_knight'],
     crowded_board: ['move_knight'],

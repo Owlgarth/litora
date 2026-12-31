@@ -137,7 +137,8 @@
     "label": "The map",
     "recenter": "Show the whole map",
     "to_3d": "Show the map in 3D",
-    "to_flat": "Show the flat map"
+    "to_flat": "Show the flat map",
+    "flat": "2D"
   },
   "harbor": {
     "brick": {
