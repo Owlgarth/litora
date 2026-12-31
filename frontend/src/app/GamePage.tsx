@@ -76,7 +76,7 @@ export function GamePage() {
 function Table({ view, map }: { view: View; map: BoardMap }) {
   const { t } = useTranslation()
   const { game, online, players, mode, chosen, drawer, side, sending, moments, log, notes } = useGame()
-  const { style, tile, confirm, talk } = useSettings()
+  const { style, tile, piece, confirm, talk } = useSettings()
   const loading = useSolid((solid) => solid.state === 'loading')
   useTidyOffers(view)
   const [focus, setFocus] = useState<number | null>(null)
@@ -211,7 +211,7 @@ function Table({ view, map }: { view: View; map: BoardMap }) {
             merchant={board.merchant}
             pieces={pieces}
             style={style}
-            sizes={{ tile }}
+            sizes={{ tile, piece }}
             targets={question?.targets}
             ghost={ghost}
             chosen={actingAt(mode)}

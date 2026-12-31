@@ -18,7 +18,7 @@ export type Piece = {
 }
 
 // Small enough that Tiles, borders and harbors stay visible on a full board. Tap areas do not shrink with them.
-const SCALE: Record<PieceKind, number> = { road: 1, ship: 0.84, settlement: 1, city: 0.94, knight: 0.9 }
+const SCALE: Record<Exclude<PieceKind, 'road'>, number> = { ship: 0.84, settlement: 1, city: 0.94, knight: 0.9 }
 // The parts with `light` or `shade` lie over the colour of the player and give the piece its form.
 const SHAPE: Record<PieceKind, ReactNode> = {
   road: null, // see Road

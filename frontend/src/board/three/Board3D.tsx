@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { placeOf, type Point } from '../geometry'
 import { useGestures } from '../gestures'
 import { Marks, usePlaceBox, type BoardProps } from '../marks'
-import { scaleOf, TILE_ZOOM } from '../sizes'
+import { banditScale, harborShift, scaleOf, TILE_ZOOM } from '../sizes'
 import { useView, type Lens } from '../view'
 import { MapCamera } from './camera'
 import { Ground, HARBOR_OUT } from './Ground'
@@ -46,6 +46,7 @@ export default function Board3D(props: Props) {
   const [camera] = useState(() => new MapCamera(map))
   const [colors] = useState(readSeatColors) // they never change during a game
   const scale = scaleOf(sizes)
+  const harborOut = HARBOR_OUT + harborShift(scale)
   const [fitted, setFitted] = useState(false) // the camera knows the size of the board
 
   const inside = ({ x, y }: Point): Point => {
@@ -172,8 +173,13 @@ export default function Board3D(props: Props) {
             {...{ map, hexes, harbors, style }}
             robber={ghost?.kind === 'robber' ? ghost.at : (robber ?? null)}
             size={scale.sign}
+            out={harborOut}
           />
-          <Pieces {...{ map, pieces, robber, pirate, merchant, focus, ghost, colors }} size={scale.piece} />
+          <Pieces
+            {...{ map, pieces, robber, pirate, merchant, focus, ghost, colors }}
+            size={scale.piece}
+            bandit={banditScale(scale)}
+          />
         </group>
         <Shadows of={shadows} />
         {test && <Cost />}
@@ -207,7 +213,7 @@ export default function Board3D(props: Props) {
             meant,
             wasTap,
           }}
-          harborOut={HARBOR_OUT}
+          harborOut={harborOut}
           round
         />
       </svg>

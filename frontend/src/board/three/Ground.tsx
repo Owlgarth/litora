@@ -115,7 +115,8 @@ function SeaGrid({ map }: { map: BoardMap }) {
   return <mesh geometry={geometry} material={lineMaterial} />
 }
 
-function Harbors({ map, harbors, size }: Pick<BoardProps, 'map' | 'harbors'> & { size: number }) {
+type Signs = { size: number; out: number }
+function Harbors({ map, harbors, size, out }: Pick<BoardProps, 'map' | 'harbors'> & Signs) {
   return harbors.map(({ edge: id, type }) => {
     const edge = map.edges.get(id)
     const sea = edge?.hexes.map((hex) => map.hexes.get(hex)).find((hex) => hex?.sea)
@@ -134,7 +135,7 @@ function Harbors({ map, harbors, size }: Pick<BoardProps, 'map' | 'harbors'> & {
         <mesh
           geometry={signGeometry('0.35')}
           material={harborMaterial(type ?? 'generic')}
-          position={[edge.x + dx * HARBOR_OUT, 0.27, edge.y + dy * HARBOR_OUT]}
+          position={[edge.x + dx * out, 0.27, edge.y + dy * out]}
           rotation-x={SIGN_TILT}
           scale={size}
         />
@@ -143,10 +144,10 @@ function Harbors({ map, harbors, size }: Pick<BoardProps, 'map' | 'harbors'> & {
   })
 }
 
-type Props = Pick<BoardProps, 'map' | 'hexes' | 'harbors' | 'style'> & { robber: string | null; size: number }
+type Props = Pick<BoardProps, 'map' | 'hexes' | 'harbors' | 'style'> & Signs & { robber: string | null }
 
 /** Land, borders of the sea, and harbors. */
-export function Ground({ map, hexes, harbors, style, robber, size }: Props) {
+export function Ground({ map, hexes, harbors, style, robber, size, out }: Props) {
   return (
     <>
       <SeaGrid map={map} />
@@ -157,7 +158,7 @@ export function Ground({ map, hexes, harbors, style, robber, size }: Props) {
           <Tile key={hex.id} hex={hex} x={place.x} y={place.y} style={style} blocked={robber === hex.id} size={size} />
         )
       })}
-      <Harbors map={map} harbors={harbors} size={size} />
+      <Harbors map={map} harbors={harbors} size={size} out={out} />
     </>
   )
 }

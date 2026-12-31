@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api/client'
@@ -22,7 +22,8 @@ type Props = { game: Game; view: View; onWhole: () => void }
 /** The settings, and what else is done rarely. */
 export function Menu({ game, view, onWhole }: Props) {
   const { t } = useTranslation()
-  const { style, tile, motion, confirm, talk, change } = useSettings()
+  const settings = useSettings()
+  const { style, motion, confirm, talk, change } = settings
   return (
     <section className="sheet menu panel" data-open-menu data-window="menu">
       <WindowHead title={t('menu.title')} />
@@ -37,19 +38,23 @@ export function Menu({ game, view, onWhole }: Props) {
           </button>
         ))}
       </div>
-      <h3>{t('menu.tile')}</h3>
-      <div className="row">
-        {SIZES.map((size) => (
-          <button
-            key={size}
-            data-action={`tile_${size}`}
-            aria-pressed={tile === size}
-            onClick={() => change({ tile: size })}
-          >
-            {size}
-          </button>
-        ))}
-      </div>
+      {(['tile', 'piece'] as const).map((of) => (
+        <Fragment key={of}>
+          <h3>{t(`menu.${of}`)}</h3>
+          <div className="row">
+            {SIZES.map((size) => (
+              <button
+                key={size}
+                data-action={`${of}_${size}`}
+                aria-pressed={settings[of] === size}
+                onClick={() => change({ [of]: size })}
+              >
+                {size}
+              </button>
+            ))}
+          </div>
+        </Fragment>
+      ))}
       <h3>{t('menu.motion')}</h3>
       <div className="row">
         {MOTIONS.map((name) => (

@@ -10,7 +10,7 @@ import { useGestures } from './gestures'
 import { harborPlace, type Harbor } from './harbors'
 import { hexPath, Marks, TILE, usePlaceBox, type BoardProps, type Hex } from './marks'
 import { PieceShape, type Piece, type PieceKind } from './pieces'
-import { scaleOf, TILE_ZOOM } from './sizes'
+import { banditScale, harborShift, scaleOf, TILE_ZOOM } from './sizes'
 import { toShowFlat, useView, type Lens } from './view'
 
 const SEA = { deep: '#1d4a5a', shallow: '#2b6473', shore: '#4a8a92' }
@@ -76,8 +76,8 @@ const Tile = memo(function Tile({
 })
 
 /** Sea, land and harbors: never changes during a game. */
-type GroundProps = { map: BoardMap; harbors: Harbor[]; sign: number }
-const Ground = memo(function Ground({ map, harbors, sign }: GroundProps) {
+type GroundProps = { map: BoardMap; harbors: Harbor[]; sign: number; out: number }
+const Ground = memo(function Ground({ map, harbors, sign, out }: GroundProps) {
   const land = [...map.hexes].filter(([, hex]) => !hex.sea)
   const layer = (shape: string, fill: string) => (
     <g fill={fill}>
@@ -106,7 +106,7 @@ const Ground = memo(function Ground({ map, harbors, sign }: GroundProps) {
       </g>
       {harbors.map(({ edge: id, type }) => {
         const [a, b] = map.edges.get(id)?.ends.map((end) => map.vertices.get(end)) ?? []
-        const place = harborPlace(map, id, HARBOR_OUT)
+        const place = harborPlace(map, id, out)
         if (!place || !a || !b) return null
         const { x, y } = place
         const color = CARD_COLOR[type as Card] // undefined: a harbor for all cards
@@ -262,9 +262,10 @@ export function FlatBoard(props: BoardProps) {
     },
   })
   const figures = [
-    { kind: 'bandit' as const, hex: ghost?.kind === 'robber' ? ghost.at : robber, up: 0.42 },
-    { kind: 'corsair' as const, hex: ghost?.kind === 'pirate' ? ghost.at : pirate, up: 0 },
+    { kind: 'bandit' as const, hex: ghost?.kind === 'robber' ? ghost.at : robber, up: 0.42, size: banditScale(scale) },
+    { kind: 'corsair' as const, hex: ghost?.kind === 'pirate' ? ghost.at : pirate, up: 0, size: scale.piece },
   ]
+  const harborOut = HARBOR_OUT + harborShift(scale)
 
   return (
     <>
@@ -284,7 +285,7 @@ export function FlatBoard(props: BoardProps) {
       >
         <title>{t('board.label')}</title>
         <g ref={world}>
-          <Ground map={map} harbors={harbors} sign={scale.sign} />
+          <Ground map={map} harbors={harbors} sign={scale.sign} out={harborOut} />
           {hexes.map((hex) => {
             const place = map.hexes.get(hex.id)
             if (!place || place.sea) return null
@@ -307,7 +308,7 @@ export function FlatBoard(props: BoardProps) {
             const place = map.hexes.get(id)
             return place && <path key={id} className="flat-glow" d={TILE} transform={at(place)} />
           })}
-          {figures.map(({ kind, hex, up: raised }) => {
+          {figures.map(({ kind, hex, up: raised, size }) => {
             const place = hex && map.hexes.get(hex)
             return (
               place && (
@@ -317,7 +318,7 @@ export function FlatBoard(props: BoardProps) {
                   data-figure={kind}
                   style={{ transform: `translate(${place.x}px, ${place.y - raised}px)` }}
                 >
-                  <g transform={`scale(${scale.piece})`}>{FIGURE[kind]}</g>
+                  <g transform={`scale(${size})`}>{FIGURE[kind]}</g>
                 </g>
               )
             )
@@ -364,7 +365,7 @@ export function FlatBoard(props: BoardProps) {
               lay,
               wasTap,
             }}
-            harborOut={HARBOR_OUT}
+            harborOut={harborOut}
           />
         </g>
       </svg>

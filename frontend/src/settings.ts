@@ -9,8 +9,9 @@ type Settings = {
   language: Language
   board: 'flat' | '3d'
   style: Style
-  /** The size of the Tiles on the map. */
+  /** The sizes of the Tiles and of the pieces on the map. */
   tile: Size
+  piece: Size
   motion: Motion
   confirm: boolean
   talk: boolean
@@ -29,6 +30,7 @@ export const useSettings = create<Store>()(
       board: 'flat',
       style: 'Engraved',
       tile: 'M',
+      piece: 'L',
       motion: matches('(prefers-reduced-motion: reduce)') ? 'off' : 'normal',
       confirm: matches('(pointer: coarse)'),
       talk: true, // whether the messages of the others are shown
@@ -46,18 +48,20 @@ export const useSettings = create<Store>()(
       // What was saved before a setting existed, or is not one of its values, gives the default.
       merge: (stored, current) => {
         const saved = { ...current, ...(stored as Partial<Settings>) }
-        return { ...saved, tile: isSize(saved.tile) ? saved.tile : current.tile }
+        const size = (value: unknown, otherwise: Size) => (isSize(value) ? value : otherwise)
+        return { ...saved, tile: size(saved.tile, current.tile), piece: size(saved.piece, current.piece) }
       },
     },
   ),
 )
 
-// ?lang=uk&board=3d&style=Blocks&tile=XL&motion=off&confirm=true: for pictures and tests. Later visits keep it.
+// ?lang=uk&board=3d&style=Blocks&tile=XL&piece=M&motion=off&confirm=true: for pictures and tests. Later visits keep it.
 const wanted = new URLSearchParams(window.location.search)
 const language = wanted.get('lang')
 const board = wanted.get('board')
 const style = STYLES.find((name) => name === wanted.get('style'))
 const tile = wanted.get('tile')
+const piece = wanted.get('piece')
 const motion = wanted.get('motion')
 const confirm = wanted.get('confirm')
 useSettings.setState({
@@ -65,6 +69,7 @@ useSettings.setState({
   ...(board === 'flat' || board === '3d' ? { board } : {}),
   ...(style ? { style } : {}),
   ...(isSize(tile) ? { tile } : {}),
+  ...(isSize(piece) ? { piece } : {}),
   ...(motion === 'normal' || motion === 'fast' || motion === 'off' ? { motion } : {}),
   ...(confirm ? { confirm: confirm === 'true' } : {}),
 })

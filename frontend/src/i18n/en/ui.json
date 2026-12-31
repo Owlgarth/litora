@@ -527,6 +527,7 @@
     "style_Drawn": "Drawn",
     "style_Blocks": "Blocks",
     "tile": "Tile size",
+    "piece": "Piece size",
     "motion": "Animations",
     "motion_normal": "Normal",
     "motion_fast": "Fast",

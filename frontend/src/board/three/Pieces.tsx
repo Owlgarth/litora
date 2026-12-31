@@ -21,8 +21,8 @@ import { seatMaterial, type Look, type SeatColors } from './seats'
 
 type V3 = [x: number, y: number, z: number]
 const SEA_TOP = 0.02
-// Small enough that Tiles, borders and harbors stay visible on a full board.
 const ROAD = 0.6 // the length of the shape of a road
+// Small enough that Tiles, borders and harbors stay visible on a full board.
 const SCALE: Record<PieceKind, number> = { road: 1, ship: 1.05, settlement: 1.18, city: 1.04, knight: 0.92 }
 
 /** The height of the ground at a place: sand if there is land around it, otherwise the sea. */
@@ -128,9 +128,10 @@ type Props = Pick<BoardProps, 'map' | 'robber' | 'pirate' | 'merchant' | 'focus'
   ghost: Ghost | null
   colors: SeatColors
   size: number
+  bandit: number
 }
 
-export function Pieces({ map, pieces, robber, pirate, merchant, focus = null, ghost, colors, size }: Props) {
+export function Pieces({ map, pieces, robber, pirate, merchant, focus = null, ghost, colors, size, ...props }: Props) {
   const bandit = map.hexes.get((ghost?.kind === 'robber' ? ghost.at : robber) ?? '')
   const corsair = map.hexes.get((ghost?.kind === 'pirate' ? ghost.at : pirate) ?? '')
   const market = merchant && map.hexes.get(merchant.hex)
@@ -159,7 +160,7 @@ export function Pieces({ map, pieces, robber, pirate, merchant, focus = null, gh
       )}
       {bandit && (
         <Mover at={[bandit.x, TILE_TOP, bandit.y - 0.4]}>
-          <mesh geometry={figureGeometry('bandit')} material={paintedMaterial} scale={1.3 * size} castShadow />
+          <mesh geometry={figureGeometry('bandit')} material={paintedMaterial} scale={1.3 * props.bandit} castShadow />
         </Mover>
       )}
       {corsair && (
