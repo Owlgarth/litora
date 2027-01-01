@@ -1,6 +1,6 @@
-// The whole card that everybody sees when somebody plays it. Two checks:
-//   playedCards   in prepared positions, with cards that this file sends to the page as if another player had played them.
-//                 Nobody but that file decides when, so it can look at every case on every run.
+// The whole card that everybody sees when somebody plays it, and that I see when I draw one. Checks:
+//   playedCards   in prepared positions, with cards that this file sends to the page as if another player had played them,
+//                 or as if I had drawn them. Nobody but that file decides when, so it can look at every case on every run.
 //   watchCards    in whole games: every card that bots really play has to appear with its text.
 import { readFileSync } from 'node:fs'
 import { BASE, Robot } from './robot.mjs'
@@ -86,21 +86,24 @@ async function table(browser, name, look, { size = '1366x768', touch = false, la
     play(card, seat = 1) {
       this.send('ProgressCardPlayed', { seat, card_type: card })
     },
+    draw(card) {
+      this.send('ProgressCardDrawn', { seat: view.me.seat, track: 'science', card_type: card })
+    },
     card: (type) => page.locator(`[data-moment="card"]:has([data-card="${type}"])`),
     /** Whether the card lies where a button or a marked place of the game would be tapped. */
     async check(when) {
       const covered = await page.evaluate(() => {
         const found = []
         for (const target of document.querySelectorAll('.game button:not(:disabled), .game [data-target]')) {
-          if (target.closest('.played')) continue
+          if (target.closest('.played, .received')) continue
           const { x, y, width, height } = target.getBoundingClientRect()
           if (!width || !height) continue
-          if (document.elementFromPoint(x + width / 2, y + height / 2)?.closest('.played'))
+          if (document.elementFromPoint(x + width / 2, y + height / 2)?.closest('.played, .received'))
             found.push(target.getAttribute('data-action') ?? target.getAttribute('data-target') ?? target.textContent)
         }
         return found
       })
-      if (covered.length) robot.problems.push(`${when}: the card covers ${covered.join(', ')}`)
+      if (covered.length) robot.problems.push(`${when}: a card covers ${covered.join(', ')}`)
     },
     close: () => page.context().close(),
   }
@@ -159,6 +162,28 @@ export async function playedCards(browser, look, screen) {
     await page.locator('.trade-button').click()
     await seat.check('with two cards and the trade table')
   })
+  // What I draw has a place of its own: what others play does not push it out.
+  await scene('many_cards', async (seat) => {
+    const { page } = seat
+    const mine = page.locator('.received [data-moment="card"]')
+    seat.draw('free_wall')
+    await appears(seat, 'free_wall', '')
+    seat.play('activate_all_knights')
+    seat.play('commodity_exchange')
+    seat.play('leaders_discard', 2)
+    seat.draw('free_roads')
+    await appears(seat, 'free_roads', '')
+    await appears(seat, 'leaders_discard', 'Nils')
+    if ((await mine.count()) !== 2) seat.problems.push('my two cards are not at their own place')
+    if ((await page.locator('.played [data-moment="card"]').count()) !== 2)
+      seat.problems.push('the cards of the others are not at their own place')
+    await seat.check('with two cards at each place')
+    await page.locator('[data-log]').click()
+    await seat.check('with two cards at each place and the log')
+    await page.locator('[data-window="log"] [data-close]').click()
+    await page.locator('.trade-button').click()
+    await seat.check('with two cards at each place and the trade table')
+  })
   // A question for me, a question about the map, and offers: the card can be read, and everything can be tapped.
   for (const [name, type] of [
     ['seven_discard', 'leaders_discard'],
@@ -167,16 +192,22 @@ export async function playedCards(browser, look, screen) {
   ]) {
     await scene(name, async (seat) => {
       seat.play(type)
+      seat.draw('free_wall')
       await appears(seat, type, 'Bo')
+      await appears(seat, 'free_wall', '')
       await seat.check('next to the question')
-      const free = await seat.card(type).evaluate((card) => {
-        const { left, right, top, bottom } = card.getBoundingClientRect()
-        return [...document.querySelectorAll('.drawer:not([hidden]), .offer-tray')].every((other) => {
-          const box = other.getBoundingClientRect()
-          return box.right <= left || box.left >= right || box.bottom <= top || box.top >= bottom
+      for (const card of [type, 'free_wall']) {
+        const free = await seat.card(card).evaluate((element) => {
+          const { left, right, top, bottom } = element.getBoundingClientRect()
+          return [...document.querySelectorAll('.drawer:not([hidden]), .offer-tray, .hand, .held-card')].every(
+            (other) => {
+              const box = other.getBoundingClientRect()
+              return box.right <= left || box.left >= right || box.bottom <= top || box.top >= bottom
+            },
+          )
         })
-      })
-      if (!free) seat.problems.push('the card and what asks me lie on each other')
+        if (!free) seat.problems.push(`${card} and what is mine or asks me lie on each other`)
+      }
     })
   }
   return problems
@@ -214,7 +245,9 @@ export async function logCards(browser, look, screen) {
         const covered = await page.evaluate(() => {
           const looked = document.querySelector('.looked').getBoundingClientRect()
           const list = []
-          for (const other of document.querySelectorAll('[data-window="log"], .played > button, .offer-tray, footer')) {
+          for (const other of document.querySelectorAll(
+            '[data-window="log"], .played > button, .received > button, .offer-tray, footer',
+          )) {
             const box = other.getBoundingClientRect()
             if (!box.width || !box.height) continue
             if (

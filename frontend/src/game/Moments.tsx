@@ -6,7 +6,7 @@ import { CardIcon, Die, EventIcon, type EventFace } from '../art/icons'
 import { pace } from '../settings'
 import { closeCard, closeMoment, diceLanded, useGame } from '../store/game'
 import { AttackBox, AttackWaits } from './AttackBox'
-import type { CardMoment, DiceMoment, NoteMoment } from './moment'
+import { isMine, type CardMoment, type DiceMoment, type NoteMoment } from './moment'
 import { CardList, nameOf, total, useCardName, seatPaint } from './parts'
 import { WholeCard } from './WholeCard'
 
@@ -18,7 +18,7 @@ const READ = { mine: 2800, others: 2000, trade: 1900, note: 2600, card: 3000, le
 export function Moments({ view }: { view: View }) {
   return (
     <>
-      <PlayedCards />
+      <ProgressCards me={view.me.seat} />
       <NextMoment view={view} />
     </>
   )
@@ -39,23 +39,32 @@ function NextMoment({ view }: { view: View }) {
 
 // --- Progress cards. They stay to be read, and nothing waits for them. ---
 
-function PlayedCards() {
+/** Two places: the cards that came to me near my things, and those that somebody plays or shows across the screen. */
+function ProgressCards({ me }: { me: number }) {
   const cards = useGame((state) => state.cards)
   // Dice or an attack over the whole screen: nobody can read now, so the time stands still.
   const covered = useGame(
     ({ drawer, moments }) => drawer === null && moments.some(({ kind }) => kind === 'dice' || kind === 'attack'),
   )
+  const place = (mine: boolean) => (
+    <div className={mine ? 'received' : 'played'} role="status">
+      {cards
+        .filter((moment) => isMine(moment, me) === mine)
+        .map((moment) => (
+          <PlayedCard key={moment.id} moment={moment} covered={covered} mine={mine} />
+        ))}
+    </div>
+  )
   return (
-    <div className="played" role="status">
-      {cards.map((moment) => (
-        <PlayedCard key={moment.id} moment={moment} covered={covered} />
-      ))}
+    <div className="announced">
+      {place(false)}
+      {place(true)}
     </div>
   )
 }
 
 /** A tap takes it away early. */
-function PlayedCard({ moment, covered }: { moment: CardMoment; covered: boolean }) {
+function PlayedCard({ moment, covered, mine }: { moment: CardMoment; covered: boolean; mine: boolean }) {
   const { t } = useTranslation()
   const { id, seat, card, how } = moment
   const letters = t(`names:card.${card}`).length + t(`cards:${card}`).length
@@ -70,7 +79,8 @@ function PlayedCard({ moment, covered }: { moment: CardMoment; covered: boolean 
     }
   }, [covered, id])
   return (
-    <button data-moment="card" onClick={() => closeCard(id)}>
+    // The frame of another player's card has their colour.
+    <button data-moment="card" style={mine ? undefined : seatPaint(seat)} onClick={() => closeCard(id)}>
       <WholeCard type={card} seat={seat} how={how} />
     </button>
   )

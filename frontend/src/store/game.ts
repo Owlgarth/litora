@@ -16,7 +16,7 @@ import type {
 } from '../api/types'
 import { boardMap, type BoardMap } from '../board/geometry'
 import { IDLE, type Mode } from '../game/mode'
-import { isCard, momentsOf, type CardMoment, type Moment } from '../game/moment'
+import { isCard, isMine, momentsOf, type CardMoment, type Moment } from '../game/moment'
 import type { Answers, Step } from '../game/question'
 import { rate } from '../settings'
 import type { TopicName } from '../rules/topics'
@@ -91,7 +91,8 @@ type State = {
   prepared: Answers
   /** What is shown for a moment: the dice or a note. The first one is on the screen. */
   moments: Moment[]
-  /** The progress cards that lie on the screen to be read, at most two. They do not wait in line with the moments. */
+  /** The progress cards that lie on the screen to be read, at most two in each of their two places. They do not wait in
+   * line with the moments. */
   cards: CardMoment[]
   /** Why the server refused the last command, or the whole connection: a code for t('errors:…'). */
   problem: { code: string; details: Record<string, unknown> } | null
@@ -354,6 +355,10 @@ export function closeMoment(id: number) {
 export const closeCard = (id: number) =>
   useGame.setState(({ cards }) => ({ cards: cards.filter((card) => card.id !== id) }))
 
+/** The newest two of each place, so that what others play does not push out my new card. */
+const twoInEachPlace = (cards: CardMoment[], me: number) =>
+  cards.filter((card, i) => cards.slice(i + 1).filter((later) => isMine(later, me) === isMine(card, me)).length < 2)
+
 /** Show a new position. What the person was doing goes on, unless it does not fit any more. */
 function show(update: Update) {
   const { view, events } = update
@@ -365,7 +370,7 @@ function show(update: Update) {
     return {
       view,
       // Only now, so that no card gives away what the dice have brought while they are still in the air.
-      cards: [...old.cards, ...seen(update).filter(isCard)].slice(-2),
+      cards: twoInEachPlace([...old.cards, ...seen(update).filter(isCard)], view.me.seat),
       log: [...old.log, ...events.filter((event) => event.seq > (before?.seq ?? 0))].slice(-LOG),
       chosen: null,
       mode: other || asked ? IDLE : old.mode,
