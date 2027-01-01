@@ -229,13 +229,22 @@ async def private(fake: FakeService, server: Server) -> None:
     anna, ben = await table(server, ("Zaphod", "Trillian"))
     assert anna.page and ben.page
     await anna.page.send(json.dumps({"type": "say", "id": str(uuid.uuid4()), "to": None, "text": "Xyzzy, my friend"}))
-    await play_until([anna, ben], 12)
-    seq = next(
-        event["seq"] for event in anna.events if event["payload"].get("seat") == 3 and "cost" in event["payload"]
-    )
+
+    def bought() -> int | None:
+        """The first event of something that the AI seat has bought."""
+        found = (e["seq"] for e in anna.events if e["payload"].get("seat") == 3 and "cost" in e["payload"])
+        return next(found, None)
+
+    turn = 12
+    await play_until([anna, ben], turn)
+    while (seq := bought()) is None and turn < 100:  # the dice decide when the seat can pay for something
+        turn += 4
+        await play_until([anna, ben], turn)
+    if seq is None:
+        raise Failed("the AI seat has bought nothing, so there is nothing to react to")
     react = {"type": "react", "id": str(uuid.uuid4()), "target": "event", "target_id": seq, "emoji": "swords"}
     await ben.page.send(json.dumps(react))
-    await play_until([anna, ben], 24)
+    await play_until([anna, ben], turn + 12)
     expect("the message was said", (await server.rows("SELECT count(*) FROM table_messages"))[0][0], 1)
     expect("the emoji was given", (await server.rows("SELECT count(*) FROM table_reactions"))[0][0], 1)
     text = json.dumps(fake.asked)
