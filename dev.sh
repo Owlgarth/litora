@@ -16,6 +16,8 @@ Start
   down                Stop server and client. The database keeps running
   local [--lan]       Build the page and play on the server alone, as the installed version does: no Node server, no
                       PostgreSQL, no Docker. Ctrl+C stops it. Its saved games are in tmp/local/
+  package             Build the program of this system that the installed version will start: the server with Python
+                      and the page in one folder, tmp/package/hexgame/
   db [stop]           Start or stop only the database. The saved games stay
   backend, frontend   Start one of them in this terminal. Both reload when a file changes
 
@@ -48,6 +50,7 @@ Quality
                       play tutorial [1180x820]   the same in a browser, by somebody who follows only the golden frame
                       ai [1 4]                   the connection to a service with AI bots, with a stand-in for it
                       local [1 3]                ./dev.sh local: the page and the saved games from one server
+                      package [1 5]              builds the package, and checks it as local does, and that all is in it
   look <path> [name]  Take a screenshot of a page into tmp/look/. Needs ./dev.sh up
 EOF
 }
@@ -140,6 +143,9 @@ local_game() {
     exec .venv/bin/hexgame local --page ../tmp/page-local --data ../tmp/local "$@"
 }
 
+# With PyInstaller, which only this needs. uv installs it the first time.
+package() { PYTHONDONTWRITEBYTECODE=1 backend_run --group package python ../tools/package.py; }
+
 down() {
     local name pid
     for name in backend frontend; do
@@ -196,6 +202,7 @@ proof() {
         ai) with_db ai_play "${@:2}" ;;
         database) with_db database_play "${@:2}" ;;
         local) tool local_play "${@:2}" ;; # SQLite always: it needs no database server
+        package) package && tool package_play "${@:2}" ;;
         "" | -*) die "which proof? Run ./dev.sh for the list" ;;
         *) tool examples "$1" ;;
     esac
@@ -250,6 +257,7 @@ check() {
         step "tutorial" proof tutorial
         step "AI connection" proof ai
         step "local game" proof local
+        step "package" proof package
         step "screen" proof play
         step "tutorial on the screen" proof play tutorial
         # On SQLite only what has the most to do with the database. Each other proof runs there with `proof --sqlite`.
@@ -291,6 +299,7 @@ case "$command" in
         ;;
     down) down ;;
     local) local_game "$@" ;;
+    package) package ;;
     db)
         load_env
         if [ "${1:-}" = stop ]; then docker compose stop db; else SQLITE_FILE='' start_db; fi

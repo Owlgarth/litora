@@ -11,6 +11,7 @@ import tempfile
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from types import TracebackType
+from typing import ClassVar
 
 import httpx
 from server import BIN, Failed, Person, expect
@@ -26,9 +27,12 @@ HOSTILE = {"TEST_TOOLS": "true", "AI_BOTS_URL": "http://127.0.0.1:9", "AI_BOTS_K
 class Home:
     """A computer of its own: a folder for the page and the saved games, and a port to begin with."""
 
+    program: ClassVar[list[str]] = [str(BIN / "hexgame")]  # package_play.py puts the packaged one here
+
     def __init__(self) -> None:
         self.folder = Path(tempfile.mkdtemp(prefix="hexgame_local_"))
-        self.page, self.data = self.folder / "page", self.folder / "data"
+        # The names of people have such letters, so their folders do too.
+        self.page, self.data = self.folder / "page", self.folder / "saved games ą ї"
         (self.page / "assets").mkdir(parents=True)
         for name, text in PAGE_FILES.items():
             (self.page / name).write_text(text)
@@ -40,19 +44,21 @@ class Home:
         self.url = ""
         self.said = ""  # what the command printed until it was ready
 
-    def command(self, *args: str) -> list[str]:
-        command = [str(BIN / "hexgame"), "local", "--data", str(self.data), "--page", str(self.page)]
-        return [*command, "--port", str(self.first_port), *args]
+    def command(self, *args: str, own_page: bool = False) -> list[str]:
+        """With `own_page`, the program takes the page that it has itself."""
+        page = [] if own_page else ["--page", str(self.page)]
+        return [*self.program, "local", "--data", str(self.data), *page, "--port", str(self.first_port), *args]
 
     def env(self) -> dict[str, str]:
         return os.environ | HOSTILE | {"PYTHONPATH": str(SOURCE), "BOT_MIN_THINK_MS": "0", "BOT_MAX_THINK_MS": "0"}
 
-    async def start(self, *args: str) -> None:
+    async def start(self, *args: str, own_page: bool = False) -> None:
         self.log.write_text("")
         with self.log.open("ab") as log:
-            self.process = subprocess.Popen(self.command(*args), env=self.env(), stdout=log, stderr=log)
+            command = self.command(*args, own_page=own_page)
+            self.process = subprocess.Popen(command, env=self.env(), stdout=log, stderr=log)
         for _ in range(300):
-            self.said = self.log.read_text()
+            self.said = self.log.read_text(encoding="utf-8", errors="replace")
             if "ready: " in self.said and self.said.endswith("\n"):
                 self.url = self.said.split("ready: ")[1].split()[0]
                 return
@@ -66,8 +72,9 @@ class Home:
             self.process.terminate()
             self.process.wait(20)
             self.process = None
-            if "Traceback" in self.log.read_text():
-                raise Failed(f"there are errors in the log:\n{self.log.read_text()[-1500:]}")
+            log = self.log.read_text(encoding="utf-8", errors="replace")
+            if "Traceback" in log:
+                raise Failed(f"there are errors in the log:\n{log[-1500:]}")
 
     @property
     def port(self) -> int:
@@ -97,7 +104,7 @@ async def page(home: Home) -> None:
         for address in ("/assets/gone.js", "/api/v1/nothing", "/api/nothing"):
             answer = await browser.get(address)
             expect(f"{address} is missing", answer.status_code, 404)
-        outside = await browser.get("/%2e%2e/data/litora.db")
+        outside = await browser.get("/%2e%2e/saved%20games%20%C4%85%20%D1%97/litora.db")
         expect("no file outside of the page", outside.text, PAGE_FILES["index.html"])
     try:
         async with connect(home.url.replace("http", "ws") + "/nothing"):
@@ -126,7 +133,9 @@ async def ports(home: Home) -> None:
     with socket.create_server(("127.0.0.1", home.first_port)):
         await home.start()
         expect("another program has the port: the next one", home.port != home.first_port, True)
-        second = subprocess.run(home.command(), env=home.env(), capture_output=True, text=True, check=False, timeout=60)
+        second = subprocess.run(
+            home.command(), env=home.env(), capture_output=True, encoding="utf-8", check=False, timeout=60
+        )
         expect("a second server on the same saved games", second.returncode, 1)
         expect("it says why", "Litora runs already" in second.stderr, True)
         home.stop()
@@ -164,9 +173,10 @@ CHECKS: list[tuple[str, Callable[[Home], Awaitable[None]]]] = [
 ]
 
 
-async def main() -> int:
+async def run(name: str, checks: list[tuple[str, Callable[[Home], Awaitable[None]]]]) -> int:
+    """One after another, each in a home of its own. Numbers after the command choose some."""
     wanted = sys.argv[1:]
-    chosen = [check for number, check in enumerate(CHECKS, 1) if not wanted or str(number) in wanted]
+    chosen = [check for number, check in enumerate(checks, 1) if not wanted or str(number) in wanted]
     correct = 0
     for title, check in chosen:
         try:
@@ -177,9 +187,9 @@ async def main() -> int:
         else:
             print(f"ok     {title}")
             correct += 1
-    print(f"local: {correct} of {len(chosen)} checks correct")
+    print(f"{name}: {correct} of {len(chosen)} checks correct")
     return 0 if correct == len(chosen) else 1
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(main()))
+    sys.exit(asyncio.run(run("local", CHECKS)))
