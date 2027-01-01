@@ -92,6 +92,8 @@ export const api = {
   changeGame: (id: string, changes: GameChanges) => request<Game>('PATCH', `/games/${id}`, changes),
   setSeat: (id: string, seat: number, type: 'open' | 'bot', difficulty?: BotLevel, effort?: BotEffort) =>
     request<Game>('PUT', `/games/${id}/seats/${seat}`, { type, difficulty, effort }),
+  changeBotColor: (id: string, seat: number, color_key: ColorKey) =>
+    request<Game>('PATCH', `/games/${id}/seats/${seat}/color`, { color_key }),
   changeBots: (id: string, changes: BotChanges) => request<undefined>('PATCH', `/games/${id}/bots`, changes),
   changeMine: (id: string, changes: { seat?: number; color_key?: ColorKey }) =>
     request<Game>('PATCH', `/games/${id}/seats/me`, changes),

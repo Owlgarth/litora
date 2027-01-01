@@ -47,6 +47,7 @@
     "effort_of": "Wysiłek: {{name}}",
     "with_effort": "{{level}} · Wysiłek: {{effort}}",
     "color": "Twój kolor",
+    "bot_color": "Kolor: {{name}}",
     "settings": "Ustawienia",
     "host_only": "Ustawienia może zmieniać tylko gospodarz gry.",
     "map": "Mapa",
