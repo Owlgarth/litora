@@ -15,8 +15,10 @@ import zstandard
 from live_play import Player
 from server import Failed, Json, Person, Server, expect, run_checks
 
+from hexgame.bots.easy import waits_for
 from hexgame.bots.runner import choose_command
 from hexgame.engine.apply import apply_event
+from hexgame.engine.constants import RESOURCES
 from hexgame.engine.events import Event
 from hexgame.engine.projection import project_event, project_view
 from hexgame.engine.scenario import scenario_from
@@ -40,6 +42,8 @@ class FakeService:
     def __init__(self) -> None:
         self.script: deque[str] = deque()
         self.delay_s = 3.0
+        self.offer_delays: dict[int, float] = {}  # how long a seat thinks about an offer that waits for it
+        self.offer_questions: list[tuple[int, str, float, float]] = []  # seat, offer, asked at, answered at
         self.is_down = ""  # a status for everything, until it is empty again
         self.asked: list[Json] = []
         self.answered: dict[tuple[int, int], Json] = {}  # the command for a seat at a position
@@ -73,7 +77,11 @@ class FakeService:
         commands = {"nothing": None, "illegal": {"kind": "build_road", "edge": "e:99:99:0"}, "strange": {"kind": "win"}}
         if word in commands:
             return 200, {"command": commands[word]}
-        command = self.answered[question["seat"], question["seq"]] = self.command(question)
+        seat, started = question["seat"], time.monotonic()
+        if offers := waits_for(question["view"], seat):
+            time.sleep(self.offer_delays.get(seat, 0))
+            self.offer_questions.append((seat, offers[0]["id"], started, time.monotonic()))
+        command = self.answered[seat, question["seq"]] = self.command(question)
         comment = COMMENT if command["kind"] == "end_turn" else None
         return 200, {"command": command, "comment": comment, "away": word == "resting"}
 
@@ -306,6 +314,123 @@ async def comments(fake: FakeService, server: Server) -> None:
     await ben.refused("GET", path, None, 403, "NOT_IN_GAME")
 
 
+async def efforts(fake: FakeService, server: Server) -> None:
+    """Every AI bot has its own effort. The waiting room shows it, and every question of its seat says it."""
+    anna, ben = [await Person(server, name).sign_in() for name in ("Anna", "Ben")]
+    game = await anna.do("POST", "/games")
+    path = f"/games/{game['id']}"
+    await available(anna)
+
+    async def bot(seat: int, level: str, **more: str) -> list[str | None]:
+        """The efforts of all seats, after this change."""
+        room = await anna.do("PUT", f"{path}/seats/{seat}", {"type": "bot", "difficulty": level, **more})
+        return [entry["effort"] for entry in room["seats"]]
+
+    await bot(1, "ai", effort="max")
+    await bot(2, "ai")
+    expect("without a choice, it is the middle", await bot(3, "ai", effort="low"), [None, "max", "medium", "low"])
+    expect("another level has no effort", await bot(2, "medium", effort="high"), [None, "max", None, "low"])
+    expect("and a new AI bot starts in the middle", await bot(2, "ai"), [None, "max", "medium", "low"])
+    await anna.do("PUT", f"{path}/seats/2", {"type": "bot", "difficulty": "ai", "effort": "huge"}, status=422)
+    await anna.do("PUT", f"{path}/seats/2", {"type": "open"})
+    await ben.do("POST", f"/games/code/{game['invite_code']}/join", {})
+    seen = [entry["effort"] for entry in (await ben.do("GET", path))["seats"]]
+    expect("the others see it too", seen, [None, "max", None, "low"])
+    await ben.do("POST", f"{path}/leave")
+    await bot(2, "ai", effort="high")
+    await anna.do("PATCH", path, {"vp_target": 12})
+    await anna.do("POST", f"{path}/start")
+    player = await Player(anna, game["id"], 0).connect()
+    await play_until([player], 8)
+    server.kill()
+    await server.start()
+    await available(anna)
+    await player.connect()
+    before = len(fake.asked)
+    await play_until([player], 20)
+    for what, asked in (("before the restart", fake.asked[:before]), ("after it", fake.asked[before:])):
+        found = {(question["seat"], question["effort"]) for question in asked}
+        expect(f"the efforts {what}", found, {(1, "max"), (2, "high"), (3, "low")})
+    await all_clean(server, game["id"])
+
+
+async def offers(fake: FakeService, server: Server) -> None:
+    """TRD-13: all AI bots that have an offer to answer think at the same time, and each is asked once."""
+    anna = await Person(server, "Anna").sign_in()
+    game = await anna.do("POST", "/games")
+    path = f"/games/{game['id']}"
+    await available(anna)
+    for seat in (1, 2, 3):
+        await anna.do("PUT", f"{path}/seats/{seat}", {"type": "bot", "difficulty": "ai"})
+    await anna.do("POST", f"{path}/start")
+    player = await Player(anna, game["id"], 0).connect()
+
+    def can_offer() -> bool:
+        meta = player.view["meta"]
+        return meta["active"] == 0 and meta["phase"] == "ACTION" and any(player.view["me"]["hand"].values())
+
+    await player.play(can_offer)
+    give = next(card for card, number in player.view["me"]["hand"].items() if number)
+    receive = next(card for card in RESOURCES if card != give)
+    trade = {"kind": "propose_trade", "give": {give: 1}, "receive": {receive: 1}, "to": "all"}
+
+    async def offer() -> str:
+        known = {entry["id"] for entry in player.view["offers"]}
+        expect("the offer is made", (await player.send(trade))["ok"], True)
+        while not (new := [e["id"] for e in player.view["offers"] if e["seat"] == 0 and e["id"] not in known]):
+            await player.receive()
+        return str(new[0])
+
+    def answers(name: str) -> list[int]:
+        """The seats that have answered this offer, in the order of their answers."""
+        found = [event["payload"] for event in player.events if event["type"] == "TradeResponded"]
+        return [entry["seat"] for entry in found if entry["offer_id"] == name]
+
+    async def all_answer(name: str) -> None:
+        while len(answers(name)) < 3:
+            await player.receive()
+
+    # Different times, so that the order shows that nobody waits for another one
+    fake.offer_delays = {1: 3.0, 2: 2.0, 3: 1.0}
+    started = time.monotonic()
+    first = await offer()
+    await all_answer(first)
+    if (took := time.monotonic() - started) > 4.5:
+        raise Failed(f"three bots need {took:.1f} s, so they think one after another")
+    expect("the quickest answers first", answers(first), [3, 2, 1])
+    asked = [(seat, begin, end) for seat, about, begin, end in fake.offer_questions if about == first]
+    expect("each is asked once", sorted(seat for seat, _, _ in asked), [1, 2, 3])
+    if max(begin for _, begin, _ in asked) >= min(end for _, _, end in asked):
+        raise Failed("the questions were not open at the same time")
+    heard = [entry["players"] for entry in player.other if entry["type"] == "presence"]
+    if [False, True, True, True] not in [[seat["thinking"] for seat in players] for players in heard]:
+        raise Failed("the page does not show that all three are thinking")
+
+    withdrawn = await offer()
+    await asyncio.sleep(0.5)  # they all think about it now
+    expect("it is withdrawn", (await player.send({"kind": "cancel_trade", "offer_id": withdrawn}))["ok"], True)
+    second = await offer()
+    await all_answer(second)
+    expect("nobody answers the withdrawn offer", answers(withdrawn), [])
+    expect("everybody answers the next one", sorted(answers(second)), [1, 2, 3])
+
+    third = await offer()
+    await asyncio.sleep(0.5)
+    assert player.page
+    await player.page.close()  # the game pauses, and nobody waits for the answers
+    await asyncio.sleep(1)
+    await player.connect()
+
+    def answered() -> list[int]:
+        """From the position, because a page that comes back gets no events of the time before."""
+        (entry,) = [entry for entry in player.view["offers"] if entry["id"] == third]
+        return sorted(entry["accepted"] + entry["declined"])
+
+    while answered() != [1, 2, 3]:
+        await player.receive()
+    await all_clean(server, game["id"])
+
+
 async def without_service(fake: FakeService, server: Server) -> None:
     anna = await Person(server, "Anna").sign_in()
     await available(anna)
@@ -346,6 +471,8 @@ CHECKS: list[tuple[str, Any, Json]] = [
     ("no names, messages, emojis or IDs leave the server, and the key stays secret", private, {}),
     ("while the service thinks, nobody else waits, also after a crash", nobody_waits, {}),
     ("the comments can be read only after the end", comments, {}),
+    ("every AI bot has its own effort, also after a crash", efforts, {}),
+    ("all AI bots with an offer to answer think at the same time", offers, {}),
     ("without a service, there are no AI bots, and a started game goes on", without_service, {}),
 ]
 

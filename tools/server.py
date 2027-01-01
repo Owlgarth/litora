@@ -31,8 +31,8 @@ type Json = dict[str, Any]
 
 PASSWORD_OF_ALL = "a-password-for-proofs"  # of the profiles that the proofs make
 
-# Whatever .env says, a proof asks no real AI service.
-NO_SERVICE = {"AI_BOTS_URL": "", "AI_BOTS_KEY": ""}
+# Whatever .env says, a proof asks no real AI service, and waits for a stand-in as long as usual.
+NO_SERVICE = {"AI_BOTS_URL": "", "AI_BOTS_KEY": "", "AI_BOTS_TIMEOUT_S": "60"}
 
 
 class Failed(Exception):

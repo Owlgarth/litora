@@ -6,6 +6,7 @@ The engine checks it like every other command. Whenever there is no good answer,
 
 import asyncio
 import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from hashlib import sha256
@@ -41,6 +42,22 @@ class Answer:
     command: Command | None = None
     comment: str | None = None  # why. Everybody who played can read it after the game
     away: bool = False  # the service lets Medium play at the moment
+
+
+type Position = tuple[object, ...]  # what an answer is for, see `position_of`
+
+
+def offers_to_answer(state: GameState, seat: int) -> list[str]:
+    """The offers that wait for an answer of this seat, the oldest first."""
+    offers = state.trade_offers.values()
+    return [offer.id for offer in offers if seat in offer.to and seat not in offer.accepted + offer.declined]
+
+
+def position_of(state: GameState, seat: int) -> Position:
+    """An answer to an offer stays good while others answer it. Every other answer is only for this very position."""
+    if seat != state.turn.active and not state.pending and (offers := offers_to_answer(state, seat)):
+        return offers[0], tuple(sorted(state.players[seat].hand.items()))
+    return (state.seq,)
 
 
 class AiBots:
@@ -118,10 +135,13 @@ class AiSeats:
 
     def __init__(self, bots: AiBots, tell: Callable[[], None]) -> None:
         self._bots, self._tell = bots, tell  # `tell`: when a seat begins or ends to think, or its bot goes away
-        self.thinking: int | None = None
+        self.thinking: set[int] = set()  # seats that the pages show as thinking
         self._away: dict[int, bool] = {}  # what the pages know
         self._events: dict[int, list[SeenEvent]] = {}
-        self._answer: tuple[int, int, Answer] | None = None  # for this seat and this position
+        self._efforts: dict[int, str] = {}  # how hard each seat thinks, as the host chose it
+        self._questions: dict[int, asyncio.Task[None]] = {}  # the last one of every seat
+        self._asked_at: dict[int, float] = {}
+        self._answers: dict[int, tuple[Position, Answer]] = {}  # not used yet
 
     def __contains__(self, seat: int) -> bool:
         return seat in self._events
@@ -129,11 +149,11 @@ class AiSeats:
     def is_away(self, seat: int) -> bool:
         return self._away.get(seat, False)
 
-    def load(self, seats: list[int], secret: int | None, map: Json, events: list[tuple[int, Event]]) -> None:
+    def load(self, seats: dict[int, str], secret: int | None, map: Json, events: list[tuple[int, Event]]) -> None:
         # The service has to know which questions belong together, but not which game of ours it is.
         self._game = sha256(f"game {secret}".encode()).hexdigest()[:24]
         self._map = map
-        self._events = {seat: [] for seat in seats}
+        self._efforts, self._events = seats, {seat: [] for seat in seats}
         self._away = {seat: self._away.get(seat, False) or self._bots.problem is not None for seat in seats}
         self.see(events)
 
@@ -142,31 +162,65 @@ class AiSeats:
         for seat, seen in self._events.items():
             seen += [entry for seq, event in events if (entry := project_event(event, seat, seq))]
 
-    async def think(self, state: GameState, seat: int, offers_left: int) -> None:
-        """Ask for the next command. Afterwards, `take` knows it, or nothing."""
-        self._answer, away = None, True
-        if self._bots.problem is None:
-            asking = asyncio.create_task(self._bots.ask(self._question(state, seat, offers_left)))
-            try:
-                if not (await asyncio.wait({asking}, timeout=SHOW_AFTER_S))[0]:
-                    self.thinking = seat
-                    self._tell()
-                if answer := await asking:
-                    self._answer = seat, state.seq, answer
-                    away = answer.away
-            finally:
-                asking.cancel()
-                if self.thinking is not None:
-                    self.thinking = None
-                    self._tell()
-        if self._away[seat] != away:
-            self._away[seat] = away
-            self._tell()
+    def ask(self, state: GameState, seat: int, offers_left: int) -> asyncio.Task[None] | None:
+        """Ask for the next command of this seat, if the answer is not there yet. Several seats can be asked at once.
+
+        Returns the question that has to be waited for, or None if `take` has the answer.
+        """
+        if (open_one := self._questions.get(seat)) and not open_one.done():
+            return open_one  # also if it is about an old position: one question of a seat after another
+        if self.has_answer(state, seat):
+            return None
+        self._asked_at[seat] = time.monotonic()
+        question = self._question(state, seat, offers_left) if self._bots.problem is None else None
+        task = self._questions[seat] = asyncio.create_task(self._think(seat, position_of(state, seat), question))
+        return task
+
+    def has_answer(self, state: GameState, seat: int) -> bool:
+        """Also if the answer is that there is none. Then the Medium bot plays."""
+        found = self._answers.get(seat)
+        return found is not None and found[0] == position_of(state, seat)
+
+    def asked_at(self, seat: int) -> float:
+        return self._asked_at[seat]
+
+    def open_questions(self) -> list[asyncio.Task[None]]:
+        return [task for task in self._questions.values() if not task.done()]
+
+    def stop(self) -> list[asyncio.Task[None]]:
+        """Nobody waits for the answers. The questions come again later."""
+        tasks = self.open_questions()
+        for task in tasks:
+            task.cancel()
+        return tasks
 
     def take(self, state: GameState, seat: int) -> Answer:
         """The answer, but only for the position that was asked about, and only once."""
-        found, self._answer = self._answer, None
-        return found[2] if found and found[:2] == (seat, state.seq) else Answer()
+        found = self._answers.pop(seat, None)
+        return found[1] if found and found[0] == position_of(state, seat) else Answer()
+
+    async def _think(self, seat: int, position: Position, question: Json | None) -> None:
+        answer, away = Answer(), True
+        try:
+            if question is not None:
+                asking = asyncio.create_task(self._bots.ask(question))
+                try:
+                    if not (await asyncio.wait({asking}, timeout=SHOW_AFTER_S))[0]:
+                        self.thinking.add(seat)
+                        self._tell()
+                    if found := await asking:
+                        answer, away = found, found.away
+                finally:
+                    asking.cancel()
+                    if seat in self.thinking:
+                        self.thinking.discard(seat)
+                        self._tell()
+        except Exception:
+            log.exception("the AI service failed, seat %s", seat)
+        self._answers[seat] = position, answer
+        if self._away[seat] != away:
+            self._away[seat] = away
+            self._tell()
 
     def _question(self, state: GameState, seat: int, offers_left: int) -> Json:
         return {
@@ -177,7 +231,8 @@ class AiSeats:
             "seq": state.seq,
             "offers_left": offers_left,
             "answer_within_s": self._bots.timeout_s,
+            "effort": self._efforts[seat],
             "map": self._map,
             "view": to_plain(project_view(state, seat)),
-            "events": self._events[seat],
+            "events": list(self._events[seat]),
         }

@@ -58,6 +58,7 @@ def game_out(game: Game, seats: list[GameSeat], user: User, online: set[UUID]) -
                     "name": seat.display_name,
                     "color_key": seat.color_key,
                     "difficulty": seat.bot_difficulty,
+                    "effort": seat.bot_effort,
                     "online": seat.controller == "bot" or seat.user_id in online,
                     "you": seat.user_id == user.id,
                     "user_id": seat.user_id,
@@ -175,9 +176,11 @@ async def change_mine(game_id: UUID, body: MySeatChange, user: Me, db: Db, servi
 @router.put("/games/{game_id}/seats/{number}")
 async def set_seat(game_id: UUID, number: SeatNumber, body: SeatChange, user: Me, db: Db, services: Shared) -> GameOut:
     difficulty = body.difficulty if body.type == "bot" else None
+    effort = body.effort if difficulty == AI_LEVEL else None
     if difficulty == AI_LEVEL:
         services.ai.need()
-    return await _changed(db, services, user, await lobby.set_seat(db, user, game_id, number, difficulty))
+    found = await lobby.set_seat(db, user, game_id, number, difficulty, effort)
+    return await _changed(db, services, user, found)
 
 
 @router.patch("/games/{game_id}/bots", status_code=204)

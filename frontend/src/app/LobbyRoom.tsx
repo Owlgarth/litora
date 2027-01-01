@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { api, type BotLevel, type GameChanges } from '../api/client'
+import { api, type BotEffort, type BotLevel, type GameChanges } from '../api/client'
 import type { ColorKey, Features, Game, Scenario, Seat } from '../api/types'
 import { BotSettings } from './BotSettings'
 import { useSocial } from './account'
@@ -23,6 +23,7 @@ const COLORS: ColorKey[] = [
 const POINTS = Array.from({ length: 16 }, (_, i) => 10 + i)
 const MINUTES = [2, 3, 5, 10]
 const LEVELS: BotLevel[] = ['easy', 'medium']
+const EFFORTS: BotEffort[] = ['low', 'medium', 'high', 'max']
 
 /** Does one change at a time. The new room arrives over the live connection, not as the answer. */
 type Work = { busy: boolean; run: (request: () => Promise<unknown>) => void }
@@ -114,7 +115,7 @@ function Players({ game, work }: { game: Game; work: Work }) {
     <Fold name="players" title={t('lobby.players')} summary={<SeatIcons seats={game.seats} />}>
       <ul className="flex flex-col gap-2">
         {game.seats.map((seat) => (
-          <SeatLine key={seat.seat} game={game} seat={seat} work={work} ai={ai} />
+          <SeatLine key={seat.seat} game={game} seat={seat} work={work} ai={ai} seated={seated} />
         ))}
       </ul>
       {game.you_are_host && problem && (
@@ -147,15 +148,17 @@ function Players({ game, work }: { game: Game; work: Work }) {
   )
 }
 
-type LineProps = { game: Game; seat: Seat; work: Work; ai: Features['ai_bots'] | undefined }
+/** `seated`: at least one seat of the room has an AI bot. */
+type LineProps = { game: Game; seat: Seat; work: Work; ai: Features['ai_bots'] | undefined; seated: boolean }
 
-function SeatLine({ game, seat, work, ai }: LineProps) {
+function SeatLine({ game, seat, work, ai, seated }: LineProps) {
   const { t } = useTranslation()
   // The AI stands in the list if it can play, and also, switched off, if only something is wrong at the moment.
   const offered = ai && ai.reason !== 'off'
   const levels: BotLevel[] = offered || seat.difficulty === 'ai' ? [...LEVELS, 'ai'] : LEVELS
   // A level without a text is no reason to show its key.
-  const level = seat.difficulty && t(`level.${seat.difficulty}`, { defaultValue: '' })
+  const name = seat.difficulty && t(`level.${seat.difficulty}`, { defaultValue: '' })
+  const level = name && seat.effort ? t('lobby.with_effort', { level: name, effort: t(`effort.${seat.effort}`) }) : name
   const button = (action: string, text: string, request: () => Promise<unknown>) => (
     <button data-action={action} disabled={work.busy} onClick={() => work.run(request)}>
       {text}
@@ -165,7 +168,7 @@ function SeatLine({ game, seat, work, ai }: LineProps) {
     <li
       data-seat={seat.seat}
       data-controller={seat.controller}
-      className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1"
+      className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1"
     >
       <span
         className="size-6 rounded-full border border-line"
@@ -200,6 +203,28 @@ function SeatLine({ game, seat, work, ai }: LineProps) {
               </option>
             ))}
           </select>
+        )}
+        {/* Every bot keeps this place free, so nothing moves when one of them becomes an AI bot. */}
+        {seat.controller === 'bot' && game.you_are_host && (offered || seated) && (
+          <label className={`flex items-center gap-1 ${seat.difficulty === 'ai' ? '' : 'invisible'}`}>
+            <small>{t('lobby.effort')}</small>
+            <select
+              data-effort={seat.seat}
+              aria-label={t('lobby.effort_of', { name: seat.name })}
+              value={seat.effort ?? 'medium'}
+              disabled={work.busy || !ai?.available}
+              onChange={(event) => {
+                const chosen = event.target.value as BotEffort
+                work.run(() => api.setSeat(game.id, seat.seat, 'bot', 'ai', chosen))
+              }}
+            >
+              {EFFORTS.map((effort) => (
+                <option key={effort} value={effort}>
+                  {t(`effort.${effort}`)}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
         {seat.controller === 'bot' &&
           game.you_are_host &&

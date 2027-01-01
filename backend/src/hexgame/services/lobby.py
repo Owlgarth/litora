@@ -177,9 +177,9 @@ async def change_mine(
 
 
 async def set_seat(
-    db: AsyncSession, user: User, game_id: uuid.UUID, number: int, difficulty: str | None
+    db: AsyncSession, user: User, game_id: uuid.UUID, number: int, difficulty: str | None, effort: str | None = None
 ) -> tuple[Game, Seats]:
-    """The host puts a bot on a seat, or opens it with None. Nobody can be sent away."""
+    """The host puts a bot on a seat, or opens it with None. Nobody can be sent away. `effort` is for an AI bot."""
     game, seats = await load_as_host(db, user, game_id)
     if number >= len(seats):
         raise ServiceError("NOT_FOUND")
@@ -189,7 +189,7 @@ async def set_seat(
     if difficulty is None:
         _clear(seat)
     else:
-        _use_bot(seats, seat, difficulty)
+        _use_bot(seats, seat, difficulty, effort)
     await _saved(db, game)
     return game, seats
 
@@ -306,7 +306,8 @@ def _open_at(seats: Seats, number: int | None) -> GameSeat:
 
 def _clear(seat: GameSeat) -> None:
     seat.controller = "open"
-    seat.user_id = seat.bot_difficulty = seat.display_name = seat.color_key = seat.joined_at = None
+    seat.user_id = seat.bot_difficulty = seat.bot_effort = seat.display_name = None
+    seat.color_key = seat.joined_at = None
 
 
 def _sit_down(seat: GameSeat, user: User, color: str) -> None:
@@ -315,11 +316,11 @@ def _sit_down(seat: GameSeat, user: User, color: str) -> None:
     seat.color_key, seat.joined_at = color, datetime.now(UTC)
 
 
-def _use_bot(seats: Seats, seat: GameSeat, difficulty: str) -> None:
+def _use_bot(seats: Seats, seat: GameSeat, difficulty: str, effort: str | None = None) -> None:
     color = seat.color_key or _free_color(seats)
     _clear(seat)
     seat.controller, seat.bot_difficulty, seat.display_name = "bot", difficulty, BOT_NAMES[seat.seat]
-    seat.color_key = color
+    seat.bot_effort, seat.color_key = effort, color
 
 
 def _free_color(seats: Iterable[GameSeat]) -> str:
