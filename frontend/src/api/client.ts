@@ -1,5 +1,5 @@
 import type { components } from './generated/openapi'
-import type { ColorKey, Comment, Features, Game, Lesson, Scenario, Situation, User } from './types'
+import type { ColorKey, Comment, Features, Game, Lesson, Played, Scenario, Situation, Social, User } from './types'
 
 /** The server refused a request, or did not answer at all. `t('errors:' + code)` has a sentence for the code. */
 export class ApiError extends Error {
@@ -45,10 +45,25 @@ export const api = {
   features: () => request<Features>('GET', '/features'),
 
   me: () => request<User>('GET', '/me'),
-  signIn: (nickname: string) => request<User>('POST', '/session', { nickname }),
+  register: (profile: { nickname: string; login: string; password: string }) =>
+    request<User>('POST', '/accounts', profile),
+  signIn: (who: { login: string; password: string }) => request<User>('POST', '/session', who),
+  addLogin: (who: { login: string; password: string }) => request<User>('PUT', '/me/login', who),
+  changePassword: (passwords: { current_password: string | null; new_password: string }) =>
+    request<undefined>('PUT', '/me/password', passwords),
   signOut: () => request<undefined>('DELETE', '/session'),
   createDeviceCode: () => request<{ code: string; expires_at: string }>('POST', '/session/device-code'),
   useDeviceCode: (code: string) => request<User>('POST', '/session/device', { code }),
+
+  social: () => request<Social>('GET', '/social'),
+  askFriend: (userId: string) => request<undefined>('POST', '/friends', { user_id: userId }),
+  acceptFriend: (userId: string) => request<undefined>('PUT', `/friends/${userId}`),
+  removeFriend: (userId: string) => request<undefined>('DELETE', `/friends/${userId}`),
+  history: () => request<Played[]>('GET', '/history'),
+  invite: (gameId: string, userId: string) =>
+    request<undefined>('POST', `/games/${gameId}/invites`, { user_id: userId }),
+  acceptInvite: (gameId: string) => request<Game>('POST', `/games/${gameId}/invites/me/accept`),
+  declineInvite: (gameId: string) => request<undefined>('DELETE', `/games/${gameId}/invites/me`),
 
   scenarios: () => request<Scenario[]>('GET', '/scenarios'),
   games: () => request<Game[]>('GET', '/games'),

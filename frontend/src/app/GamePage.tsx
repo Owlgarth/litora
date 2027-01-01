@@ -76,7 +76,7 @@ export function GamePage() {
             {t('game.reconnecting')}
           </p>
         )}
-        <LobbyRoom game={lobby} />
+        <LobbyRoom key={lobby.id} game={lobby} />
       </>
     )
   }

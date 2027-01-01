@@ -1,4 +1,5 @@
-"""Two people sign in, meet in a waiting room and change everything that can be changed there."""
+"""Two people sign in, meet in a waiting room and change everything that can be changed there. Their profiles, friends,
+invitations and played games."""
 
 import asyncio
 import json
@@ -6,7 +7,7 @@ import sys
 from collections.abc import Awaitable, Callable
 
 import httpx
-from server import Failed, Json, Person, Server, expect, run_checks
+from server import PASSWORD_OF_ALL, Failed, Json, Person, Server, expect, run_checks
 from websockets.asyncio.client import ClientConnection
 from websockets.exceptions import ConnectionClosed
 
@@ -18,7 +19,7 @@ def seats(game: Json) -> list[str | None]:
 async def sign_in(server: Server) -> None:
     stranger = Person(server, "Nobody")
     await stranger.refused("GET", "/me", None, 401, "NOT_AUTHENTICATED")
-    await stranger.do("POST", "/session", {"nickname": "x"}, status=422)
+    await stranger.do("POST", "/session", {"nickname": "Anna"}, status=422)  # a name alone is not enough any more
     anna = await Person(server, "  Anna ").sign_in()
     me = await anna.do("GET", "/me")
     expect("the name", me["nickname"], "Anna")
@@ -117,7 +118,11 @@ async def options(server: Server) -> None:
         text = json.dumps(entry)
         expect(f"{entry['id']} shows no terrain", [word for word in ("hills", "number", "gold") if word in text], [])
         expect(f"{entry['id']} has 9 harbors", len(entry["harbors"]), 9)
-        expect(f"{entry['id']} has 8 of them with 3 players", len(set(entry["harbors_for_three"]) & set(entry["harbors"])), 8)
+        expect(
+            f"{entry['id']} has 8 of them with 3 players",
+            len(set(entry["harbors_for_three"]) & set(entry["harbors"])),
+            8,
+        )
 
 
 async def leaving(server: Server) -> None:
@@ -240,6 +245,208 @@ async def talk(server: Server) -> None:
         expect(f"lines in the table {name}", len(found), 0)
 
 
+async def profiles(server: Server) -> None:
+    anna, nobody = Person(server, "Anna"), Person(server, "Nobody")
+    anna.login = "Anna.Żółć@Example.org"
+    profile = {"nickname": "Anna", "login": f"  {anna.login} ", "password": "zażółć gęślą"}
+    me = await anna.do("POST", "/accounts", profile, status=201)
+    expect("the login, in small letters", me["login"], "anna.żółć@example.org")
+    await nobody.refused("POST", "/accounts", profile | {"login": anna.login.upper()}, 409, "LOGIN_TAKEN")
+    await nobody.refused("POST", "/accounts", profile | {"login": "with a space"}, 409, "INVALID_LOGIN")
+    await nobody.refused("POST", "/accounts", profile | {"login": "ab"}, 409, "INVALID_LOGIN")
+    await nobody.do("POST", "/accounts", profile | {"login": "short", "password": "1234567"}, status=422)
+    expect("only one user", len(await server.rows("SELECT 1 FROM users")), 1)
+    stored = (await server.rows("SELECT password_hash FROM users"))[0]["password_hash"]
+    expect("the password is hashed with scrypt", (stored.startswith("scrypt$"), "gęślą" in stored), (True, False))
+
+    right = {"login": anna.login.upper(), "password": "zażółć gęślą"}
+    tablet = Person(server, "Tablet")
+    expect("signing in", (await tablet.do("POST", "/session", right, status=201))["id"], me["id"])
+    wrong = {"login": anna.login, "password": "not this one"}
+    unknown = {"login": "nobody-at-all", "password": "not this one"}
+    answers = [(await nobody.http.post("/session", json=body)) for body in (wrong, unknown)]
+    expect("one answer for both", answers[0].json(), answers[1].json())
+    expect("the answer", (answers[0].status_code, answers[0].json()["error"]["code"]), (409, "WRONG_LOGIN"))
+
+    # A new password: the old one is needed, and all other devices are signed out.
+    change = {"current_password": "not this one", "new_password": "another password"}
+    await anna.refused("PUT", "/me/password", change, 409, "WRONG_PASSWORD")
+    await anna.do("PUT", "/me/password", change | {"current_password": "zażółć gęślą"}, status=204)
+    await anna.do("GET", "/me")
+    await tablet.refused("GET", "/me", None, 401, "NOT_AUTHENTICATED")
+    await nobody.refused("POST", "/session", right, 409, "WRONG_LOGIN")
+    await tablet.do("POST", "/session", right | {"password": "another password"}, status=201)
+
+    # Right after a device code, no old password is needed, but only once.
+    phone = Person(server, "Phone")
+    code = (await anna.do("POST", "/session/device-code", status=201))["code"]
+    await phone.do("POST", "/session/device", {"code": code})
+    expect("no old password after a code", (await phone.do("GET", "/me"))["password_needed"], False)
+    await phone.do("PUT", "/me/password", {"new_password": "a third password"}, status=204)
+    await phone.refused("PUT", "/me/password", {"new_password": "a fourth password"}, 409, "WRONG_PASSWORD")
+
+    # Without any signed-in device, the command line tool helps.
+    printed = server.run("device-code", anna.login)
+    expect("the command works", printed.returncode, 0)
+    await nobody.do("POST", "/session/device", {"code": printed.stdout.split()[0]})
+
+    # A profile from before there were passwords keeps everything and gets a login once.
+    old = await Person(server, "Olga").sign_in()
+    await old.do("POST", "/games", status=201)
+    await server.rows("UPDATE users SET login = NULL, password_hash = NULL WHERE nickname = 'Olga'")
+    expect("no login", (await old.do("GET", "/me"))["login"], None)
+    taken = {"login": anna.login, "password": "the password of Olga"}
+    await old.refused("PUT", "/me/login", taken, 409, "LOGIN_TAKEN")
+    added = await old.do("PUT", "/me/login", taken | {"login": "olga"})
+    expect("and now with one", (added["login"], len(await old.do("GET", "/games"))), ("olga", 1))
+    await old.refused("PUT", "/me/login", taken | {"login": "olga2"}, 403, "FORBIDDEN")
+
+    # Ten wrong passwords stop one login for a while, and nobody else.
+    right = {"login": anna.login, "password": "a third password"}
+    for _ in range(12):  # right passwords do not count
+        await nobody.do("POST", "/session", right, status=201)
+    for _ in range(6):  # four wrong ones of this login are counted already
+        await nobody.refused("POST", "/session", wrong, 409, "WRONG_LOGIN")
+    await nobody.refused("POST", "/session", right, 429, "RATE_LIMITED")
+    await nobody.do("POST", "/session", {"login": "olga", "password": "the password of Olga"}, status=201)
+
+    log = server.log.read_text().lower()
+    secret = [word for word in ("password of olga", "zażółć", "a third password", "example.org", PASSWORD_OF_ALL)]
+    expect("passwords and logins in the log", [word for word in secret if word in log], [])
+
+
+async def friends(server: Server) -> None:
+    anna, ben = await Person(server, "Anna").sign_in(), await Person(server, "Ben").sign_in()
+    cleo = await Person(server, "Cleo").sign_in()
+    await anna.refused("POST", "/friends", {"user_id": ben.id}, 404, "NOT_FOUND")  # they have never met
+    game = await anna.do("POST", "/games")
+    seen = await ben.do("POST", f"/games/code/{game['invite_code']}/join", {})
+    expect("the room says who is who", [seat["user_id"] for seat in seen["seats"][:2]], [anna.id, ben.id])
+    await anna.refused("POST", "/friends", {"user_id": anna.id}, 404, "NOT_FOUND")
+    await cleo.refused("POST", "/friends", {"user_id": ben.id}, 404, "NOT_FOUND")
+    await anna.do("POST", "/friends", {"user_id": ben.id}, status=204)
+    await anna.do("POST", "/friends", {"user_id": ben.id}, status=204)  # twice is once
+    expect("Anna waits", (await anna.do("GET", "/social"))["sent"], [ben.id])
+    asked = await ben.do("GET", "/social")
+    expect("Ben is asked", asked["requests"], [{"user_id": anna.id, "nickname": "Anna"}])
+    expect("no logins", anna.login in json.dumps(asked) or anna.login in json.dumps(seen), False)
+    await anna.refused("PUT", f"/friends/{ben.id}", None, 404, "NOT_FOUND")  # only Ben can say yes
+    await cleo.refused("PUT", f"/friends/{anna.id}", None, 404, "NOT_FOUND")
+    await ben.do("PUT", f"/friends/{anna.id}", status=204)
+    for person, other in ((anna, ben), (ben, anna)):
+        circle = await person.do("GET", "/social")
+        expect(f"{person.name} has a friend", [one["user_id"] for one in circle["friends"]], [other.id])
+        expect("and nothing open", (circle["requests"], circle["sent"]), ([], []))
+    await ben.do("DELETE", f"/friends/{anna.id}", status=204)
+    expect("both have no friend", (await anna.do("GET", "/social"))["friends"], [])
+    await anna.do("POST", "/friends", {"user_id": ben.id}, status=204)
+    await ben.do("POST", "/friends", {"user_id": anna.id}, status=204)  # asking back is a yes
+    expect("friends again", len((await anna.do("GET", "/social"))["friends"]), 1)
+
+
+async def _friends_in_a_room(server: Server) -> tuple[Person, Person]:
+    anna, ben = await Person(server, "Anna").sign_in(), await Person(server, "Ben").sign_in()
+    game = await anna.do("POST", "/games")
+    await ben.do("POST", f"/games/code/{game['invite_code']}/join", {})
+    await anna.do("POST", "/friends", {"user_id": ben.id}, status=204)
+    await ben.do("PUT", f"/friends/{anna.id}", status=204)
+    await ben.do("POST", f"/games/{game['id']}/leave", status=204)
+    await anna.do("POST", f"/games/{game['id']}/leave", status=204)
+    return anna, ben
+
+
+async def invitations(server: Server) -> None:
+    anna, ben = await _friends_in_a_room(server)
+    cleo = await Person(server, "Cleo").sign_in()
+    game = await anna.do("POST", "/games")
+    path = f"/games/{game['id']}"
+    page = await anna.open(game["id"])
+
+    async def in_the_room(wanted: list[Json]) -> None:
+        """Until the page of the host shows these invitations."""
+        while True:
+            message = json.loads(await asyncio.wait_for(page.recv(), 5))
+            if message["type"] == "lobby" and message["invites"] == wanted:
+                return
+
+    async def mine() -> list[Json]:
+        found: list[Json] = (await ben.do("GET", "/social"))["invites"]
+        return found
+
+    open_one, declined = {"user_id": ben.id, "declined": False}, {"user_id": ben.id, "declined": True}
+    await anna.refused("POST", f"{path}/invites", {"user_id": cleo.id}, 404, "NOT_FOUND")  # not a friend
+    await cleo.refused("POST", f"{path}/invites", {"user_id": ben.id}, 403, "NOT_IN_GAME")
+    await ben.refused("POST", f"{path}/invites/me/accept", None, 409, "INVITE_GONE")  # never asked
+    await anna.do("POST", f"{path}/invites", {"user_id": ben.id}, status=204)
+    await in_the_room([open_one])
+    wanted = {"game_id": game["id"], "from_name": "Anna", "scenario_id": "the_bay", "vp_target": 15, "open_seats": 1}
+    expect("Ben sees it", await mine(), [wanted])
+    await ben.do("DELETE", f"{path}/invites/me", status=204)
+    await in_the_room([declined])
+    expect("declined", await mine(), [])
+    await ben.refused("POST", f"{path}/invites/me/accept", None, 409, "INVITE_GONE")
+    await anna.do("POST", f"{path}/invites", {"user_id": ben.id}, status=204)
+    expect("asked again", len(await mine()), 1)
+
+    # The last seat goes to a bot: the invitation is gone, and stays gone when the seat is open again.
+    await anna.do("PUT", f"{path}/seats/1", {"type": "bot"})
+    await in_the_room([])
+    expect("no seat", await mine(), [])
+    await anna.refused("POST", f"{path}/invites", {"user_id": ben.id}, 409, "GAME_FULL")
+    await anna.do("PUT", f"{path}/seats/1", {"type": "open"})
+    expect("it does not come back", await mine(), [])
+
+    await anna.do("POST", f"{path}/invites", {"user_id": ben.id}, status=204)
+    joined = await ben.do("POST", f"{path}/invites/me/accept")
+    expect("Ben sits there", (seats(joined)[1], await mine()), ("Ben", []))
+    await anna.do("POST", f"{path}/invites", {"user_id": ben.id}, status=204)  # who is there needs none
+    expect("and gets none", await mine(), [])
+    await page.close()
+
+    # The start and the end of a room take the invitations with them. The end of the friendship too.
+    await ben.do("POST", f"{path}/leave", status=204)
+    await anna.do("POST", f"{path}/invites", {"user_id": ben.id}, status=204)
+    await anna.do("PUT", f"{path}/seats/1", {"type": "bot"})
+    await anna.do("POST", f"{path}/start")
+    expect("after the start", await mine(), [])
+    other = await anna.do("POST", "/games")
+    await anna.do("POST", f"/games/{other['id']}/invites", {"user_id": ben.id}, status=204)
+    await anna.do("POST", f"/games/{other['id']}/leave", status=204)
+    expect("after the room is gone", await mine(), [])
+    third = await anna.do("POST", "/games")
+    await anna.do("POST", f"/games/{third['id']}/invites", {"user_id": ben.id}, status=204)
+    await anna.do("DELETE", f"/friends/{ben.id}", status=204)
+    expect("after the friendship", await mine(), [])
+    expect("no invitation is left", len(await server.rows("SELECT 1 FROM invites")), 0)
+
+
+async def history(server: Server) -> None:
+    anna, ben = await Person(server, "Anna").sign_in(), await Person(server, "Ben").sign_in()
+    game = await anna.do("POST", "/games")
+    path = f"/games/{game['id']}"
+    await ben.do("POST", f"/games/code/{game['invite_code']}/join", {})
+    await anna.do("POST", f"{path}/start")
+    expect("a running game is not in the history", await anna.do("GET", "/history"), [])
+    await anna.do("POST", f"{path}/end", status=204)
+    for person in (anna, ben):
+        found = await person.do("GET", "/history")
+        expect(f"{person.name} has played one game", [one["id"] for one in found], [game["id"]])
+        players = found[0]["players"]
+        expect(
+            "with all players",
+            sorted(player["name"] for player in players),
+            sorted(seats(await person.do("GET", path))),
+        )
+        expect("only one is me", [player["user_id"] for player in players if player["you"]], [person.id])
+        expect("ended early", (found[0]["winner"], found[0]["scenario_id"]), (False, "the_bay"))
+        expect(
+            "places by points", [player["place"] for player in players], sorted(player["place"] for player in players)
+        )
+        expect("bots have no user", len([player for player in players if player["user_id"] is None]), 2)
+    expect("and no login", anna.login in json.dumps(await ben.do("GET", "/history")), False)
+    expect("somebody else has none", await (await Person(server, "Cleo").sign_in()).do("GET", "/history"), [])
+
+
 CHECKS: list[tuple[str, Callable[[Server], Awaitable[None]], Json]] = [
     ("1 signing in, and a second device", sign_in, {}),
     ("2 a new lobby and joining it", first_lobby, {}),
@@ -248,6 +455,10 @@ CHECKS: list[tuple[str, Callable[[Server], Awaitable[None]], Json]] = [
     ("5 leaving", leaving, {}),
     ("6 everybody sees changes at once", live_lobby, {}),
     ("7 the chat: who reads and writes, and what stays", talk, {}),
+    ("8 profiles: signing up and in, passwords, and what stays secret", profiles, {}),
+    ("9 friends", friends, {}),
+    ("10 invitations", invitations, {}),
+    ("11 the played games", history, {}),
 ]
 
 

@@ -3,13 +3,20 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApiError } from '../api/client'
 import { AUTHORS } from '../art/glyphs'
+import { useSocial } from './account'
+import { InviteCard } from './InviteCard'
 import { LanguageChoice } from './LanguageChoice'
 
 /** The frame of all pages outside of a game. `ready` means that everything on the page is there. */
 export function Page({ ready, title, children }: { ready: boolean; title?: string; children: ReactNode }) {
   const { t } = useTranslation()
+  // Room to scroll the end of the page past an invitation.
+  const invited = Boolean(useSocial().data?.invites.length)
   return (
-    <div data-ready={ready} className="mx-auto flex min-h-full max-w-6xl flex-col gap-5 p-5">
+    <div
+      data-ready={ready}
+      className={`mx-auto flex min-h-full max-w-6xl flex-col gap-5 p-5 ${invited ? 'pb-48' : ''}`}
+    >
       <header className="flex flex-wrap items-baseline gap-x-4 text-gold">
         <Link to="/" className="font-title text-5xl font-bold">
           {t('app.name')}
@@ -23,6 +30,7 @@ export function Page({ ready, title, children }: { ready: boolean; title?: strin
       <footer className="mt-auto text-center">
         <small>{t('start.credits', { names: AUTHORS.join(', ') })}</small>
       </footer>
+      <InviteCard />
     </div>
   )
 }

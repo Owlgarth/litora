@@ -2,6 +2,7 @@
 // For example: ./dev.sh look /test/crowded_board crowded 1180x820
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
+import { signUp } from './profile.mjs'
 
 const [path = '/', name = 'page', size = '1180x820'] = process.argv.slice(2).filter((word) => !word.startsWith('--'))
 const [width, height] = size.split('x').map(Number)
@@ -22,7 +23,7 @@ page.on('requestfailed', (request) => problems.push(`${request.url()} did not lo
 
 const site = `http://localhost:${process.env.UI_PORT}`
 try {
-  if (!signedOut) await context.request.post(`${site}/api/v1/session`, { data: { nickname: 'Ann' } })
+  if (!signedOut) await signUp(context, site, 'Ann')
   await page.goto(`${site}${path}`)
   await page.locator('[data-ready="true"]').waitFor({ state: 'attached', timeout: 10_000 })
 } catch (error) {

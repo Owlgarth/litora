@@ -29,6 +29,8 @@ PASSWORD = os.environ.get("POSTGRES_PASSWORD", "hexgame")
 
 type Json = dict[str, Any]
 
+PASSWORD_OF_ALL = "a-password-for-proofs"  # of the profiles that the proofs make
+
 # Whatever .env says, a proof asks no real AI service.
 NO_SERVICE = {"AI_BOTS_URL": "", "AI_BOTS_KEY": ""}
 
@@ -153,10 +155,14 @@ class Person:
 
     def __init__(self, server: Server, name: str) -> None:
         self.server, self.name = server, name
+        self.login = f"{''.join(name.split())}-{uuid.uuid4().hex[:8]}".lower()
+        self.id = ""
         self.http = httpx.AsyncClient(base_url=f"{server.url}/api/v1", timeout=20)
 
     async def sign_in(self) -> "Person":
-        await self.do("POST", "/session", {"nickname": self.name}, status=201)
+        """With a new profile."""
+        body = {"nickname": self.name, "login": self.login, "password": PASSWORD_OF_ALL}
+        self.id = (await self.do("POST", "/accounts", body, status=201))["id"]
         return self
 
     async def do(self, method: str, path: str, body: Json | None = None, status: int | None = None) -> Any:

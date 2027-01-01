@@ -1,13 +1,19 @@
-"""Who somebody is. A nickname is enough, and a code brings the same person to a second device."""
+"""Who somebody is: a profile with a login and a password. A code brings the same person to a second device."""
 
+import asyncio
+import base64
+import hmac
 import secrets
 import unicodedata
 import uuid
 from collections import deque
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
-from hashlib import sha256
+from hashlib import scrypt, sha256
 
-from sqlalchemy import select
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hexgame.db.tables import AuthSession, User
@@ -17,8 +23,12 @@ CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # without I, O, 0 and 1, whic
 SESSION_LENGTH = timedelta(days=365)
 SEEN_EVERY = timedelta(hours=1)
 DEVICE_CODE_LENGTH = timedelta(minutes=10)
-WRONG_CODES_PERIOD = timedelta(minutes=10)
+TRIES_PERIOD = timedelta(minutes=10)
 WRONG_CODES_LIMIT = 10
+WRONG_PASSWORDS_LIMIT, WRONG_PASSWORDS_OF_ALL = 10, 300  # for one login, and on the whole server
+TAKEN_LOGINS_LIMIT = 20  # so that nobody can ask for every name whether it has a profile
+SHORTEST_LOGIN = 3
+SCRYPT = (2**14, 8, 5)  # n, r, p: 16 MB for each guess
 
 
 def new_code(length: int) -> str:
@@ -29,17 +39,124 @@ def _hash(secret: str) -> bytes:
     return sha256(secret.encode()).digest()
 
 
-async def sign_in(db: AsyncSession, nickname: str, user_agent: str | None) -> tuple[User, str]:
-    """Always a new user: names do not have to be unique. The second value is the token for the cookie."""
+# --- Passwords ---
+
+
+def _derive(password: str, salt: bytes, n: int, r: int, p: int) -> bytes:
+    # The same letters can be written in two ways, and not every keyboard takes the same one.
+    return scrypt(unicodedata.normalize("NFC", password).encode(errors="replace"), salt=salt, n=n, r=r, p=p, dklen=32)
+
+
+def _hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    key = _derive(password, salt, *SCRYPT)
+    parts = [*map(str, SCRYPT), base64.b64encode(salt).decode(), base64.b64encode(key).decode()]
+    return "$".join(["scrypt", *parts])
+
+
+def _matches(password: str, stored: str) -> bool:
+    _, n, r, p, salt, key = stored.split("$")
+    return hmac.compare_digest(_derive(password, base64.b64decode(salt), int(n), int(r), int(p)), base64.b64decode(key))
+
+
+# An unknown login has to take as long as a wrong password, so there is something to compare with.
+_NOBODY = _hash_password(secrets.token_urlsafe(32))
+
+
+async def hash_password(password: str) -> str:
+    """Slow on purpose, so the server does something else in the meantime."""
+    return await asyncio.to_thread(_hash_password, password)
+
+
+async def matches(password: str, stored: str | None) -> bool:
+    right = await asyncio.to_thread(_matches, password, stored or _NOBODY)
+    return right and stored is not None
+
+
+# --- Logins and names ---
+
+
+def login_key(login: str) -> str:
+    """How a login is saved and compared: capital letters make no difference."""
+    return unicodedata.normalize("NFC", login.strip()).casefold()
+
+
+def _new_login(login: str) -> str:
+    key = login_key(login)
+    # "C" are control letters and letters that cannot be seen, "Z" are all kinds of spaces.
+    if len(key) < SHORTEST_LOGIN or any(unicodedata.category(letter)[0] in "CZ" for letter in key):
+        raise ServiceError("INVALID_LOGIN")
+    return key
+
+
+async def _save_login(db: AsyncSession, user: User, login: str, password: str) -> None:
+    key = _new_login(login)
+    if await db.scalar(select(User.id).where(User.login == key)):
+        raise ServiceError("LOGIN_TAKEN")
+    user.login, user.password_hash = key, await hash_password(password)
+    try:
+        await db.flush()
+    except IntegrityError:  # somebody else took it in this very moment
+        raise ServiceError("LOGIN_TAKEN") from None
+
+
+# --- Profiles ---
+
+
+async def register(
+    db: AsyncSession, nickname: str, login: str, password: str, user_agent: str | None
+) -> tuple[User, str]:
+    """A new profile. The second value is the token for the cookie. Names do not have to be unique, logins do."""
     if any(unicodedata.category(letter) == "Cc" for letter in nickname):
         raise ServiceError("INVALID_PARAMS", {"field": "nickname"})
     user = User(id=uuid.uuid7(), nickname=nickname)
     db.add(user)
-    await db.flush()
+    await _save_login(db, user, login, password)
     return user, await start_session(db, user, user_agent)
 
 
-async def start_session(db: AsyncSession, user: User, user_agent: str | None) -> str:
+async def sign_in(db: AsyncSession, login: str, password: str, user_agent: str | None) -> tuple[User, str]:
+    """One answer for an unknown login and for a wrong password."""
+    user = await db.scalar(select(User).where(User.login == login_key(login), User.deleted_at.is_(None)))
+    if not await matches(password, user.password_hash if user else None) or user is None:
+        raise ServiceError("WRONG_LOGIN")
+    return user, await start_session(db, user, user_agent)
+
+
+async def add_login(db: AsyncSession, user: User, login: str, password: str) -> None:
+    """For somebody who signed in with only a nickname, before there were passwords."""
+    await db.refresh(user, with_for_update=True)
+    if user.login is not None:
+        raise ServiceError("FORBIDDEN")
+    await _save_login(db, user, login, password)
+
+
+async def change_password(db: AsyncSession, user: User, token: str, current: str | None, new: str) -> None:
+    """Without the old password only right after a device code: that is how a forgotten one is replaced.
+    All other devices are signed out."""
+    session = await _session(db, token)
+    assert session is not None  # the request is signed in with it
+    if user.password_hash is None:
+        raise ServiceError("FORBIDDEN")
+    if not session.by_code and not await matches(current or "", user.password_hash):
+        raise ServiceError("WRONG_PASSWORD")
+    user.password_hash = await hash_password(new)
+    user.device_code_hash = user.device_code_expires_at = None
+    session.by_code = False
+    others = update(AuthSession).where(AuthSession.user_id == user.id, AuthSession.id != session.id)
+    await db.execute(others.where(AuthSession.revoked_at.is_(None)).values(revoked_at=datetime.now(UTC)))
+
+
+async def password_needed(db: AsyncSession, token: str) -> bool:
+    """Whether a new password needs the old one."""
+    session = await _session(db, token)
+    return session is None or not session.by_code
+
+
+# --- Signed-in browsers ---
+
+
+async def start_session(db: AsyncSession, user: User, user_agent: str | None, *, by_code: bool = False) -> str:
     """The token goes only to the browser. The database gets its hash."""
     token = secrets.token_urlsafe(32)
     db.add(
@@ -49,10 +166,16 @@ async def start_session(db: AsyncSession, user: User, user_agent: str | None) ->
             token_hash=_hash(token),
             user_agent=user_agent[:300] if user_agent else None,
             expires_at=datetime.now(UTC) + SESSION_LENGTH,
+            by_code=by_code,
         )
     )
     await db.flush()
     return token
+
+
+async def _session(db: AsyncSession, token: str) -> AuthSession | None:
+    query = select(AuthSession).where(AuthSession.token_hash == _hash(token), AuthSession.revoked_at.is_(None))
+    return await db.scalar(query)
 
 
 async def user_of(db: AsyncSession, token: str) -> User | None:
@@ -78,9 +201,11 @@ async def user_of(db: AsyncSession, token: str) -> User | None:
 
 
 async def sign_out(db: AsyncSession, token: str) -> None:
-    query = select(AuthSession).where(AuthSession.token_hash == _hash(token), AuthSession.revoked_at.is_(None))
-    if session := await db.scalar(query):
+    if session := await _session(db, token):
         session.revoked_at = datetime.now(UTC)
+
+
+# --- Codes for another device ---
 
 
 def create_device_code(user: User) -> tuple[str, datetime]:
@@ -104,24 +229,47 @@ async def use_device_code(db: AsyncSession, code: str, user_agent: str | None) -
     if user is None:
         raise ServiceError("INVALID_CODE")
     user.device_code_hash = user.device_code_expires_at = None
-    return user, await start_session(db, user, user_agent)
+    return user, await start_session(db, user, user_agent, by_code=True)
 
 
-class WrongCodes:
-    """Counts wrong codes on the whole server, so that nobody can try them all.
+# --- Against trying out ---
 
-    Only in memory: a wrong code undoes the transaction, and a number in the database would be undone too.
+
+class Tries:
+    """Counts wrong answers, for each name and on the whole server, so that nobody can try them all.
+
+    Only in memory: a wrong answer undoes the transaction, and a number in the database would be undone too.
     """
 
-    def __init__(self) -> None:
-        self._times: deque[datetime] = deque()
+    def __init__(self, each: int, everybody: int) -> None:
+        self._each, self._everybody = each, everybody
+        self._times: deque[tuple[datetime, str]] = deque()
 
-    def check(self) -> None:
+    @contextmanager
+    def counting(self, wrong: str, name: str = "") -> Iterator[None]:
+        """The try counts if it ends with the error `wrong`. It is counted before it is checked: otherwise many at the
+        same moment would get through."""
+        self._take(name)
+        counts = False
+        try:
+            yield
+        except ServiceError as problem:
+            counts = problem.code == wrong
+            raise
+        finally:
+            if not counts:
+                self._give_back(name)
+
+    def _take(self, name: str) -> None:
         now = datetime.now(UTC)
-        while self._times and now - self._times[0] > WRONG_CODES_PERIOD:
+        while self._times and now - self._times[0][0] > TRIES_PERIOD:
             self._times.popleft()
-        if len(self._times) >= WRONG_CODES_LIMIT:
+        if len(self._times) >= self._everybody or sum(other == name for _, other in self._times) >= self._each:
             raise ServiceError("RATE_LIMITED")
+        self._times.append((now, name))
 
-    def add(self) -> None:
-        self._times.append(datetime.now(UTC))
+    def _give_back(self, name: str) -> None:
+        for index in range(len(self._times) - 1, -1, -1):
+            if self._times[index][1] == name:
+                del self._times[index]
+                return

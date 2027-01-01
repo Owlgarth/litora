@@ -5,12 +5,14 @@ import { useNavigate } from 'react-router'
 import { api, type BotLevel, type GameChanges } from '../api/client'
 import type { ColorKey, Features, Game, Scenario, Seat } from '../api/types'
 import { BotSettings } from './BotSettings'
+import { useSocial } from './account'
 import { Choice } from './Choice'
 import { Chosen, InShort } from './Chosen'
 import { Fold } from './Fold'
 import { MapPreview } from './MapPreview'
 import { Page, Panel, Problem } from './Page'
 import { colorOf } from './paint'
+import { RoomFriends } from './RoomFriends'
 import { RoomTalk } from './RoomTalk'
 import { SeatIcons } from './SeatIcons'
 
@@ -34,24 +36,28 @@ export function LobbyRoom({ game }: { game: Game }) {
   const busy = change.isPending || leave.isPending
   const work = { busy, run: change.mutate }
   const wait = game.you_are_host ? 'ready' : 'wait'
+  const social = useSocial()
 
   return (
-    <Page ready={!scenarios.isPending} title={t('lobby.title')}>
-      {/* Left: who comes, the start and the chat. Right: how the game will be. On a narrow screen, one after another. */}
+    <Page ready={!scenarios.isPending && !social.isPending} title={t('lobby.title')}>
+      {/* Left: who comes, the start and the chat. Right: friends and how the game will be. On a narrow screen, one after
+          another, and the friends right under the code. */}
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-5">
-          <Panel title={t('lobby.invite')}>
-            <output
-              data-invite={game.invite_code}
-              className="text-4xl font-bold tracking-[0.2em] text-gold select-text"
-            >
-              {game.invite_code}
-            </output>
-            <p className="wrap-anywhere text-muted">
-              {t('lobby.invite_help', { address: `${window.location.origin}/?join=${game.invite_code}` })}
-            </p>
-          </Panel>
-          <div className="flex flex-col gap-3 panel rounded-lg p-5">
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
+          <div className="order-1 min-w-0">
+            <Panel title={t('lobby.invite')}>
+              <output
+                data-invite={game.invite_code}
+                className="text-4xl font-bold tracking-[0.2em] text-gold select-text"
+              >
+                {game.invite_code}
+              </output>
+              <p className="wrap-anywhere text-muted">
+                {t('lobby.invite_help', { address: `${window.location.origin}/?join=${game.invite_code}` })}
+              </p>
+            </Panel>
+          </div>
+          <div className="order-3 flex flex-col gap-3 panel rounded-lg p-5">
             <p className="font-semibold">{t(game.can_start ? `lobby.${wait}` : 'lobby.fill_seats')}</p>
             <div className="flex gap-3">
               {game.you_are_host && (
@@ -70,16 +76,23 @@ export function LobbyRoom({ game }: { game: Game }) {
             </div>
             <Problem error={change.error ?? leave.error ?? scenarios.error} />
           </div>
-          <RoomTalk game={game} />
+          <div className="order-4 min-w-0">
+            <RoomTalk game={game} />
+          </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-5">
-          <Players game={game} work={work} />
-          {game.you_are_host && <BotSettings game={game} disabled={busy} folds />}
-          {game.you_are_host ? (
-            <Options game={game} work={work} scenarios={scenarios.data ?? []} />
-          ) : (
-            <Chosen game={game} scenarios={scenarios.data ?? []} />
-          )}
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
+          <div className="order-2 min-w-0">
+            <RoomFriends game={game} />
+          </div>
+          <div className="order-5 flex min-w-0 flex-col gap-5">
+            <Players game={game} work={work} />
+            {game.you_are_host && <BotSettings game={game} disabled={busy} folds />}
+            {game.you_are_host ? (
+              <Options game={game} work={work} scenarios={scenarios.data ?? []} />
+            ) : (
+              <Chosen game={game} scenarios={scenarios.data ?? []} />
+            )}
+          </div>
         </div>
       </div>
     </Page>

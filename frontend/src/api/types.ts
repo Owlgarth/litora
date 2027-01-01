@@ -13,6 +13,11 @@ export type Comment = Schemas['CommentOut']
 export type Lesson = Omit<Schemas['LessonOut'], 'command'> & { command: Command | null }
 export type LivePlayer = Schemas['LivePlayer']
 export type LobbyTalk = Schemas['LobbyTalk']
+export type LobbyInvite = Schemas['LobbyInvite']
+export type Social = Schemas['SocialOut']
+export type Person = Schemas['PersonOut']
+export type Invite = Schemas['InviteOut']
+export type Played = Schemas['PlayedOut']
 
 export type View = Schemas['View']
 export type MapShape = Schemas['MapShape']

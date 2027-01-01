@@ -39,6 +39,16 @@ Run `./dev.sh check` before every commit. Run `./dev.sh` for the list of all com
 
 Ports and the database settings are in `.env`. If your `.env` is older than `example.env`, copy the missing lines.
 
+## Profiles
+
+Players sign up with a nickname, a username or email and a password. The server sends no email. A signed-in device can
+make a code that signs in another one, and there a new password can be set. If nobody's device is signed in any more,
+make such a code on the server:
+
+```bash
+./dev.sh hexgame device-code <login or nickname>
+```
+
 ## Tutorial and rulebook
 
 The start page has both. The tutorial is a prepared game against two bots: `backend/src/hexgame/services/tutorial.py` has

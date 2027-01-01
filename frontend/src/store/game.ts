@@ -5,6 +5,7 @@ import type {
   Game,
   Lesson,
   LivePlayer,
+  LobbyInvite,
   LobbyTalk,
   Ready,
   SeenEvent,
@@ -57,6 +58,7 @@ type State = {
   lobby: Game | null
   /** What people have written in the waiting room. */
   lobbyTalk: LobbyTalk[]
+  lobbyInvites: LobbyInvite[] // friends who were asked into the waiting room
   game: Game | null
   /** My seat. */
   seat: number
@@ -108,6 +110,7 @@ const EMPTY: State = {
   online: false,
   lobby: null,
   lobbyTalk: [],
+  lobbyInvites: [],
   game: null,
   seat: 0,
   view: null,
@@ -190,7 +193,12 @@ type Update = Extract<ServerMessage, { type: 'update' }>
 function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
   switch (message.type) {
     case 'lobby':
-      useGame.setState({ status: 'lobby', lobby: message.lobby, lobbyTalk: message.talk })
+      useGame.setState({
+        status: 'lobby',
+        lobby: message.lobby,
+        lobbyTalk: message.talk,
+        lobbyInvites: message.invites,
+      })
       break
     case 'welcome':
       received = message.seq
@@ -200,6 +208,7 @@ function receive(message: Exclude<ServerMessage, { type: 'ping' }>) {
         status: 'playing',
         lobby: null,
         lobbyTalk: [],
+        lobbyInvites: [],
         game: message.game,
         seat: message.seat,
         view: message.view,

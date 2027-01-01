@@ -46,5 +46,6 @@ async def start(db: AsyncSession, ai: AiBots, user: User, game_id: UUID) -> tupl
     )
     await store.append(db, game.id, move)
     await lobby_talk.forget(db, game.id)
+    await lobby.forget_invites(db, game.id)
     await db.refresh(game)
     return game, seats

@@ -1,12 +1,19 @@
-"""Signing in and out."""
+"""Profiles, signing in and out."""
 
 from fastapi import APIRouter, Request, Response
 
 from hexgame.api.deps import COOKIE, Db, Me, Shared
-from hexgame.api.messages import DeviceCodeIn, DeviceCodeOut, SignIn, UserOut
+from hexgame.api.messages import (
+    DeviceCodeIn,
+    DeviceCodeOut,
+    NewLogin,
+    NewProfile,
+    PasswordChange,
+    SignIn,
+    UserOut,
+)
 from hexgame.db.tables import User
 from hexgame.services import accounts
-from hexgame.services.errors import ServiceError
 
 router = APIRouter(tags=["accounts"])
 
@@ -22,15 +29,26 @@ def _set_cookie(request: Request, response: Response, token: str) -> None:
     )
 
 
-def _user(user: User) -> UserOut:
-    return UserOut(id=user.id, nickname=user.nickname)
+def _user(user: User, *, password_needed: bool) -> UserOut:
+    return UserOut(id=user.id, nickname=user.nickname, login=user.login, password_needed=password_needed)
+
+
+@router.post("/accounts", status_code=201)
+async def register(body: NewProfile, request: Request, response: Response, db: Db, services: Shared) -> UserOut:
+    with services.taken_logins.counting("LOGIN_TAKEN"):
+        user, token = await accounts.register(
+            db, body.nickname, body.login, body.password, request.headers.get("user-agent")
+        )
+    _set_cookie(request, response, token)
+    return _user(user, password_needed=True)
 
 
 @router.post("/session", status_code=201)
-async def sign_in(body: SignIn, request: Request, response: Response, db: Db) -> UserOut:
-    user, token = await accounts.sign_in(db, body.nickname, request.headers.get("user-agent"))
+async def sign_in(body: SignIn, request: Request, response: Response, db: Db, services: Shared) -> UserOut:
+    with services.wrong_passwords.counting("WRONG_LOGIN", accounts.login_key(body.login)):
+        user, token = await accounts.sign_in(db, body.login, body.password, request.headers.get("user-agent"))
     _set_cookie(request, response, token)
-    return _user(user)
+    return _user(user, password_needed=True)
 
 
 @router.delete("/session", status_code=204)
@@ -41,8 +59,22 @@ async def sign_out(request: Request, response: Response, db: Db) -> None:
 
 
 @router.get("/me")
-async def me(user: Me) -> UserOut:
-    return _user(user)
+async def me(request: Request, user: Me, db: Db) -> UserOut:
+    return _user(user, password_needed=await accounts.password_needed(db, request.cookies[COOKIE]))
+
+
+@router.put("/me/login")
+async def add_login(body: NewLogin, request: Request, user: Me, db: Db, services: Shared) -> UserOut:
+    """For a profile from before there were passwords."""
+    with services.taken_logins.counting("LOGIN_TAKEN"):
+        await accounts.add_login(db, user, body.login, body.password)
+    return _user(user, password_needed=await accounts.password_needed(db, request.cookies[COOKIE]))
+
+
+@router.put("/me/password", status_code=204)
+async def change_password(body: PasswordChange, request: Request, user: Me, db: Db, services: Shared) -> None:
+    with services.wrong_passwords.counting("WRONG_PASSWORD", user.login or ""):
+        await accounts.change_password(db, user, request.cookies[COOKIE], body.current_password, body.new_password)
 
 
 @router.post("/session/device-code", status_code=201)
@@ -55,11 +87,7 @@ async def create_device_code(user: Me) -> DeviceCodeOut:
 async def use_device_code(
     body: DeviceCodeIn, request: Request, response: Response, db: Db, services: Shared
 ) -> UserOut:
-    services.wrong_codes.check()
-    try:
+    with services.wrong_codes.counting("INVALID_CODE"):
         user, token = await accounts.use_device_code(db, body.code, request.headers.get("user-agent"))
-    except ServiceError:
-        services.wrong_codes.add()
-        raise
     _set_cookie(request, response, token)
-    return _user(user)
+    return _user(user, password_needed=False)
