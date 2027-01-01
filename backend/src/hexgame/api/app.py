@@ -3,6 +3,7 @@ import json
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.encoders import jsonable_encoder
@@ -12,6 +13,7 @@ from fastapi.responses import JSONResponse
 from hexgame.api import accounts, games, live, social, testing, tutorial
 from hexgame.api.deps import Services, Shared, same_site, services_of
 from hexgame.api.messages import ErrorOut, LiveTypes, error_body, parse_command
+from hexgame.api.page import Page
 from hexgame.api.schemas import AiBotsOut, Features
 from hexgame.db.database import Database
 from hexgame.services.ai import MOST_SEATS, AiBots
@@ -43,7 +45,8 @@ def error_answer(problem: ServiceError) -> JSONResponse:
     return JSONResponse(body.model_dump(mode="json"), status_code=problem.status)
 
 
-def create_app() -> FastAPI:
+def create_app(page: Path | None = None) -> FastAPI:
+    """With `page`, the folder of the built page, the server serves the page too."""
     app = FastAPI(
         lifespan=lifespan,
         title="Litora",
@@ -108,4 +111,6 @@ def create_app() -> FastAPI:
     if get_settings().test_tools:
         router.include_router(testing.router)
     app.include_router(router)
+    if page:  # last: it answers every address that nothing above has
+        app.mount("/", Page(directory=page), name="page")
     return app
