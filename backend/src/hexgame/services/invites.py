@@ -23,6 +23,7 @@ class Incoming:
     scenario_id: str
     vp_target: int
     open_seats: int
+    seconds_ago: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,7 +78,14 @@ async def incoming(db: AsyncSession, user: User) -> list[Incoming]:
         .scalar_subquery()
     )
     query = (
-        select(Game.id, User.nickname, Game.scenario_id, Game.rules_config, open_seats)
+        select(
+            Game.id,
+            User.nickname,
+            Game.scenario_id,
+            Game.rules_config,
+            open_seats,
+            func.extract("epoch", func.now() - Invite.created_at),
+        )
         .join(Invite, Invite.game_id == Game.id)
         .join(User, User.id == Invite.from_user_id)
         .where(
@@ -89,8 +97,8 @@ async def incoming(db: AsyncSession, user: User) -> list[Incoming]:
         .order_by(Invite.created_at.desc())
     )
     return [
-        Incoming(game_id, name, scenario_id, rules["vp_target"], count)
-        for game_id, name, scenario_id, rules, count in await db.execute(query)
+        Incoming(game_id, name, scenario_id, rules["vp_target"], count, float(ago))
+        for game_id, name, scenario_id, rules, count, ago in await db.execute(query)
     ]
 
 

@@ -197,13 +197,28 @@ class InviteOut(BaseModel):
     scenario_id: str
     vp_target: int
     open_seats: int
+    seconds_ago: float  # when the answer was sent. The clock of a device can be wrong
+
+
+class RequestOut(PersonOut):
+    seconds_ago: float
+
+
+class NoticeOut(BaseModel):
+    """Something to read and put away."""
+
+    id: UUID
+    kind: Literal["friend_accepted"]
+    nickname: str
+    seconds_ago: float
 
 
 class SocialOut(BaseModel):
     friends: list[PersonOut]
-    requests: list[PersonOut]  # they have asked me
+    requests: list[RequestOut]  # they have asked me
     sent: list[UUID]  # I have asked them
     invites: list[InviteOut]
+    notices: list[NoticeOut]
 
 
 class PlayedSeatOut(BaseModel):

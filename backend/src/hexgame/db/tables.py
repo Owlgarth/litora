@@ -60,6 +60,18 @@ class Friendship(Base):
     accepted_at: Mapped[datetime | None]
 
 
+class Notification(Base):
+    """Something to tell somebody, until they put it away."""
+
+    __tablename__ = "notifications"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    kind: Mapped[str]
+    from_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class Invite(Base):
     """A friend is asked into a waiting room."""
 

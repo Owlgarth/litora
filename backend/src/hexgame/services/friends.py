@@ -5,11 +5,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, delete, or_, select
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hexgame.db.tables import Friendship, GameSeat, Invite, User
+from hexgame.services import notices
 from hexgame.services.accounts import named
 from hexgame.services.errors import ServiceError
 
@@ -23,9 +24,14 @@ class Other:
 
 
 @dataclass(frozen=True, slots=True)
+class Request(Other):
+    seconds_ago: float
+
+
+@dataclass(frozen=True, slots=True)
 class Circle:
     friends: list[Other]
-    requests: list[Other]  # they have asked me
+    requests: list[Request]  # they have asked me
     sent: list[UUID]  # I have asked them
 
 
@@ -48,7 +54,7 @@ async def are_friends(db: AsyncSession, one: UUID, other: UUID) -> bool:
 async def circle(db: AsyncSession, user: User) -> Circle:
     """By name."""
     query = (
-        select(Friendship, User.id, User.nickname)
+        select(Friendship, User.id, User.nickname, func.extract("epoch", func.now() - Friendship.created_at))
         .join(
             User,
             or_(
@@ -60,11 +66,11 @@ async def circle(db: AsyncSession, user: User) -> Circle:
         .order_by(User.nickname, User.id)
     )
     found = Circle([], [], [])
-    for row, other_id, nickname in await db.execute(query):
+    for row, other_id, nickname, ago in await db.execute(query):
         if row.accepted_at is not None:
             found.friends.append(Other(other_id, nickname))
         elif row.addressee_id == user.id:
-            found.requests.append(Other(other_id, nickname))
+            found.requests.append(Request(other_id, nickname, float(ago)))
         else:
             found.sent.append(other_id)
     return found
@@ -99,20 +105,28 @@ async def _request(db: AsyncSession, user: User, other_id: UUID) -> bool:
         )
         return False
     if row.addressee_id == user.id and row.accepted_at is None:
-        row.accepted_at = datetime.now(UTC)
+        _befriend(db, row)
     return row.accepted_at is not None
+
+
+def _befriend(db: AsyncSession, row: Friendship) -> None:
+    """The one who asked is told."""
+    row.accepted_at = datetime.now(UTC)
+    notices.add(db, row.requester_id, "friend_accepted", row.addressee_id)
 
 
 async def accept(db: AsyncSession, user: User, other_id: UUID) -> None:
     row = await _row(db, user.id, other_id)
     if row is None or (row.accepted_at is None and row.addressee_id != user.id):
         raise ServiceError("NOT_FOUND")
-    row.accepted_at = row.accepted_at or datetime.now(UTC)
+    if row.accepted_at is None:
+        _befriend(db, row)
 
 
 async def remove(db: AsyncSession, user: User, other_id: UUID) -> None:
     """Says no to a request, takes mine back, or ends a friendship. Open invitations between the two end with it."""
     await db.execute(delete(Friendship).where(_between(user.id, other_id)))
+    await notices.forget_between(db, user.id, other_id)
     await db.execute(
         delete(Invite).where(
             or_(

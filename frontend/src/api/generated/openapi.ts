@@ -484,6 +484,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/{notice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Dismiss */
+        delete: operations["dismiss_api_v1_notifications__notice_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scenarios": {
         parameters: {
             query?: never;
@@ -1051,6 +1068,8 @@ export interface components {
             open_seats: number;
             /** Scenario Id */
             scenario_id: string;
+            /** Seconds Ago */
+            seconds_ago: number;
             /** Vp Target */
             vp_target: number;
         };
@@ -1303,6 +1322,26 @@ export interface components {
             password: components["schemas"]["NewPassword"];
         };
         Nickname: string;
+        /**
+         * NoticeOut
+         * @description Something to read and put away.
+         */
+        NoticeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "friend_accepted";
+            /** Nickname */
+            nickname: string;
+            /** Seconds Ago */
+            seconds_ago: number;
+        };
         /** OfferView */
         OfferView: {
             /** Accepted */
@@ -1534,6 +1573,18 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** RequestOut */
+        RequestOut: {
+            /** Nickname */
+            nickname: string;
+            /** Seconds Ago */
+            seconds_ago: number;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
         /** ResyncMessage */
         ResyncMessage: {
             /** After Seq */
@@ -1689,8 +1740,10 @@ export interface components {
             friends: components["schemas"]["PersonOut"][];
             /** Invites */
             invites: components["schemas"]["InviteOut"][];
+            /** Notices */
+            notices: components["schemas"]["NoticeOut"][];
             /** Requests */
-            requests: components["schemas"]["PersonOut"][];
+            requests: components["schemas"]["RequestOut"][];
             /** Sent */
             sent: string[];
         };
@@ -2791,6 +2844,35 @@ export interface operations {
                 "application/json": components["schemas"]["PasswordChange"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    dismiss_api_v1_notifications__notice_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

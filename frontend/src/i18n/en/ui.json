@@ -673,5 +673,19 @@
     "target_other": "{{count}} points to win",
     "seats_one": "{{count}} open seat",
     "seats_other": "{{count}} open seats"
+  },
+  "notices": {
+    "title": "Notifications",
+    "box": {
+      "games": "Game invites",
+      "friends": "Friends",
+      "messages": "Messages"
+    },
+    "empty": {
+      "games": "No game invites.",
+      "friends": "Nothing new from friends.",
+      "messages": "Messages are in development. Here you will hear from us, for example about updates."
+    },
+    "accepted": "{{name}} accepted your friend request"
   }
 }

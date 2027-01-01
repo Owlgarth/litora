@@ -42,7 +42,8 @@ Ports and the database settings are in `.env`. If your `.env` is older than `exa
 ## Profiles
 
 Players sign up with a username, an email and a password, and sign in with the email and the password. Others see only
-the username. Each username is used once, and friends can be asked by it. The server sends no email. A signed-in device can
+the username. Each username is used once, and friends can be asked by it. Invitations, friend requests and news of an accepted one are
+under the bell at the top of every page outside a game. The server sends no email. A signed-in device can
 make a code that signs in another one, and there a new password can be set. Such a code works once, for 2 minutes, and
 can be deleted before. If nobody's device is signed in any more, make one on the server, which works for 10 minutes:
 

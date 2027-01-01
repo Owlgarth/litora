@@ -333,6 +333,11 @@ async def profiles(server: Server) -> None:
     expect("passwords and emails in the log", [word for word in secret if word in log], [])
 
 
+def _people(requests: list[Json]) -> list[Json]:
+    """Without the time, which is different in each run."""
+    return [{"user_id": one["user_id"], "nickname": one["nickname"]} for one in requests]
+
+
 async def friends(server: Server) -> None:
     anna, ben = await Person(server, "Anna").sign_in(), await Person(server, "Ben").sign_in()
     cleo = await Person(server, "Cleo").sign_in()
@@ -346,11 +351,19 @@ async def friends(server: Server) -> None:
     await anna.do("POST", "/friends", {"user_id": ben.id}, status=204)  # twice is once
     expect("Anna waits", (await anna.do("GET", "/social"))["sent"], [ben.id])
     asked = await ben.do("GET", "/social")
-    expect("Ben is asked", asked["requests"], [{"user_id": anna.id, "nickname": "Anna"}])
+    expect("Ben is asked", _people(asked["requests"]), [{"user_id": anna.id, "nickname": "Anna"}])
     expect("no emails", anna.email in json.dumps(asked) or anna.email in json.dumps(seen), False)
     await anna.refused("PUT", f"/friends/{ben.id}", None, 404, "NOT_FOUND")  # only Ben can say yes
     await cleo.refused("PUT", f"/friends/{anna.id}", None, 404, "NOT_FOUND")
     await ben.do("PUT", f"/friends/{anna.id}", status=204)
+    await ben.do("PUT", f"/friends/{anna.id}", status=204)  # a second yes tells nobody anything
+    told = (await anna.do("GET", "/social"))["notices"]
+    expect("Anna is told", [(one["kind"], one["nickname"]) for one in told], [("friend_accepted", "Ben")])
+    expect("Ben is not", (await ben.do("GET", "/social"))["notices"], [])
+    await ben.do("DELETE", f"/notifications/{told[0]['id']}", status=204)  # not his to put away
+    expect("it stays", len((await anna.do("GET", "/social"))["notices"]), 1)
+    await anna.do("DELETE", f"/notifications/{told[0]['id']}", status=204)
+    expect("put away", (await anna.do("GET", "/social"))["notices"], [])
     for person, other in ((anna, ben), (ben, anna)):
         circle = await person.do("GET", "/social")
         expect(f"{person.name} has a friend", [one["user_id"] for one in circle["friends"]], [other.id])
@@ -367,11 +380,19 @@ async def friends(server: Server) -> None:
     await anna.refused("POST", "/friends/by-name", {"nickname": "anna"}, 409, "OWN_NICKNAME")
     asked = await anna.do("POST", "/friends/by-name", {"nickname": " eve żółć "})
     expect("who was asked", asked, {"user_id": eve.id, "nickname": "Eve Żółć", "friends": False})
-    expect("Eve is asked", (await eve.do("GET", "/social"))["requests"], [{"user_id": anna.id, "nickname": "Anna"}])
+    waiting = (await eve.do("GET", "/social"))["requests"]
+    expect("Eve is asked", _people(waiting), [{"user_id": anna.id, "nickname": "Anna"}])
     back = await eve.do("POST", "/friends/by-name", {"nickname": "ANNA"})
     expect("asking back is a yes", back["friends"], True)
+    told = (await anna.do("GET", "/social"))["notices"]
+    expect("who asked first is told", [one["nickname"] for one in told], ["Eve Żółć", "Ben"])
+    await anna.do("DELETE", f"/friends/{eve.id}", status=204)
+    told = (await anna.do("GET", "/social"))["notices"]
+    expect("no news of somebody removed", [one["nickname"] for one in told], ["Ben"])
+    await anna.do("POST", "/friends/by-name", {"nickname": "Eve Żółć"})
+    await eve.do("PUT", f"/friends/{anna.id}", status=204)
     expect("two friends", len((await anna.do("GET", "/social"))["friends"]), 2)
-    for _ in range(17):  # three of Anna's twenty are used
+    for _ in range(16):  # four of Anna's twenty are used
         await anna.do("POST", "/friends/by-name", {"nickname": "Ben"})
     await anna.refused("POST", "/friends/by-name", {"nickname": "Ben"}, 429, "RATE_LIMITED")
 
@@ -403,7 +424,7 @@ async def invitations(server: Server) -> None:
 
     async def mine() -> list[Json]:
         found: list[Json] = (await ben.do("GET", "/social"))["invites"]
-        return found
+        return [{key: value for key, value in one.items() if key != "seconds_ago"} for one in found]
 
     open_one, declined = {"user_id": ben.id, "declined": False}, {"user_id": ben.id, "declined": True}
     await anna.refused("POST", f"{path}/invites", {"user_id": cleo.id}, 404, "NOT_FOUND")  # not a friend

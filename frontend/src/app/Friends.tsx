@@ -7,37 +7,14 @@ import { useFriendship, useSocial } from './account'
 import { Field } from './Field'
 import { Panel, Problem } from './Page'
 
-/** My friends on the start page, and who would like to be one. */
+/** My friends on the start page. Who would like to be one is in the notifications. */
 export function Friends() {
   const { t } = useTranslation()
   const social = useSocial()
   const friendship = useFriendship()
-  const { friends = [], requests = [] } = social.data ?? {}
+  const { friends = [] } = social.data ?? {}
   return (
     <Panel title={t('friends.title')}>
-      {requests.map(({ user_id, nickname }) => (
-        <div key={user_id} data-request={nickname} className="flex flex-col gap-2 rounded-lg bg-sand p-3">
-          <b className="wrap-anywhere">{t('friends.asks', { name: nickname })}</b>
-          <div className="flex gap-2">
-            <button
-              className="main"
-              data-action="accept_friend"
-              disabled={friendship.isPending}
-              onClick={() => friendship.mutate({ userId: user_id, what: 'accept' })}
-            >
-              {t('friends.accept')}
-            </button>
-            <button
-              className="bg-sand-deep"
-              data-action="decline_friend"
-              disabled={friendship.isPending}
-              onClick={() => friendship.mutate({ userId: user_id, what: 'remove' })}
-            >
-              {t('friends.decline')}
-            </button>
-          </div>
-        </div>
-      ))}
       {friends.length > 0 && (
         <ul className="flex max-h-[40vh] flex-col gap-2 overflow-y-auto">
           {friends.map((friend) => (

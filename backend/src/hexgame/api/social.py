@@ -6,8 +6,18 @@ from uuid import UUID
 from fastapi import APIRouter
 
 from hexgame.api.deps import Db, Me, Shared
-from hexgame.api.messages import AskByName, AskedOut, AskFriend, InviteOut, PersonOut, PlayedOut, SocialOut
-from hexgame.services import friends, history, invites
+from hexgame.api.messages import (
+    AskByName,
+    AskedOut,
+    AskFriend,
+    InviteOut,
+    NoticeOut,
+    PersonOut,
+    PlayedOut,
+    RequestOut,
+    SocialOut,
+)
+from hexgame.services import friends, history, invites, notices
 
 router = APIRouter(tags=["social"])
 
@@ -18,9 +28,10 @@ async def social(user: Me, db: Db) -> SocialOut:
     circle = await friends.circle(db, user)
     return SocialOut(
         friends=[PersonOut.model_validate(asdict(one)) for one in circle.friends],
-        requests=[PersonOut.model_validate(asdict(one)) for one in circle.requests],
+        requests=[RequestOut.model_validate(asdict(one)) for one in circle.requests],
         sent=circle.sent,
         invites=[InviteOut.model_validate(asdict(one)) for one in await invites.incoming(db, user)],
+        notices=[NoticeOut.model_validate(asdict(one)) for one in await notices.waiting(db, user)],
     )
 
 
@@ -44,6 +55,11 @@ async def accept(user_id: UUID, user: Me, db: Db) -> None:
 @router.delete("/friends/{user_id}", status_code=204)
 async def remove(user_id: UUID, user: Me, db: Db) -> None:
     await friends.remove(db, user, user_id)
+
+
+@router.delete("/notifications/{notice_id}", status_code=204)
+async def dismiss(notice_id: UUID, user: Me, db: Db) -> None:
+    await notices.dismiss(db, user, notice_id)
 
 
 @router.get("/history")

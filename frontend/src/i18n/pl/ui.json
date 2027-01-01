@@ -721,5 +721,19 @@
     "seats_few": "{{count}} wolne miejsca",
     "seats_many": "{{count}} wolnych miejsc",
     "seats_other": "{{count}} wolnego miejsca"
+  },
+  "notices": {
+    "title": "Powiadomienia",
+    "box": {
+      "games": "Zaproszenia",
+      "friends": "Znajomi",
+      "messages": "Wiadomości"
+    },
+    "empty": {
+      "games": "Brak zaproszeń do gry.",
+      "friends": "Nic nowego od znajomych.",
+      "messages": "Wiadomości są w przygotowaniu. Tu będą nowości od nas, np. o aktualizacjach."
+    },
+    "accepted": "{{name}}: prośba o znajomość przyjęta"
   }
 }

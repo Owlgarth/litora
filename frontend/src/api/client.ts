@@ -72,6 +72,7 @@ export const api = {
 
   social: () => request<Social>('GET', '/social'),
   askFriend: (userId: string) => request<undefined>('POST', '/friends', { user_id: userId }),
+  dismissNotice: (id: string) => request<undefined>('DELETE', `/notifications/${id}`),
   askFriendByName: (nickname: string) => request<Asked>('POST', '/friends/by-name', { nickname }),
   acceptFriend: (userId: string) => request<undefined>('PUT', `/friends/${userId}`),
   removeFriend: (userId: string) => request<undefined>('DELETE', `/friends/${userId}`),
