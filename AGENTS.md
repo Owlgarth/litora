@@ -74,8 +74,9 @@ thinks, and holds for the whole game. What it means is up to the service.
 `POST /v1/command` with what this seat can see (the map, the position and the events so far) and the `effort` of the seat.
 It never sends names, messages or emojis. The answer is `{"command": ..., "comment": ..., "away": false}`. The command and
 the comment may be null. With `away`, the players see that the AI does not think for itself at the moment. The engine
-checks the command like that of a person. Without a good answer, the Medium bot plays. `GET /v1/status` says whether the
-service is there. `./dev.sh proof ai` checks all of it with a stand-in.
+checks the command like that of a person. Without a good answer, the Medium bot plays. When several AI bots have a trade
+offer to answer, they are all asked at the same time. `GET /v1/status` says whether the service is there.
+`./dev.sh proof ai` checks all of it with a stand-in.
 
 ## Deploy to a server
 
