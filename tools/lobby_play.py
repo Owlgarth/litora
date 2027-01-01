@@ -3,6 +3,7 @@ invitations and played games."""
 
 import asyncio
 import json
+import re
 import sys
 from collections.abc import Awaitable, Callable
 
@@ -251,9 +252,9 @@ async def talk(server: Server) -> None:
     welcome = str(await asyncio.wait_for(page.recv(), 5))
     await page.close()
     expect("the game says nothing about it", ("welcome" in welcome, "Another map" in welcome), (True, False))
-    for row in await server.rows("SELECT tablename FROM pg_tables WHERE schemaname = 'public'"):
-        name = row["tablename"]
-        found = await server.rows(f'SELECT 1 FROM "{name}" entry WHERE entry::text ~ $1', "Another map|Enough!|Line 7")
+    for name in await server.tables():
+        saved = [tuple(row) for row in await server.rows(f'SELECT * FROM "{name}"')]
+        found = [row for row in saved if re.search("Another map|Enough!|Line 7", str(row))]
         expect(f"lines in the table {name}", len(found), 0)
 
 

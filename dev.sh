@@ -26,8 +26,8 @@ Tools
 Quality
   lint                Format the code and fix what can be fixed
   check [--all]       Check format, types, layers, names and the engine. --all adds the database,
-                      the server and the production build
-  proof <name>        Run one proof and print its details:
+                      the server and the production build. All with a database runs on PostgreSQL and on SQLite
+  proof <name>        Run one proof and print its details. With --sqlite, a proof with a database uses SQLite:
                       layers, names, shortcuts   how the code is built
                       translations               every language has all texts
                       pictures                   every progress card has a picture of its own
@@ -38,6 +38,7 @@ Quality
                       secrets                    nobody sees what the rules keep secret
                       bots [--games 100]         bots play whole games. --bots medium,easy,easy,easy is a tournament
                       bot-examples               what the bot does in clear positions
+      database [2 3]             the database refuses impossible things, and nothing is lost when many save at once
                       lobby [2 3]                signing in and waiting rooms, all checks or some
                       live [1 4]                 whole games over real connections, with crashes
                       situations [1]             every test situation, and the testing menu
@@ -86,6 +87,7 @@ addresses() {
 db_answers() { (exec 3<>"/dev/tcp/$POSTGRES_HOST/$POSTGRES_PORT") 2>/dev/null; }
 
 start_db() {
+    [ -z "${SQLITE_FILE:-}" ] || return 0 # a file: nothing has to run
     db_answers && return 0
     docker info >/dev/null 2>&1 || die "the database needs Docker, and Docker is not running. Start Docker Desktop"
     docker compose up --detach --wait db
@@ -181,6 +183,7 @@ proof() {
         tutorial) with_db tutorial_play "${@:2}" ;;
         play) with_db screen_play "${@:2}" ;;
         ai) with_db ai_play "${@:2}" ;;
+        database) with_db database_play "${@:2}" ;;
         "" | -*) die "which proof? Run ./dev.sh for the list" ;;
         *) tool examples "$1" ;;
     esac
@@ -194,15 +197,35 @@ tool() {
 # These proofs start servers of their own, with empty databases that they delete again.
 with_db() {
     load_env
-    start_db
+    # Whatever .env says: PostgreSQL, and SQLite only with --sqlite.
+    [ "${PROOF_DATABASE:-}" = sqlite ] || SQLITE_FILE='' start_db
     tool "$@"
 }
 
+# The database of .env has the newest tables. With `--sqlite`, a new file has them.
 tables_are_current() {
     load_env
+    if [ "${1:-}" = --sqlite ]; then
+        rm -f tmp/tables.db tmp/tables.db-wal tmp/tables.db-shm
+        export SQLITE_FILE="$PWD/tmp/tables.db"
+    else
+        export SQLITE_FILE=''
+    fi
     start_db
     migrate
     backend_run hexgame migrate --check
+}
+
+# Every proof with a database. $1 is added to its name.
+database_proofs() {
+    step "database$1" proof database
+    step "lobby$1" proof lobby
+    step "live games$1" proof live
+    step "situations$1" proof situations
+    step "tutorial$1" proof tutorial
+    step "AI connection$1" proof ai
+    step "screen$1" proof play
+    step "tutorial on the screen$1" proof play tutorial
 }
 
 check() {
@@ -219,13 +242,9 @@ check() {
     [ ! -f tools/bot_games.py ] || step "bots" proof bots --games 16
     if [ "${1:-}" = "--all" ]; then
         step "tables" tables_are_current
-        [ ! -f tools/lobby_play.py ] || step "lobby" proof lobby
-        [ ! -f tools/live_play.py ] || step "live games" proof live
-        [ ! -f tools/situation_play.py ] || step "situations" proof situations
-        step "tutorial" proof tutorial
-        step "AI connection" proof ai
-        [ ! -f tools/screen_play.py ] || step "screen" proof play
-        step "tutorial on the screen" proof play tutorial
+        PROOF_DATABASE='' database_proofs ""
+        step "tables (SQLite)" tables_are_current --sqlite
+        PROOF_DATABASE=sqlite database_proofs " (SQLite)"
     fi
     if [ -f frontend/package.json ]; then
         step "names" proof names
@@ -260,7 +279,7 @@ case "$command" in
     down) down ;;
     db)
         load_env
-        if [ "${1:-}" = stop ]; then docker compose stop db; else start_db; fi
+        if [ "${1:-}" = stop ]; then docker compose stop db; else SQLITE_FILE='' start_db; fi
         ;;
     backend)
         load_env
@@ -285,7 +304,14 @@ case "$command" in
         frontend_run lint
         ;;
     check) check "$@" ;;
-    proof) proof "$@" ;;
+    proof)
+        # --sqlite may stand anywhere. The proof itself must not get it: it would read it as the number of a check.
+        for arg in "$@"; do
+            shift
+            if [ "$arg" = --sqlite ]; then export PROOF_DATABASE=sqlite; else set -- "$@" "$arg"; fi
+        done
+        proof "$@"
+        ;;
     look)
         load_env
         frontend_run exec node scripts/look.mjs "$@"

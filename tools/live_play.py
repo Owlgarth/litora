@@ -9,7 +9,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import suppress
 
 from bot_games import choose_command, seats_to_ask
-from server import Failed, Json, Person, Server, expect, run_checks
+from server import Failed, Json, Person, Server, expect, numbers, run_checks
 from websockets.asyncio.client import ClientConnection
 from websockets.exceptions import ConnectionClosed
 
@@ -111,7 +111,9 @@ async def new_game(server: Server, people: int = 2, level: str = "easy", **optio
         await persons[1].refused("POST", f"{path}/start", None, 403, "FORBIDDEN")
     await persons[0].do("POST", f"{path}/start")
     if limits := getattr(server, "limits", None):
-        await server.rows("UPDATE games SET timers = timers || $1::jsonb", json.dumps(limits))
+        for row in await server.rows("SELECT id, timers FROM games"):
+            timers = json.dumps(json.loads(row["timers"]) | limits)
+            await server.rows("UPDATE games SET timers = $1 WHERE id = $2", timers, row["id"])
     return [Player(person, game["id"], seat) for seat, person in enumerate(persons)]
 
 
@@ -137,7 +139,7 @@ async def start_is_saved(server: Server) -> None:
     expect("the first event", events[0]["type"], "GameCreated")
     decks = next(event for event in events if event["type"] == "DecksShuffled")
     expect("everybody learns only the size of the decks", list(json.loads(decks["public_payload"])), ["counts"])
-    expect("nobody may see the order of the cards", decks["visible_to"], [])
+    expect("nobody may see the order of the cards", numbers(decks["visible_to"]), [])
     checked = await asyncio.to_thread(server.run, "check-game", game["id"])
     expect("hexgame check-game", checked.stdout.strip(), "1 moves, 0 problems")
     shown = await asyncio.to_thread(server.run, "show-game", game["id"], "--step", "0")
@@ -176,7 +178,7 @@ async def whole_game(server: Server) -> None:
     count = (await server.rows("SELECT count(*) FROM moves"))[0][0]
     expect("no gap between the moves", count, row["head_step"] + 1)
     expect("no gap between the events", (await server.rows("SELECT count(*) FROM events"))[0][0], row["head_seq"])
-    failed = await server.rows("SELECT count(*) FROM moves WHERE (actor_meta->>'fallback')::boolean")
+    failed = await server.rows("SELECT count(*) FROM moves WHERE CAST(actor_meta->>'fallback' AS boolean)")
     expect("bots that failed", failed[0][0], 0)
     checked = await asyncio.to_thread(server.run, "check-game", anna.game)
     if checked.returncode or f"{count} moves, 0 problems" not in checked.stdout:
@@ -480,7 +482,7 @@ async def nothing_leaks(server: Server) -> None:
     secret = {
         (row["seq"], row["type"]): json.loads(row["payload"])
         for row in await server.rows("SELECT seq, type, payload, visible_to FROM events WHERE visible_to IS NOT NULL")
-        if 0 not in row["visible_to"]
+        if 0 not in numbers(row["visible_to"])
     }
     seen = {(event["seq"], event["type"]): event["payload"] for event in anna.events}
     checked = 0

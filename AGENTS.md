@@ -51,6 +51,19 @@ can be deleted before. If nobody's device is signed in any more, make one on the
 ./dev.sh hexgame device-code <email or username>
 ```
 
+## Database
+
+PostgreSQL, unless `.env` gives the full path of a file in `SQLITE_FILE`: then everything is saved in this one SQLite
+file, and Docker is not needed. The server has to work with both.
+
+- A change of the tables needs a step in `backend/src/hexgame/db/migrations/versions/` for PostgreSQL and one with the
+  same number in `versions_sqlite/`, with the same rules and guards.
+- SQLite has no row locks. There, the server runs one transaction at a time: never open a transaction while another one
+  of the same request is still open.
+- `./dev.sh proof --sqlite <name>` runs a proof with a database on SQLite. `./dev.sh proof database` checks that the
+  database refuses impossible things and that nothing is lost when many save at once. `./dev.sh check --all` runs every
+  proof with a database on both.
+
 ## Tutorial and rulebook
 
 The start page has both. The tutorial is a prepared game against two bots: `backend/src/hexgame/services/tutorial.py` has

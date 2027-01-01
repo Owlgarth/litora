@@ -11,9 +11,9 @@ from typing import Literal, get_args
 from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from hexgame.db.database import insert_into
 from hexgame.db.tables import TableMessage, TableReaction
 from hexgame.services.errors import ServiceError
 
@@ -134,9 +134,8 @@ class Table:
                 await db.delete(row)
             return
         new = {"emoji": reaction.emoji, "at_seq": reaction.seq}
-        await db.execute(
-            insert(TableReaction).values(**key, **new).on_conflict_do_update(index_elements=list(key), set_=new)
-        )
+        query = insert_into(db, TableReaction).values(**key, **new)
+        await db.execute(query.on_conflict_do_update(index_elements=list(key), set_=new))
 
     def add(self, entry: Entry) -> None:
         if isinstance(entry, Reaction):
