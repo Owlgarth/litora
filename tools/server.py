@@ -29,6 +29,8 @@ PASSWORD = os.environ.get("POSTGRES_PASSWORD", "hexgame")
 
 type Json = dict[str, Any]
 
+PASSWORD_OF_ALL = "a-password-for-proofs"  # of the profiles that the proofs make
+
 # Whatever .env says, a proof asks no real AI service.
 NO_SERVICE = {"AI_BOTS_URL": "", "AI_BOTS_KEY": ""}
 
@@ -153,10 +155,20 @@ class Person:
 
     def __init__(self, server: Server, name: str) -> None:
         self.server, self.name = server, name
+        self.email = f"{''.join(name.split())}-{uuid.uuid4().hex[:8]}@example.org".lower()
+        self.id = ""
         self.http = httpx.AsyncClient(base_url=f"{server.url}/api/v1", timeout=20)
 
     async def sign_in(self) -> "Person":
-        await self.do("POST", "/session", {"nickname": self.name}, status=201)
+        """With a new profile. A check with several games uses a name again, and each name is used only once."""
+        body = {"nickname": self.name, "email": self.email, "password": PASSWORD_OF_ALL}
+        answer = await self.http.post("/accounts", json=body)
+        if answer.status_code == 409 and answer.json()["error"]["code"] == "NICKNAME_TAKEN":
+            body["nickname"] = f"{self.name.strip()} {uuid.uuid4().hex[:4]}"
+            answer = await self.http.post("/accounts", json=body)
+        if answer.status_code != 201:
+            raise Failed(f"{self.name}: POST /accounts gives {answer.status_code}: {answer.text[:300]}")
+        self.id = answer.json()["id"]
         return self
 
     async def do(self, method: str, path: str, body: Json | None = None, status: int | None = None) -> Any:

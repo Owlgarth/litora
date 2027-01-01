@@ -12,7 +12,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from hexgame.db.database import Database
 from hexgame.db.tables import User
-from hexgame.services.accounts import WrongCodes, user_of
+from hexgame.services.accounts import (
+    NAME_REQUESTS_LIMIT,
+    NAME_REQUESTS_OF_ALL,
+    TAKEN_EMAILS_LIMIT,
+    WRONG_CODES_LIMIT,
+    WRONG_PASSWORDS_LIMIT,
+    WRONG_PASSWORDS_OF_ALL,
+    Tries,
+    user_of,
+)
 from hexgame.services.ai import AiBots
 from hexgame.services.errors import ServiceError
 from hexgame.services.live import LiveGames
@@ -29,7 +38,10 @@ class Services:
     db: Database
     games: LiveGames
     ai: AiBots
-    wrong_codes: WrongCodes = field(default_factory=WrongCodes)
+    wrong_codes: Tries = field(default_factory=lambda: Tries(WRONG_CODES_LIMIT, WRONG_CODES_LIMIT))
+    wrong_passwords: Tries = field(default_factory=lambda: Tries(WRONG_PASSWORDS_LIMIT, WRONG_PASSWORDS_OF_ALL))
+    taken_emails: Tries = field(default_factory=lambda: Tries(TAKEN_EMAILS_LIMIT, TAKEN_EMAILS_LIMIT))
+    name_requests: Tries = field(default_factory=lambda: Tries(NAME_REQUESTS_LIMIT, NAME_REQUESTS_OF_ALL))
     rooms: Rooms = field(default_factory=Rooms)
     talk_speed: Speed = field(default_factory=Speed)  # in the waiting rooms
 

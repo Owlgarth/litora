@@ -16,6 +16,7 @@
 //   data-log, data-messages   the buttons of the log and of the messages, with the number of what is new
 //   data-info                 the button of the window about the game, with data-turn, data-who and data-fact
 import { chromium } from '@playwright/test'
+import { signUp } from './profile.mjs'
 
 export const BASE = `http://localhost:${process.env.UI_PORT}`
 // The order in which players see their cards. Written down here on purpose, not taken from the page.
@@ -92,8 +93,7 @@ export class Robot {
     const [width, height] = size.split('x').map(Number)
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch })
     context.setDefaultTimeout(8000)
-    const answer = await context.request.post(`${BASE}/api/v1/session`, { data: { nickname: name } })
-    if (!answer.ok()) throw new Error(`sign-in: ${answer.status()}`)
+    await signUp(context, BASE, name)
     const robot = new Robot(await context.newPage(), numbers(seed))
     robot.touch = touch
     return robot

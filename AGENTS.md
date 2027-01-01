@@ -39,6 +39,18 @@ Run `./dev.sh check` before every commit. Run `./dev.sh` for the list of all com
 
 Ports and the database settings are in `.env`. If your `.env` is older than `example.env`, copy the missing lines.
 
+## Profiles
+
+Players sign up with a username, an email and a password, and sign in with the email and the password. Others see only
+the username. Each username is used once, and friends can be asked by it. Invitations, friend requests and news of an accepted one are
+under the bell at the top of every page outside a game. The server sends no email. A signed-in device can
+make a code that signs in another one, and there a new password can be set. Such a code works once, for 2 minutes, and
+can be deleted before. If nobody's device is signed in any more, make one on the server, which works for 10 minutes:
+
+```bash
+./dev.sh hexgame device-code <email or username>
+```
+
 ## Tutorial and rulebook
 
 The start page has both. The tutorial is a prepared game against two bots: `backend/src/hexgame/services/tutorial.py` has

@@ -18,6 +18,8 @@ def main() -> int:
     show_game = commands.add_parser("show-game", help="list the moves of a saved game")
     show_game.add_argument("game", type=UUID)
     show_game.add_argument("--step", type=int, help="show the whole position after this move")
+    device = commands.add_parser("device-code", help="a code that signs somebody in, when no device of theirs is")
+    device.add_argument("who", help="the email, or the username of the profile")
     args = parser.parse_args()
     if args.command == "version":
         print(f"engine {ENGINE_VERSION}")
@@ -44,4 +46,8 @@ def main() -> int:
         from hexgame.cli.games import show_game as show_saved
 
         return asyncio.run(show_saved(args.game, args.step))
+    if args.command == "device-code":
+        from hexgame.cli.accounts import device_code
+
+        return asyncio.run(device_code(args.who))
     return 0

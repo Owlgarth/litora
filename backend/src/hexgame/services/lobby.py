@@ -10,7 +10,7 @@ from sqlalchemy import delete, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hexgame.bots.runner import OFFERS_PER_TURN
-from hexgame.db.tables import Game, GameSeat, User
+from hexgame.db.tables import Game, GameSeat, Invite, User
 from hexgame.engine.scenario import Scenario, load_scenario
 from hexgame.engine.version import ENGINE_VERSION
 from hexgame.services.accounts import CODE_LETTERS, new_code
@@ -144,6 +144,11 @@ async def join(db: AsyncSession, user: User, code: str, number: int | None) -> t
     game_id = await db.scalar(select(Game.id).where(Game.invite_code == typed))
     if game_id is None:
         raise ServiceError("INVALID_CODE")
+    return await join_game(db, user, game_id, number)
+
+
+async def join_game(db: AsyncSession, user: User, game_id: uuid.UUID, number: int | None) -> tuple[Game, Seats]:
+    """By the code or by an invitation."""
     game, seats = await load(db, game_id)
     if any(seat.user_id == user.id for seat in seats):
         return game, seats
@@ -151,6 +156,7 @@ async def join(db: AsyncSession, user: User, code: str, number: int | None) -> t
     if all(seat.controller != "open" for seat in seats):
         raise ServiceError("GAME_FULL")
     _sit_down(_open_at(seats, number), user, _free_color(seats))
+    await db.execute(delete(Invite).where(Invite.game_id == game.id, Invite.to_user_id == user.id))
     await _saved(db, game)
     return game, seats
 
@@ -263,6 +269,13 @@ async def _saved(db: AsyncSession, game: Game) -> None:
     game.updated_at = func.now()
     await db.flush()
     await db.refresh(game)
+    open_seat = select(GameSeat.seat).where(GameSeat.game_id == game.id, GameSeat.controller == "open")
+    if await db.scalar(open_seat.limit(1)) is None:
+        await forget_invites(db, game.id)
+
+
+async def forget_invites(db: AsyncSession, game_id: uuid.UUID) -> None:
+    await db.execute(delete(Invite).where(Invite.game_id == game_id))
 
 
 def _use_map(game: Game, name: str) -> None:

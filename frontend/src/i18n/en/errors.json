@@ -1,7 +1,7 @@
 {
   "INTERNAL": "Something went wrong. Please try again.",
   "INVALID_PARAMS": "This is not possible.",
-  "NOT_AUTHENTICATED": "Please enter your name first.",
+  "NOT_AUTHENTICATED": "Please sign in first.",
   "FORBIDDEN": "Only the host can do this.",
   "NOT_FOUND": "This game does not exist.",
   "NOT_IN_GAME": "You are not in this game.",
@@ -26,5 +26,14 @@
   "CARD_NOT_PLAYABLE": "This card would do nothing now.",
   "TRADE_NO_LONGER_VALID": "This offer is no longer open.",
   "AI_UNAVAILABLE": "The AI cannot play at the moment.",
-  "TUTORIAL_OTHER_MOVE": "The tutorial asks for something else now."
+  "TUTORIAL_OTHER_MOVE": "The tutorial asks for something else now.",
+  "WRONG_LOGIN": "The email or the password is wrong.",
+  "WRONG_PASSWORD": "The current password is wrong.",
+  "INVITE_GONE": "This invitation is no longer open.",
+  "NICKNAME_TAKEN": "This username is taken. Choose another one.",
+  "UNKNOWN_NICKNAME": "Nobody has this username.",
+  "OWN_NICKNAME": "This is your own username.",
+  "EMAIL_TAKEN": "There is already a profile with this email.",
+  "INVALID_EMAIL": "Write an email address, like name@example.com.",
+  "INVALID_USERNAME": "A username cannot have @ in it: others see it."
 }

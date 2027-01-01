@@ -24,6 +24,8 @@ class User(Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
     nickname: Mapped[str]
+    email: Mapped[str | None] = mapped_column(unique=True)  # written in small letters. Only its owner ever sees it
+    password_hash: Mapped[str | None]
     locale: Mapped[str] = mapped_column(server_default="en")
     settings: Mapped[dict[str, Any]] = mapped_column(server_default="{}")
     device_code_hash: Mapped[bytes | None] = mapped_column(unique=True)
@@ -44,6 +46,42 @@ class AuthSession(Base):
     last_seen_at: Mapped[datetime] = mapped_column(server_default=func.now())
     expires_at: Mapped[datetime]
     revoked_at: Mapped[datetime | None]
+    by_code: Mapped[bool] = mapped_column(server_default="false", default=False)  # signed in with a device code
+
+
+class Friendship(Base):
+    """One request. Without accepted_at, the other person has not answered yet."""
+
+    __tablename__ = "friendships"
+
+    requester_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    addressee_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    accepted_at: Mapped[datetime | None]
+
+
+class Notification(Base):
+    """Something to tell somebody, until they put it away."""
+
+    __tablename__ = "notifications"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    kind: Mapped[str]
+    from_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Invite(Base):
+    """A friend is asked into a waiting room."""
+
+    __tablename__ = "invites"
+
+    game_id: Mapped[UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), primary_key=True)
+    to_user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    from_user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    declined_at: Mapped[datetime | None]
 
 
 class Game(Base):

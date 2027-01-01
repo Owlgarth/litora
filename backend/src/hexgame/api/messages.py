@@ -54,8 +54,43 @@ class Strict(BaseModel):
 # --- Requests ---
 
 
-class SignIn(Strict):
+# A password is not cut at the ends: spaces belong to it. The longest one keeps the work for each guess small.
+type Email = Annotated[str, StringConstraints(strip_whitespace=True, max_length=254)]
+type NewPassword = Annotated[str, StringConstraints(min_length=8, max_length=128)]
+type Password = Annotated[str, StringConstraints(max_length=128)]
+
+
+class NewProfile(Strict):
     nickname: Nickname
+    email: Email
+    password: NewPassword
+
+
+class SignIn(Strict):
+    email: Email
+    password: Password
+
+
+class NewEmail(Strict):
+    email: Email
+    password: NewPassword
+
+
+class PasswordChange(Strict):
+    current_password: Password | None = None  # not needed right after a device code
+    new_password: NewPassword
+
+
+class AskFriend(Strict):
+    user_id: UUID
+
+
+class AskByName(Strict):
+    nickname: Nickname
+
+
+class NewInvite(Strict):
+    user_id: UUID
 
 
 class DeviceCodeIn(Strict):
@@ -137,13 +172,85 @@ class ErrorOut(BaseModel):
 
 
 class UserOut(BaseModel):
+    """The person who asks. Nobody else gets this: it has the email."""
+
     id: UUID
     nickname: str
+    email: str | None  # None: signed in with only a nickname, before there were passwords
+    password_needed: bool  # False: a new password needs no old one
+
+
+class PersonOut(BaseModel):
+    """Another person."""
+
+    user_id: UUID
+    nickname: str
+
+
+class AskedOut(PersonOut):
+    friends: bool  # they had asked me already, so this was a yes
+
+
+class InviteOut(BaseModel):
+    game_id: UUID
+    from_name: str
+    scenario_id: str
+    vp_target: int
+    open_seats: int
+    seconds_ago: float  # when the answer was sent. The clock of a device can be wrong
+
+
+class RequestOut(PersonOut):
+    seconds_ago: float
+
+
+class NoticeOut(BaseModel):
+    """Something to read and put away."""
+
+    id: UUID
+    kind: Literal["friend_accepted"]
+    nickname: str
+    seconds_ago: float
+
+
+class SocialOut(BaseModel):
+    friends: list[PersonOut]
+    requests: list[RequestOut]  # they have asked me
+    sent: list[UUID]  # I have asked them
+    invites: list[InviteOut]
+    notices: list[NoticeOut]
+
+
+class PlayedSeatOut(BaseModel):
+    user_id: UUID | None
+    name: str
+    you: bool
+    points: int
+    place: int
+
+
+class PlayedOut(BaseModel):
+    id: UUID
+    finished_at: datetime
+    scenario_id: str
+    is_test: bool
+    winner: bool  # False: the game was ended early
+    players: list[PlayedSeatOut]  # the best first
+
+
+class LobbyInvite(BaseModel):
+    user_id: UUID
+    declined: bool
 
 
 class DeviceCodeOut(BaseModel):
     code: str
     expires_at: datetime
+    seconds_left: float  # when the answer was sent. The clock of a device can be wrong
+
+
+class DeviceCodeState(BaseModel):
+    expires_at: datetime | None  # of the code that can still be used. The code itself is not saved anywhere
 
 
 class SeatOut(BaseModel):
@@ -154,6 +261,7 @@ class SeatOut(BaseModel):
     difficulty: str | None
     online: bool
     you: bool
+    user_id: UUID | None  # of a person, to add them as a friend
 
 
 class TimersOut(BaseModel):
@@ -314,6 +422,7 @@ class LobbyMessage(BaseModel):
     type: Literal["lobby"] = "lobby"
     lobby: GameOut
     talk: list[LobbyTalk]  # the newest ones, in order
+    invites: list[LobbyInvite]  # friends who were asked and have not come yet
 
 
 class WelcomeMessage(BaseModel):

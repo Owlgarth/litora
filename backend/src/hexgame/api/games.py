@@ -17,6 +17,7 @@ from hexgame.api.messages import (
     JoinGame,
     LobbyTalkIn,
     MySeatChange,
+    NewInvite,
     ReportIn,
     ScenarioOut,
     SeatChange,
@@ -25,7 +26,7 @@ from hexgame.db.tables import Game, GameSeat, User
 from hexgame.engine.projection import map_shape
 from hexgame.engine.scenario import hex_id
 from hexgame.engine.words import Json
-from hexgame.services import lobby, lobby_talk, start, store
+from hexgame.services import invites, lobby, lobby_talk, start, store
 from hexgame.services.ai import LEVEL as AI_LEVEL
 from hexgame.services.errors import ServiceError
 from hexgame.services.live import LiveGame
@@ -59,6 +60,7 @@ def game_out(game: Game, seats: list[GameSeat], user: User, online: set[UUID]) -
                     "difficulty": seat.bot_difficulty,
                     "online": seat.controller == "bot" or seat.user_id in online,
                     "you": seat.user_id == user.id,
+                    "user_id": seat.user_id,
                 }
                 for seat in seats
             ],
@@ -129,6 +131,25 @@ async def one_game(game_id: UUID, user: Me, db: Db, services: Shared) -> GameOut
 @router.post("/games/code/{code}/join")
 async def join(code: str, body: JoinGame, user: Me, db: Db, services: Shared) -> GameOut:
     return await _changed(db, services, user, await lobby.join(db, user, code, body.seat))
+
+
+@router.post("/games/{game_id}/invites", status_code=204)
+async def invite(game_id: UUID, body: NewInvite, user: Me, db: Db, services: Shared) -> None:
+    await invites.invite(db, user, game_id, body.user_id)
+    await db.commit()
+    await services.rooms.tell(game_id)
+
+
+@router.post("/games/{game_id}/invites/me/accept")
+async def accept_invite(game_id: UUID, user: Me, db: Db, services: Shared) -> GameOut:
+    return await _changed(db, services, user, await invites.accept(db, user, game_id))
+
+
+@router.delete("/games/{game_id}/invites/me", status_code=204)
+async def decline_invite(game_id: UUID, user: Me, db: Db, services: Shared) -> None:
+    await invites.decline(db, user, game_id)
+    await db.commit()
+    await services.rooms.tell(game_id)
 
 
 @router.patch("/games/{game_id}")

@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register */
+        post: operations["register_api_v1_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/features": {
         parameters: {
             query?: never;
@@ -19,6 +36,58 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/friends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask */
+        post: operations["ask_api_v1_friends_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/friends/by-name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask By Name */
+        post: operations["ask_by_name_api_v1_friends_by_name_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/friends/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Accept */
+        put: operations["accept_api_v1_friends__user_id__put"];
+        post?: never;
+        /** Remove */
+        delete: operations["remove_api_v1_friends__user_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -145,6 +214,57 @@ export interface paths {
         put?: never;
         /** End Game */
         post: operations["end_game_api_v1_games__game_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/games/{game_id}/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite */
+        post: operations["invite_api_v1_games__game_id__invites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/games/{game_id}/invites/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Decline Invite */
+        delete: operations["decline_invite_api_v1_games__game_id__invites_me_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/games/{game_id}/invites/me/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Invite */
+        post: operations["accept_invite_api_v1_games__game_id__invites_me_accept_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -293,6 +413,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Played */
+        get: operations["played_api_v1_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -305,6 +442,60 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add Email
+         * @description For a profile from before there were passwords.
+         */
+        put: operations["add_email_api_v1_me_email_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Password */
+        put: operations["change_password_api_v1_me_password_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/{notice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Dismiss */
+        delete: operations["dismiss_api_v1_notifications__notice_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -369,10 +560,35 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Device Code State
+         * @description So the page with the code sees when it has been used.
+         */
+        get: operations["device_code_state_api_v1_session_device_code_get"];
         put?: never;
         /** Create Device Code */
         post: operations["create_device_code_api_v1_session_device_code_post"];
+        /** Delete Device Code */
+        delete: operations["delete_device_code_api_v1_session_device_code_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/social": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Social
+         * @description The page asks for this every few seconds, so that requests and invitations appear on their own.
+         */
+        get: operations["social_api_v1_social_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -500,6 +716,30 @@ export interface components {
             max_seats: number;
             /** Reason */
             reason: ("off" | "refused" | "unavailable") | null;
+        };
+        /** AskByName */
+        AskByName: {
+            nickname: components["schemas"]["Nickname"];
+        };
+        /** AskFriend */
+        AskFriend: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** AskedOut */
+        AskedOut: {
+            /** Friends */
+            friends: boolean;
+            /** Nickname */
+            nickname: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /** BankView */
         BankView: {
@@ -665,6 +905,13 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            /** Seconds Left */
+            seconds_left: number;
+        };
+        /** DeviceCodeState */
+        DeviceCodeState: {
+            /** Expires At */
+            expires_at: string | null;
         };
         /** DiceOut */
         DiceOut: {
@@ -681,6 +928,7 @@ export interface components {
             /** Plain */
             plain: number;
         };
+        Email: string;
         /** @enum {string} */
         Emoji: "deal" | "heart" | "cheers" | "thanks" | "clap" | "smile" | "laugh" | "wink" | "cool" | "wow" | "think" | "sad" | "angry" | "revenge" | "swords" | "devil" | "watching" | "down";
         /** ErrorBody */
@@ -807,6 +1055,24 @@ export interface components {
             /** Problem */
             problem: string | null;
         };
+        /** InviteOut */
+        InviteOut: {
+            /** From Name */
+            from_name: string;
+            /**
+             * Game Id
+             * Format: uuid
+             */
+            game_id: string;
+            /** Open Seats */
+            open_seats: number;
+            /** Scenario Id */
+            scenario_id: string;
+            /** Seconds Ago */
+            seconds_ago: number;
+            /** Vp Target */
+            vp_target: number;
+        };
         /** JoinGame */
         JoinGame: {
             /** Seat */
@@ -925,8 +1191,20 @@ export interface components {
             error_code: components["schemas"]["ErrorCode"];
             server: components["schemas"]["ServerMessage"];
         };
+        /** LobbyInvite */
+        LobbyInvite: {
+            /** Declined */
+            declined: boolean;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
         /** LobbyMessage */
         LobbyMessage: {
+            /** Invites */
+            invites: components["schemas"]["LobbyInvite"][];
             lobby: components["schemas"]["GameOut"];
             /** Talk */
             talk: components["schemas"]["LobbyTalk"][];
@@ -1023,7 +1301,47 @@ export interface components {
             /** Seat */
             seat?: number | null;
         };
+        /** NewEmail */
+        NewEmail: {
+            email: components["schemas"]["Email"];
+            password: components["schemas"]["NewPassword"];
+        };
+        /** NewInvite */
+        NewInvite: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        NewPassword: string;
+        /** NewProfile */
+        NewProfile: {
+            email: components["schemas"]["Email"];
+            nickname: components["schemas"]["Nickname"];
+            password: components["schemas"]["NewPassword"];
+        };
         Nickname: string;
+        /**
+         * NoticeOut
+         * @description Something to read and put away.
+         */
+        NoticeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "friend_accepted";
+            /** Nickname */
+            nickname: string;
+            /** Seconds Ago */
+            seconds_ago: number;
+        };
         /** OfferView */
         OfferView: {
             /** Accepted */
@@ -1048,6 +1366,12 @@ export interface components {
             kind: components["schemas"]["DecisionKind"];
             payload: components["schemas"]["Json"];
         };
+        Password: string;
+        /** PasswordChange */
+        PasswordChange: {
+            current_password?: components["schemas"]["Password"] | null;
+            new_password: components["schemas"]["NewPassword"];
+        };
         /** PendingView */
         PendingView: {
             /** Count */
@@ -1057,6 +1381,19 @@ export interface components {
             kind: components["schemas"]["DecisionKind"];
             /** Seat */
             seat: number;
+        };
+        /**
+         * PersonOut
+         * @description Another person.
+         */
+        PersonOut: {
+            /** Nickname */
+            nickname: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /** @enum {string} */
         Phase: "SETUP_R1" | "SETUP_R2" | "TURN_START" | "ROLL_RESOLUTION" | "PRODUCTION" | "SEVEN" | "ACTION" | "GAME_OVER";
@@ -1097,6 +1434,40 @@ export interface components {
             param_options: {
                 [key: string]: unknown;
             };
+        };
+        /** PlayedOut */
+        PlayedOut: {
+            /**
+             * Finished At
+             * Format: date-time
+             */
+            finished_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Test */
+            is_test: boolean;
+            /** Players */
+            players: components["schemas"]["PlayedSeatOut"][];
+            /** Scenario Id */
+            scenario_id: string;
+            /** Winner */
+            winner: boolean;
+        };
+        /** PlayedSeatOut */
+        PlayedSeatOut: {
+            /** Name */
+            name: string;
+            /** Place */
+            place: number;
+            /** Points */
+            points: number;
+            /** User Id */
+            user_id: string | null;
+            /** You */
+            you: boolean;
         };
         /** PlayerPublic */
         PlayerPublic: {
@@ -1202,6 +1573,18 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** RequestOut */
+        RequestOut: {
+            /** Nickname */
+            nickname: string;
+            /** Seconds Ago */
+            seconds_ago: number;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
         /** ResyncMessage */
         ResyncMessage: {
             /** After Seq */
@@ -1287,6 +1670,8 @@ export interface components {
             online: boolean;
             /** Seat */
             seat: number;
+            /** User Id */
+            user_id: string | null;
             /** You */
             you: boolean;
         };
@@ -1333,7 +1718,8 @@ export interface components {
         };
         /** SignIn */
         SignIn: {
-            nickname: components["schemas"]["Nickname"];
+            email: components["schemas"]["Email"];
+            password: components["schemas"]["Password"];
         };
         /** SituationOut */
         SituationOut: {
@@ -1347,6 +1733,19 @@ export interface components {
             name: string;
             /** Shows */
             shows: string;
+        };
+        /** SocialOut */
+        SocialOut: {
+            /** Friends */
+            friends: components["schemas"]["PersonOut"][];
+            /** Invites */
+            invites: components["schemas"]["InviteOut"][];
+            /** Notices */
+            notices: components["schemas"]["NoticeOut"][];
+            /** Requests */
+            requests: components["schemas"]["RequestOut"][];
+            /** Sent */
+            sent: string[];
         };
         /**
          * TalkMessage
@@ -1459,8 +1858,13 @@ export interface components {
             type: "update";
             view: components["schemas"]["View"];
         };
-        /** UserOut */
+        /**
+         * UserOut
+         * @description The person who asks. Nobody else gets this: it has the email.
+         */
         UserOut: {
+            /** Email */
+            email: string | null;
             /**
              * Id
              * Format: uuid
@@ -1468,6 +1872,8 @@ export interface components {
             id: string;
             /** Nickname */
             nickname: string;
+            /** Password Needed */
+            password_needed: boolean;
         };
         /** View */
         View: {
@@ -1515,6 +1921,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    register_api_v1_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewProfile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     features_api_v1_features_get: {
         parameters: {
             query?: never;
@@ -1532,6 +1971,128 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Features"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    ask_api_v1_friends_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskFriend"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    ask_by_name_api_v1_friends_by_name_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskByName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskedOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    accept_api_v1_friends__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    remove_api_v1_friends__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {
@@ -1827,6 +2388,99 @@ export interface operations {
             };
         };
     };
+    invite_api_v1_games__game_id__invites_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewInvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    decline_invite_api_v1_games__game_id__invites_me_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    accept_invite_api_v1_games__game_id__invites_me_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     leave_api_v1_games__game_id__leave_post: {
         parameters: {
             query?: never;
@@ -2087,6 +2741,35 @@ export interface operations {
             };
         };
     };
+    played_api_v1_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayedOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     me_api_v1_me_get: {
         parameters: {
             query?: never;
@@ -2104,6 +2787,99 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserOut"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    add_email_api_v1_me_email_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewEmail"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    change_password_api_v1_me_password_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    dismiss_api_v1_notifications__notice_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {
@@ -2238,6 +3014,35 @@ export interface operations {
             };
         };
     };
+    device_code_state_api_v1_session_device_code_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceCodeState"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     create_device_code_api_v1_session_device_code_post: {
         parameters: {
             query?: never;
@@ -2254,6 +3059,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeviceCodeOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    delete_device_code_api_v1_session_device_code_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    social_api_v1_social_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialOut"];
                 };
             };
             /** @description Client Error */

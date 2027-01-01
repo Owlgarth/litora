@@ -4,18 +4,20 @@ import { Link } from 'react-router'
 import { ApiError } from '../api/client'
 import { AUTHORS } from '../art/glyphs'
 import { LanguageChoice } from './LanguageChoice'
+import { Notifications } from './Notifications'
 
 /** The frame of all pages outside of a game. `ready` means that everything on the page is there. */
 export function Page({ ready, title, children }: { ready: boolean; title?: string; children: ReactNode }) {
   const { t } = useTranslation()
   return (
     <div data-ready={ready} className="mx-auto flex min-h-full max-w-6xl flex-col gap-5 p-5">
-      <header className="flex flex-wrap items-baseline gap-x-4 text-gold">
+      <header className="relative flex flex-wrap items-baseline gap-x-4 text-gold">
         <Link to="/" className="font-title text-5xl font-bold">
           {t('app.name')}
         </Link>
         {title ? <h1 className="font-title text-2xl font-bold">{title}</h1> : <p>{t('app.tagline')}</p>}
-        <div className="ml-auto self-center text-ink">
+        <div className="ml-auto flex items-stretch gap-4 self-center text-ink">
+          <Notifications />
           <LanguageChoice />
         </div>
       </header>

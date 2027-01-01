@@ -9,7 +9,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from hexgame.api import accounts, games, live, testing, tutorial
+from hexgame.api import accounts, games, live, social, testing, tutorial
 from hexgame.api.deps import Services, Shared, same_site, services_of
 from hexgame.api.messages import ErrorOut, LiveTypes, error_body, parse_command
 from hexgame.api.schemas import AiBotsOut, Features
@@ -101,6 +101,7 @@ def create_app() -> FastAPI:
         """Only a description of the messages on /api/v1/ws/games/{id}. The browser gets its types from it."""
 
     router.include_router(accounts.router)
+    router.include_router(social.router)
     router.include_router(games.router)
     router.include_router(live.router)
     router.include_router(tutorial.router)

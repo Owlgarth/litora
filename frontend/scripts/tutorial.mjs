@@ -1,6 +1,7 @@
 // Somebody who plays the tutorial without reading: they tap only what the golden frame surrounds, and "Next".
 // Usage: ./dev.sh proof play tutorial [width]x[height] [query] [--pictures]
 import { mkdirSync } from 'node:fs'
+import { signUp } from './profile.mjs'
 import { BASE, launch } from './robot.mjs'
 
 const [size = '1600x900', query = 'motion=off'] = process.argv
@@ -43,7 +44,7 @@ async function follow(name) {
 }
 
 try {
-  await context.request.post(`${BASE}/api/v1/session`, { data: { nickname: 'Newcomer' } })
+  await signUp(context, BASE, 'Newcomer')
   const game = await (await context.request.post(`${BASE}/api/v1/tutorial/games`)).json()
   await page.goto(`${BASE}/game/${game.id}?${query}`)
   const lessons = await (await context.request.get(`${BASE}/api/v1/tutorial/lessons`)).json()
