@@ -64,7 +64,8 @@ file, and Docker is not needed. The server has to work with both.
   something was with `SecondsSince`.
 - `./dev.sh proof --sqlite <name>` runs a proof with a database on SQLite. `./dev.sh proof database` checks that the
   database refuses impossible things and that nothing is lost when many save at once. `./dev.sh check --all` runs every
-  proof with a database on both.
+  proof with a database on PostgreSQL, and the tables, `database` and `lobby` on SQLite too. After a change that could
+  behave differently there, run the others with `--sqlite`.
 
 ## Tutorial and rulebook
 

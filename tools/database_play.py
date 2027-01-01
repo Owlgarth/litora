@@ -48,6 +48,10 @@ async def guards(server: Server) -> None:
         "one person on two seats": "UPDATE game_seats SET controller = 'human', bot_difficulty = NULL, "
         "user_id = (SELECT host_user_id FROM games LIMIT 1) WHERE seat = 2",
         "a bot without a level": "UPDATE game_seats SET bot_difficulty = NULL WHERE controller = 'bot'",
+        "an effort for a bot that is no AI bot": "UPDATE game_seats SET bot_effort = 'low' WHERE controller = 'bot'",
+        "an AI bot without an effort": "UPDATE game_seats SET bot_difficulty = 'ai' WHERE controller = 'bot'",
+        "an unknown effort": "UPDATE game_seats SET bot_difficulty = 'ai', bot_effort = 'huge' "
+        "WHERE controller = 'bot'",
         "an unknown status": "UPDATE games SET status = 'sleeping'",
         "a running game that never started": "UPDATE games SET status = 'in_progress' WHERE started_at IS NULL",
         "a nickname of one letter": "UPDATE users SET nickname = 'A'",

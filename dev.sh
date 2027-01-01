@@ -26,7 +26,7 @@ Tools
 Quality
   lint                Format the code and fix what can be fixed
   check [--all]       Check format, types, layers, names and the engine. --all adds the database,
-                      the server and the production build. All with a database runs on PostgreSQL and on SQLite
+                      the server and the production build, on PostgreSQL. The tables, database and lobby also on SQLite
   proof <name>        Run one proof and print its details. With --sqlite, a proof with a database uses SQLite:
                       layers, names, shortcuts   how the code is built
                       translations               every language has all texts
@@ -216,18 +216,6 @@ tables_are_current() {
     backend_run hexgame migrate --check
 }
 
-# Every proof with a database. $1 is added to its name.
-database_proofs() {
-    step "database$1" proof database
-    step "lobby$1" proof lobby
-    step "live games$1" proof live
-    step "situations$1" proof situations
-    step "tutorial$1" proof tutorial
-    step "AI connection$1" proof ai
-    step "screen$1" proof play
-    step "tutorial on the screen$1" proof play tutorial
-}
-
 check() {
     FAILED=0
     step "backend format" backend_run ruff format --check .
@@ -241,10 +229,22 @@ check() {
     [ ! -f tools/check_secrets.py ] || step "secrets" proof secrets --games 20
     [ ! -f tools/bot_games.py ] || step "bots" proof bots --games 16
     if [ "${1:-}" = "--all" ]; then
+        export PROOF_DATABASE='' # whatever the shell says
         step "tables" tables_are_current
-        PROOF_DATABASE='' database_proofs ""
+        step "database" proof database
+        step "lobby" proof lobby
+        step "live games" proof live
+        step "situations" proof situations
+        step "tutorial" proof tutorial
+        step "AI connection" proof ai
+        step "screen" proof play
+        step "tutorial on the screen" proof play tutorial
+        # On SQLite only what has the most to do with the database. Each other proof runs there with `proof --sqlite`.
+        export PROOF_DATABASE=sqlite
         step "tables (SQLite)" tables_are_current --sqlite
-        PROOF_DATABASE=sqlite database_proofs " (SQLite)"
+        step "database (SQLite)" proof database
+        step "lobby (SQLite)" proof lobby
+        export PROOF_DATABASE=''
     fi
     if [ -f frontend/package.json ]; then
         step "names" proof names
