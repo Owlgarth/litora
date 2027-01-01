@@ -1,21 +1,84 @@
 """The tables as Python classes. The migrations create them, `hexgame migrate --check` compares both."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, ClassVar
 from uuid import UUID
 
-from sqlalchemy import BigInteger, ForeignKey, ForeignKeyConstraint, Identity, SmallInteger, Text, func
-from sqlalchemy.dialects.postgresql import ARRAY, BYTEA, JSONB, TIMESTAMP
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    DateTime,
+    Dialect,
+    Float,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Identity,
+    Integer,
+    LargeBinary,
+    SmallInteger,
+    Text,
+    TypeDecorator,
+    func,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.sql.compiler import SQLCompiler
+from sqlalchemy.sql.functions import FunctionElement, now
+
+
+class Time(TypeDecorator[datetime]):
+    """A moment. PostgreSQL keeps its time zone. SQLite drops it, so there everything is saved in UTC."""
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        if value is None or dialect.name != "sqlite":
+            return value
+        return value.astimezone(UTC).replace(tzinfo=None)
+
+    def process_result_value(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        if value is None or value.tzinfo:
+            return value
+        return value.replace(tzinfo=UTC)
+
+
+@compiles(now, "sqlite")
+def _now_for_sqlite(element: now, compiler: SQLCompiler, **options: object) -> str:
+    """`func.now()` of SQLite only counts whole seconds. This is written like the times that Time saves."""
+    return "strftime('%Y-%m-%d %H:%M:%f', 'now') || '000'"
+
+
+class SecondsSince(FunctionElement[float]):
+    """How long ago a moment was, by the clock of the database."""
+
+    type = Float()
+    inherit_cache = True
+
+
+@compiles(SecondsSince)
+def _seconds_since(element: SecondsSince, compiler: SQLCompiler, **options: Any) -> str:
+    return f"EXTRACT(epoch FROM now() - {compiler.process(element.clauses, **options)})"
+
+
+@compiles(SecondsSince, "sqlite")
+def _seconds_since_sqlite(element: SecondsSince, compiler: SQLCompiler, **options: Any) -> str:
+    return f"(julianday('now') - julianday({compiler.process(element.clauses, **options)})) * 86400.0"
+
+
+# Every column has a type for each of the two databases.
+Number64 = BigInteger().with_variant(Integer, "sqlite")  # only this one counts up by itself there
 
 
 class Base(DeclarativeBase):
     type_annotation_map: ClassVar = {
         str: Text,
-        bytes: BYTEA,
-        datetime: TIMESTAMP(timezone=True),
-        dict[str, Any]: JSONB(none_as_null=True),  # None is an empty field, not the JSON value null
-        list[int]: ARRAY(SmallInteger),
+        bytes: LargeBinary,
+        datetime: Time,
+        # None is an empty field, not the JSON value null
+        dict[str, Any]: JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql"),
+        list[int]: JSON(none_as_null=True).with_variant(ARRAY(SmallInteger), "postgresql"),
     }
 
 
@@ -188,7 +251,7 @@ class Snapshot(Base):
 class RejectedCommand(Base):
     __tablename__ = "rejected_commands"
 
-    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    id: Mapped[int] = mapped_column(Number64, Identity(always=True), primary_key=True)
     game_id: Mapped[UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"))
     at_step: Mapped[int]
     seat: Mapped[int | None] = mapped_column(SmallInteger)
@@ -205,7 +268,7 @@ class LobbyMessage(Base):
 
     __tablename__ = "lobby_messages"
 
-    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    id: Mapped[int] = mapped_column(Number64, Identity(always=True), primary_key=True)
     game_id: Mapped[UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"))
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
     text: Mapped[str]
@@ -217,7 +280,7 @@ class TableMessage(Base):
 
     __tablename__ = "table_messages"
 
-    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    id: Mapped[int] = mapped_column(Number64, Identity(always=True), primary_key=True)
     game_id: Mapped[UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"))
     seat: Mapped[int] = mapped_column(SmallInteger)
     to_seat: Mapped[int | None] = mapped_column(SmallInteger)

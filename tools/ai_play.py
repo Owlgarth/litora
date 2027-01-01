@@ -150,7 +150,7 @@ async def all_clean(server: Server, game: str, refused: int = 0) -> None:
     """No bot needed the safe default, and the saved game can be played again."""
     rows = await server.rows("SELECT error_code FROM rejected_commands WHERE actor_kind <> 'human'")
     expect("refused commands of bots", len(rows), refused)
-    failed = await server.rows("SELECT count(*) FROM moves WHERE (actor_meta->>'fallback')::boolean")
+    failed = await server.rows("SELECT count(*) FROM moves WHERE CAST(actor_meta->>'fallback' AS boolean)")
     expect("bots that failed", failed[0][0], 0)
     checked = await asyncio.to_thread(server.run, "check-game", game)
     if checked.returncode:
@@ -240,15 +240,16 @@ async def private(fake: FakeService, server: Server) -> None:
     expect("the emoji was given", (await server.rows("SELECT count(*) FROM table_reactions"))[0][0], 1)
     text = json.dumps(fake.asked)
     names = [row["display_name"] for row in await server.rows("SELECT display_name FROM game_seats")]
-    ids = [str(row["id"]) for row in await server.rows("SELECT id FROM users UNION SELECT id FROM games")]
+    rows = await server.rows("SELECT id FROM users UNION SELECT id FROM games")
+    ids = [str(uuid.UUID(str(row["id"]))) for row in rows]  # written as the server writes them
     if len(fake.asked) < 20:
         raise Failed("the service was hardly asked, so this proves nothing")
     if found := [word for word in ("Xyzzy", "swords", *names, *ids) if word in text]:
         raise Failed(f"{found} went to the service")
     expect("one name for the game", len({question["game"] for question in fake.asked}), 1)
     expect("the key", fake.keys, {f"Bearer {KEY}"})
-    tables = await server.rows("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'")
-    saved = str([await server.rows(f'SELECT * FROM "{row["table_name"]}"') for row in tables])
+    found = [await server.rows(f'SELECT * FROM "{name}"') for name in await server.tables()]
+    saved = str([[tuple(row) for row in rows] for rows in found])
     pages = json.dumps([await anna.person.do("GET", "/features"), await anna.person.do("GET", f"/games/{anna.game}")])
     if KEY in saved + pages + server.log.read_text():
         raise Failed("the key can be read somewhere")

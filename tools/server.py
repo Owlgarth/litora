@@ -1,12 +1,17 @@
 """Start a server of its own for a proof: own port, own empty database, bots that do not wait.
 
-The database server has to run (`./dev.sh db`). Nothing here touches the database of the real games.
+The database is PostgreSQL, and its server has to run (`./dev.sh db`). With PROOF_DATABASE=sqlite, it is a file in a
+folder of its own (`./dev.sh proof --sqlite <name>`). Nothing here touches the database of the real games.
 """
 
 import asyncio
+import json
 import os
+import re
+import shutil
 import signal
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -22,6 +27,7 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed
 
 BIN = Path(sys.executable).parent
+SQLITE = os.environ.get("PROOF_DATABASE") == "sqlite"
 HOST = os.environ.get("POSTGRES_HOST", "localhost")
 PORT = int(os.environ.get("POSTGRES_PORT", "5433"))
 USER = os.environ.get("POSTGRES_USER", "hexgame")
@@ -44,6 +50,25 @@ def expect(what: str, got: object, wanted: object) -> None:
         raise Failed(f"{what}: expected {wanted!r}, but it is {str(got)[:400]!r}")
 
 
+def sqlite_sql(file: Path, query: str, args: tuple[Any, ...]) -> list[Any]:
+    """The same queries as for PostgreSQL: $1 is ?1 here, and an ID is saved without hyphens."""
+    connection = sqlite3.connect(file, timeout=30, autocommit=True)
+    connection.row_factory = sqlite3.Row
+    # As database.py does it: an index on the nicknames needs it.
+    connection.create_function("lower", 1, lambda text: text and text.lower(), deterministic=True)
+    try:
+        connection.execute("PRAGMA foreign_keys = ON")
+        values = [value.hex if isinstance(value, uuid.UUID) else value for value in args]
+        return connection.execute(re.sub(r"\$(\d+)", r"?\1", query), values).fetchall()
+    finally:
+        connection.close()
+
+
+def numbers(value: Any) -> list[int]:
+    """A list of numbers from a row. SQLite has no lists, so there it is saved as JSON."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
 async def sql(database: str, query: str, *args: Any) -> list[Any]:
     connection = await asyncpg.connect(host=HOST, port=PORT, user=USER, password=PASSWORD, database=database)
     try:
@@ -64,18 +89,24 @@ class Server:
             "BOT_MIN_THINK_MS": "0",
             "BOT_MAX_THINK_MS": "0",
             "TEST_TOOLS": "true",
+            "SQLITE_FILE": "",  # whatever .env says
             **NO_SERVICE,
             "PYTHONPATH": str(Path(__file__).parent.parent / "backend" / "src"),
             **settings,
         }
         self.log = Path(tempfile.gettempdir()) / f"{self.database}.log"
+        self.folder = Path(tempfile.gettempdir()) / self.database  # only for SQLite
+        self.file = self.folder / "game.db"
+        if SQLITE:
+            self.env["SQLITE_FILE"] = str(self.file)
         self.process: subprocess.Popen[bytes] | None = None
 
     async def __aenter__(self) -> "Server":
-        try:
-            await sql("postgres", f"CREATE DATABASE {self.database}")
-        except OSError as problem:
-            raise Failed(f"the database does not answer on port {PORT}. Run: ./dev.sh db") from problem
+        if not SQLITE:
+            try:
+                await sql("postgres", f"CREATE DATABASE {self.database}")
+            except OSError as problem:
+                raise Failed(f"the database does not answer on port {PORT}. Run: ./dev.sh db") from problem
         migrated = await asyncio.to_thread(self.run, "migrate")
         if migrated.returncode:
             raise Failed(f"hexgame migrate fails:\n{migrated.stderr[-1500:]}")
@@ -108,7 +139,10 @@ class Server:
                 self.process.wait(10)
             except subprocess.TimeoutExpired:
                 self.process.kill()
-        await sql("postgres", f"DROP DATABASE IF EXISTS {self.database} WITH (FORCE)")
+        if SQLITE:
+            shutil.rmtree(self.folder, ignore_errors=True)
+        else:
+            await sql("postgres", f"DROP DATABASE IF EXISTS {self.database} WITH (FORCE)")
         text = self.log.read_text()
         self.log.unlink()
         errors = "\n".join(
@@ -120,7 +154,27 @@ class Server:
             print(f"The log of the server:\n{errors[-2000:]}")
 
     async def rows(self, query: str, *args: Any) -> list[Any]:
+        """Write only what both databases understand."""
+        if SQLITE:
+            return await asyncio.to_thread(sqlite_sql, self.file, query, args)
         return await sql(self.database, query, *args)
+
+    async def refuses(self, query: str) -> bool:
+        """Whether the database does not allow this change."""
+        try:
+            await self.rows(query)
+        except (sqlite3.IntegrityError, asyncpg.PostgresError) as problem:
+            if isinstance(problem, asyncpg.PostgresSyntaxError):
+                raise
+            return True
+        return False
+
+    async def tables(self) -> list[str]:
+        if SQLITE:
+            rows = await self.rows("SELECT name FROM sqlite_master WHERE type = 'table'")
+        else:
+            rows = await self.rows("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'")
+        return [row[0] for row in rows]
 
     def run(self, *args: str) -> subprocess.CompletedProcess[str]:
         """The command line tool, with the database of this server."""

@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Any
 
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hexgame.bots.runner import OFFERS_PER_TURN
@@ -62,9 +62,6 @@ async def load(db: AsyncSession, game_id: uuid.UUID, *, change: bool = True) -> 
     game = await db.scalar(query)
     if game is None:
         raise ServiceError("NOT_FOUND")
-    if change:
-        # While two seats swap their colours, both have the same one for a moment.
-        await db.execute(text("SET CONSTRAINTS game_seats_one_color DEFERRED"))
     seats = await db.scalars(select(GameSeat).where(GameSeat.game_id == game_id).order_by(GameSeat.seat))
     return game, list(seats)
 
@@ -171,7 +168,7 @@ async def change_mine(
     if number is not None and number != mine.seat:
         mine = await _move(db, mine, _open_at(seats, number))
     if color is not None:
-        _choose_color(seats, mine, color)
+        await _choose_color(db, seats, mine, color)
     await _saved(db, game)
     return game, seats
 
@@ -328,13 +325,24 @@ def _free_color(seats: Iterable[GameSeat]) -> str:
     return next(color for color in COLORS if color not in taken)
 
 
-def _choose_color(seats: Seats, mine: GameSeat, color: str) -> None:
+async def _choose_color(db: AsyncSession, seats: Seats, mine: GameSeat, color: str) -> None:
     for seat in seats:
         if seat is not mine and seat.color_key == color:
             if seat.controller == "human":
                 raise ServiceError("COLOR_TAKEN")
-            seat.color_key = mine.color_key  # a bot swaps with me
+            await _swap_colors(db, mine, seat)  # a bot swaps with me
+            return
     mine.color_key = color
+
+
+async def _swap_colors(db: AsyncSession, one: GameSeat, other: GameSeat) -> None:
+    """The database allows each colour only once at every moment, so one seat has none of them in between."""
+    first, second = one.color_key, other.color_key
+    other.color_key = "-"
+    await db.flush()
+    one.color_key = second
+    await db.flush()
+    other.color_key = first
 
 
 async def _move(db: AsyncSession, old: GameSeat, new: GameSeat) -> GameSeat:
