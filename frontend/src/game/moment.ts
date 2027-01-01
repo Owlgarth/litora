@@ -39,6 +39,8 @@ export type AttackMoment = Extract<Moment, { kind: 'attack' }>
 export type CardMoment = Extract<Moment, { kind: 'card' }>
 export type NoteMoment = Exclude<Moment, DiceMoment | AttackMoment | CardMoment>
 export const isCard = (moment: Moment): moment is CardMoment => moment.kind === 'card'
+/** A card that came to me has its place near my things. What anybody plays or shows lies elsewhere. */
+export const isMine = ({ seat, how }: CardMoment, me: number) => seat === me && how !== 'played'
 
 type Payload = {
   seat: number

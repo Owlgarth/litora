@@ -1367,19 +1367,35 @@
     animation: pop 0.5s 0.2s backwards;
   }
 
-  /* A progress card that somebody has played: at the right side, below the small buttons, and beside what is open there.
-     The newest card is at the right. On an upright screen it lies under the players, see below. */
-  .played {
+  /* Progress cards that are read for a moment have two places. One that somebody plays or shows: at the right side, below
+     the small buttons, and beside what is open there. The newest card is at the right. One that came to me: at the left,
+     above my progress cards. On an upright screen they lie, under the players and above my things, see below. */
+  .announced {
+    display: contents;
+  }
+  .played,
+  .received {
     position: absolute;
     z-index: 1;
+    pointer-events: none;
+  }
+  .played {
     top: calc(calc(64 * var(--u)) + var(--safe-top));
     right: calc(12 * var(--u));
     display: flex;
     align-items: flex-start;
     gap: calc(10 * var(--u));
-    pointer-events: none;
   }
-  .played > button {
+  .received {
+    bottom: calc(calc(226 * var(--u)) + var(--safe-bottom));
+    left: calc(12 * var(--u));
+  }
+  /* The box of the tutorial has the left side, so the card stands beside it. */
+  .map:has(.guide) .received {
+    left: calc((332 + 24) * var(--u));
+  }
+  .played > button,
+  .received > button {
     width: calc(214 * var(--u));
     min-width: calc(150 * var(--u));
     min-height: 0;
@@ -1393,7 +1409,56 @@
     text-align: center;
     pointer-events: auto;
   }
-  .played .progress {
+  /* On a low screen the picture of my card becomes smaller, so that the card ends below the players. */
+  .map {
+    --above: calc(330 * var(--u)); /* where up to four players end */
+  }
+  .map:has(.players li:nth-child(5)) {
+    --above: calc(405 * var(--u));
+  }
+  .map:has(.players li:nth-child(6)) {
+    --above: calc(482 * var(--u));
+  }
+  .map:has(.guide) {
+    --above: calc(76 * var(--u)); /* the card stands beside them */
+  }
+  /* Five or six players on a low, wide screen leave no room below them for the words of a card. */
+  @media (max-height: 800px) and (min-aspect-ratio: 3/2) {
+    .map:has(.players li:nth-child(5)) {
+      --above: calc(76 * var(--u));
+
+      .received {
+        left: calc((264 + 24) * var(--u));
+      }
+    }
+  }
+  .received > button {
+    max-height: calc(100dvh - var(--safe-bottom) - calc(226 * var(--u)) - var(--above) - var(--peek, 0px));
+  }
+  .received:has(> button + button) {
+    --peek: calc(40 * var(--u));
+  }
+  .received .progress .art {
+    flex: 0 1 auto;
+    min-height: calc(32 * var(--u));
+  }
+  /* Of two cards of mine, the newer lies on the older one, whose head still shows. The newer one does not move when the
+     other one comes or goes. */
+  .received > button {
+    position: relative;
+  }
+  .received > button:not(:last-child) {
+    position: absolute;
+    top: calc(-40 * var(--u));
+    bottom: calc(40 * var(--u));
+    left: calc(14 * var(--u));
+  }
+  .received > button:not(:last-child) .progress {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .played .progress,
+  .received .progress {
     flex: 1;
     min-width: 0;
   }
@@ -1403,6 +1468,37 @@
   }
   .progress .by .dot-seat {
     margin-right: calc(6 * var(--u));
+  }
+  /* Their head says at once whose card it is: dark for another player, gold for mine, like a card that I can play. */
+  .played .progress > .by,
+  .received .progress > .by {
+    align-self: stretch;
+    margin: calc(-9 * var(--u)) calc(-9 * var(--u)) 0;
+    padding: calc(7 * var(--u)) calc(6 * var(--u));
+    border-radius: calc(8 * var(--u)) calc(8 * var(--u)) 0 0;
+    font-size: max(14px, calc(19 * var(--u)));
+  }
+  .played .progress {
+    box-shadow:
+      0 0 0 calc(4 * var(--u)) var(--seat),
+      0 0 0 calc(5 * var(--u)) var(--edge),
+      0 calc(6 * var(--u)) calc(20 * var(--u)) #000a;
+  }
+  .played .progress > .by {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  .received .progress {
+    box-shadow:
+      0 0 0 calc(4 * var(--u)) #f0b429,
+      0 calc(6 * var(--u)) calc(20 * var(--u)) #000a;
+  }
+  .received .progress > .by {
+    background: linear-gradient(#f0cf86, #c79a44);
+    color: #2a1c05;
+  }
+  .received .progress > .by .dot-seat {
+    display: none;
   }
   .map:has(.offer-tray) .played {
     right: calc((330 + 24) * var(--u));
@@ -1882,9 +1978,45 @@
       flex-direction: column;
     }
     .played > button,
+    .received > button,
     .looked {
       width: calc(490 * var(--u));
       text-align: left;
+    }
+    /* My new card lies right above my things, and above a question that lies there too. */
+    .received,
+    .map:has(.guide) .received {
+      bottom: calc(var(--tall) + calc(8 * var(--u)) + var(--safe-bottom));
+      left: calc(12 * var(--u));
+    }
+    .received > button {
+      max-height: none; /* the players are at the top */
+    }
+    &:has(.asks) .map .received {
+      bottom: calc(var(--tall) + calc(88 * var(--u)) + var(--safe-bottom));
+    }
+    /* A window or a card from the log covers that place: then it lies below the cards of the others. */
+    .map:has(> .drawer:not([hidden]), .looked .progress) {
+      .announced {
+        position: absolute;
+        z-index: 1;
+        top: calc(calc(246 * var(--u)) + var(--safe-top));
+        left: calc(12 * var(--u));
+        display: flex;
+        flex-direction: column;
+        gap: calc(10 * var(--u));
+        pointer-events: none;
+      }
+      .announced > div {
+        position: relative;
+        inset: auto;
+      }
+      .received:has(> button + button) {
+        margin-top: calc(40 * var(--u));
+      }
+    }
+    .map:has(.guide):has(> .drawer:not([hidden]), .looked .progress) .announced {
+      top: calc(calc(450 * var(--u)) + var(--safe-top));
     }
     /* Below the map is room too, right above my things. A card that was played just now is above the map. */
     .looked {
@@ -1896,6 +2028,7 @@
       padding: 0 36px; /* the ✕ */
     }
     .played .progress,
+    .received .progress,
     .looked .progress {
       display: grid;
       grid-template: auto auto 1fr / calc(132 * var(--u)) minmax(0, 1fr);
@@ -1903,9 +2036,17 @@
       column-gap: calc(12 * var(--u));
     }
     .played .progress .art,
+    .received .progress .art,
     .looked .progress .art {
       grid-area: 1 / 1 / 4 / 2;
       aspect-ratio: 1;
+    }
+    .played .progress > .by,
+    .received .progress > .by {
+      grid-column: 2;
+      margin: calc(-9 * var(--u)) calc(-9 * var(--u)) 0 0;
+      border-radius: 0 calc(8 * var(--u)) 0 0;
+      text-align: center;
     }
     .info {
       grid-template-columns: 1fr 1.2fr;
