@@ -14,6 +14,8 @@ Start
   up [--lan]          Start database, server and client in the background and wait until they answer.
                       --lan: other people in your network can play too. The page does not follow changes then
   down                Stop server and client. The database keeps running
+  local [--lan]       Build the page and play on the server alone, as the installed version does: no Node server, no
+                      PostgreSQL, no Docker. Ctrl+C stops it. Its saved games are in tmp/local/
   db [stop]           Start or stop only the database. The saved games stay
   backend, frontend   Start one of them in this terminal. Both reload when a file changes
 
@@ -45,6 +47,7 @@ Quality
                       tutorial [1]               the tutorial from the first lesson to the victory, and its texts
                       play tutorial [1180x820]   the same in a browser, by somebody who follows only the golden frame
                       ai [1 4]                   the connection to a service with AI bots, with a stand-in for it
+                      local [1 3]                ./dev.sh local: the page and the saved games from one server
   look <path> [name]  Take a screenshot of a page into tmp/look/. Needs ./dev.sh up
 EOF
 }
@@ -129,6 +132,14 @@ up() {
     [ "${1:-}" != "--lan" ] || addresses | sed "s|.*|in your network: http://&:$UI_PORT|"
 }
 
+# As the installed version runs. It needs no .env: the command chooses its database and settings itself.
+local_game() {
+    (cd frontend && node_modules/.bin/vite build --outDir ../tmp/page-local --emptyOutDir >../tmp/build.log 2>&1) ||
+        { cat tmp/build.log >&2; die "the page could not be built"; }
+    cd backend
+    exec .venv/bin/hexgame local --page ../tmp/page-local --data ../tmp/local "$@"
+}
+
 down() {
     local name pid
     for name in backend frontend; do
@@ -184,6 +195,7 @@ proof() {
         play) with_db screen_play "${@:2}" ;;
         ai) with_db ai_play "${@:2}" ;;
         database) with_db database_play "${@:2}" ;;
+        local) tool local_play "${@:2}" ;; # SQLite always: it needs no database server
         "" | -*) die "which proof? Run ./dev.sh for the list" ;;
         *) tool examples "$1" ;;
     esac
@@ -237,6 +249,7 @@ check() {
         step "situations" proof situations
         step "tutorial" proof tutorial
         step "AI connection" proof ai
+        step "local game" proof local
         step "screen" proof play
         step "tutorial on the screen" proof play tutorial
         # On SQLite only what has the most to do with the database. Each other proof runs there with `proof --sqlite`.
@@ -277,6 +290,7 @@ case "$command" in
         up "$@"
         ;;
     down) down ;;
+    local) local_game "$@" ;;
     db)
         load_env
         if [ "${1:-}" = stop ]; then docker compose stop db; else SQLITE_FILE='' start_db; fi

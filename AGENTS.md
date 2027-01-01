@@ -39,6 +39,20 @@ Run `./dev.sh check` before every commit. Run `./dev.sh` for the list of all com
 
 Ports and the database settings are in `.env`. If your `.env` is older than `example.env`, copy the missing lines.
 
+## Play without the development tools
+
+```bash
+./dev.sh local
+```
+
+builds the page once and starts one server that serves it together with the game, as the installed version will. It
+needs no Node server, PostgreSQL or Docker, and prints its address. With `--lan`, others in your network can join: they
+open the address in your network, and so do you, so that the invite line shows it. Do not use it in a public network.
+Ctrl+C stops it. The saved games stay in `tmp/local/`.
+
+The command behind it is `hexgame local`. Without `--data`, it saves in the folder that the system has for the data of
+programs. `./dev.sh proof local` checks it.
+
 ## Profiles
 
 Players sign up with a username, an email and a password, and sign in with the email and the password. Others see only
