@@ -27,12 +27,13 @@
   "TRADE_NO_LONGER_VALID": "Ta oferta jest już nieaktualna.",
   "AI_UNAVAILABLE": "AI nie może teraz zagrać.",
   "TUTORIAL_OTHER_MOVE": "Samouczek prosi teraz o coś innego.",
-  "WRONG_LOGIN": "Zły login lub hasło.",
+  "WRONG_LOGIN": "Zły e-mail lub hasło.",
   "WRONG_PASSWORD": "Obecne hasło jest błędne.",
-  "LOGIN_TAKEN": "Ta nazwa lub ten e-mail są już zajęte.",
-  "INVALID_LOGIN": "Co najmniej 3 znaki, bez spacji.",
   "INVITE_GONE": "To zaproszenie jest już nieaktualne.",
-  "NICKNAME_TAKEN": "To imię jest już zajęte. Wybierz inne.",
-  "UNKNOWN_NICKNAME": "Nikt nie ma takiego imienia.",
-  "OWN_NICKNAME": "To twoje własne imię."
+  "NICKNAME_TAKEN": "Ta nazwa użytkownika jest już zajęta. Wybierz inną.",
+  "UNKNOWN_NICKNAME": "Nikt nie ma takiej nazwy użytkownika.",
+  "OWN_NICKNAME": "To twoja własna nazwa użytkownika.",
+  "EMAIL_TAKEN": "Profil z tym e-mailem już istnieje.",
+  "INVALID_EMAIL": "Wpisz adres e-mail, np. name@example.com.",
+  "INVALID_USERNAME": "Nazwa użytkownika nie może zawierać @: widzą ją inni."
 }

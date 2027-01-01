@@ -58,10 +58,10 @@ export const api = {
   features: () => request<Features>('GET', '/features'),
 
   me: () => request<User>('GET', '/me'),
-  register: (profile: { nickname: string; login: string; password: string }) =>
+  register: (profile: { nickname: string; email: string; password: string }) =>
     request<User>('POST', '/accounts', profile),
-  signIn: (who: { login: string; password: string }) => request<User>('POST', '/session', who),
-  addLogin: (who: { login: string; password: string }) => request<User>('PUT', '/me/login', who),
+  signIn: (who: { email: string; password: string }) => request<User>('POST', '/session', who),
+  addEmail: (who: { email: string; password: string }) => request<User>('PUT', '/me/email', who),
   changePassword: (passwords: { current_password: string | null; new_password: string }) =>
     request<undefined>('PUT', '/me/password', passwords),
   signOut: () => request<undefined>('DELETE', '/session'),

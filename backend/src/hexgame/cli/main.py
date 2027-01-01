@@ -19,7 +19,7 @@ def main() -> int:
     show_game.add_argument("game", type=UUID)
     show_game.add_argument("--step", type=int, help="show the whole position after this move")
     device = commands.add_parser("device-code", help="a code that signs somebody in, when no device of theirs is")
-    device.add_argument("who", help="the login, or the nickname of the profile")
+    device.add_argument("who", help="the email, or the username of the profile")
     args = parser.parse_args()
     if args.command == "version":
         print(f"engine {ENGINE_VERSION}")

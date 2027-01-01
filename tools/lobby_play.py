@@ -259,28 +259,29 @@ async def talk(server: Server) -> None:
 
 async def profiles(server: Server) -> None:
     anna, nobody = Person(server, "Anna"), Person(server, "Nobody")
-    anna.login = "Anna.Żółć@Example.org"
-    profile = {"nickname": "Anna", "login": f"  {anna.login} ", "password": "zażółć gęślą"}
+    anna.email = "Anna.Żółć@Example.org"
+    profile = {"nickname": "Anna", "email": f"  {anna.email} ", "password": "zażółć gęślą"}
     me = await anna.do("POST", "/accounts", profile, status=201)
-    expect("the login, in small letters", me["login"], "anna.żółć@example.org")
-    await nobody.refused("POST", "/accounts", profile | {"login": "another"}, 409, "NICKNAME_TAKEN")
+    expect("the email, in small letters", me["email"], "anna.żółć@example.org")
+    await nobody.refused("POST", "/accounts", profile | {"email": "another@example.org"}, 409, "NICKNAME_TAKEN")
     await nobody.refused("POST", "/accounts", profile | {"nickname": " ANNA "}, 409, "NICKNAME_TAKEN")
-    hidden = profile | {"nickname": "An\u200bna", "login": "another"}
+    hidden = profile | {"nickname": "An\u200bna", "email": "another@example.org"}
     await nobody.refused("POST", "/accounts", hidden, 409, "INVALID_PARAMS")
     other = profile | {"nickname": "Somebody"}
-    await nobody.refused("POST", "/accounts", other | {"login": anna.login.upper()}, 409, "LOGIN_TAKEN")
-    await nobody.refused("POST", "/accounts", other | {"login": "with a space"}, 409, "INVALID_LOGIN")
-    await nobody.refused("POST", "/accounts", other | {"login": "ab"}, 409, "INVALID_LOGIN")
-    await nobody.do("POST", "/accounts", other | {"login": "short", "password": "1234567"}, status=422)
+    await nobody.refused("POST", "/accounts", other | {"nickname": "me@example.org"}, 409, "INVALID_USERNAME")
+    await nobody.refused("POST", "/accounts", other | {"email": anna.email.upper()}, 409, "EMAIL_TAKEN")
+    await nobody.refused("POST", "/accounts", other | {"email": "with a space@example.org"}, 409, "INVALID_EMAIL")
+    await nobody.refused("POST", "/accounts", other | {"email": "not an address"}, 409, "INVALID_EMAIL")
+    await nobody.do("POST", "/accounts", other | {"email": "short@example.org", "password": "1234567"}, status=422)
     expect("only one user", len(await server.rows("SELECT 1 FROM users")), 1)
     stored = (await server.rows("SELECT password_hash FROM users"))[0]["password_hash"]
     expect("the password is hashed with scrypt", (stored.startswith("scrypt$"), "gęślą" in stored), (True, False))
 
-    right = {"login": anna.login.upper(), "password": "zażółć gęślą"}
+    right = {"email": anna.email.upper(), "password": "zażółć gęślą"}
     tablet = Person(server, "Tablet")
     expect("signing in", (await tablet.do("POST", "/session", right, status=201))["id"], me["id"])
-    wrong = {"login": anna.login, "password": "not this one"}
-    unknown = {"login": "nobody-at-all", "password": "not this one"}
+    wrong = {"email": anna.email, "password": "not this one"}
+    unknown = {"email": "nobody@example.org", "password": "not this one"}
     answers = [(await nobody.http.post("/session", json=body)) for body in (wrong, unknown)]
     expect("one answer for both", answers[0].json(), answers[1].json())
     expect("the answer", (answers[0].status_code, answers[0].json()["error"]["code"]), (409, "WRONG_LOGIN"))
@@ -303,33 +304,33 @@ async def profiles(server: Server) -> None:
     await phone.refused("PUT", "/me/password", {"new_password": "a fourth password"}, 409, "WRONG_PASSWORD")
 
     # Without any signed-in device, the command line tool helps.
-    printed = server.run("device-code", anna.login)
+    printed = server.run("device-code", anna.email)
     expect("the command works", printed.returncode, 0)
     await nobody.do("POST", "/session/device", {"code": printed.stdout.split()[0]})
 
-    # A profile from before there were passwords keeps everything and gets a login once.
+    # A profile from before there were passwords keeps everything and gets an email once.
     old = await Person(server, "Olga").sign_in()
     await old.do("POST", "/games", status=201)
-    await server.rows("UPDATE users SET login = NULL, password_hash = NULL WHERE nickname = 'Olga'")
-    expect("no login", (await old.do("GET", "/me"))["login"], None)
-    taken = {"login": anna.login, "password": "the password of Olga"}
-    await old.refused("PUT", "/me/login", taken, 409, "LOGIN_TAKEN")
-    added = await old.do("PUT", "/me/login", taken | {"login": "olga"})
-    expect("and now with one", (added["login"], len(await old.do("GET", "/games"))), ("olga", 1))
-    await old.refused("PUT", "/me/login", taken | {"login": "olga2"}, 403, "FORBIDDEN")
+    await server.rows("UPDATE users SET email = NULL, password_hash = NULL WHERE nickname = 'Olga'")
+    expect("no email", (await old.do("GET", "/me"))["email"], None)
+    taken = {"email": anna.email, "password": "the password of Olga"}
+    await old.refused("PUT", "/me/email", taken, 409, "EMAIL_TAKEN")
+    added = await old.do("PUT", "/me/email", taken | {"email": "olga@example.org"})
+    expect("and now with one", (added["email"], len(await old.do("GET", "/games"))), ("olga@example.org", 1))
+    await old.refused("PUT", "/me/email", taken | {"email": "olga2@example.org"}, 403, "FORBIDDEN")
 
-    # Ten wrong passwords stop one login for a while, and nobody else.
-    right = {"login": anna.login, "password": "a third password"}
+    # Ten wrong passwords stop one email for a while, and nobody else.
+    right = {"email": anna.email, "password": "a third password"}
     for _ in range(12):  # right passwords do not count
         await nobody.do("POST", "/session", right, status=201)
-    for _ in range(6):  # four wrong ones of this login are counted already
+    for _ in range(6):  # four wrong ones of this email are counted already
         await nobody.refused("POST", "/session", wrong, 409, "WRONG_LOGIN")
     await nobody.refused("POST", "/session", right, 429, "RATE_LIMITED")
-    await nobody.do("POST", "/session", {"login": "olga", "password": "the password of Olga"}, status=201)
+    await nobody.do("POST", "/session", {"email": "olga@example.org", "password": "the password of Olga"}, status=201)
 
     log = server.log.read_text().lower()
     secret = [word for word in ("password of olga", "zażółć", "a third password", "example.org", PASSWORD_OF_ALL)]
-    expect("passwords and logins in the log", [word for word in secret if word in log], [])
+    expect("passwords and emails in the log", [word for word in secret if word in log], [])
 
 
 async def friends(server: Server) -> None:
@@ -346,7 +347,7 @@ async def friends(server: Server) -> None:
     expect("Anna waits", (await anna.do("GET", "/social"))["sent"], [ben.id])
     asked = await ben.do("GET", "/social")
     expect("Ben is asked", asked["requests"], [{"user_id": anna.id, "nickname": "Anna"}])
-    expect("no logins", anna.login in json.dumps(asked) or anna.login in json.dumps(seen), False)
+    expect("no emails", anna.email in json.dumps(asked) or anna.email in json.dumps(seen), False)
     await anna.refused("PUT", f"/friends/{ben.id}", None, 404, "NOT_FOUND")  # only Ben can say yes
     await cleo.refused("PUT", f"/friends/{anna.id}", None, 404, "NOT_FOUND")
     await ben.do("PUT", f"/friends/{anna.id}", status=204)
@@ -474,7 +475,7 @@ async def history(server: Server) -> None:
             "places by points", [player["place"] for player in players], sorted(player["place"] for player in players)
         )
         expect("bots have no user", len([player for player in players if player["user_id"] is None]), 2)
-    expect("and no login", anna.login in json.dumps(await ben.do("GET", "/history")), False)
+    expect("and no email", anna.email in json.dumps(await ben.do("GET", "/history")), False)
     expect("somebody else has none", await (await Person(server, "Cleo").sign_in()).do("GET", "/history"), [])
 
 

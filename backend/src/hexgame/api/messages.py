@@ -55,24 +55,24 @@ class Strict(BaseModel):
 
 
 # A password is not cut at the ends: spaces belong to it. The longest one keeps the work for each guess small.
-type Login = Annotated[str, StringConstraints(strip_whitespace=True, max_length=254)]
+type Email = Annotated[str, StringConstraints(strip_whitespace=True, max_length=254)]
 type NewPassword = Annotated[str, StringConstraints(min_length=8, max_length=128)]
 type Password = Annotated[str, StringConstraints(max_length=128)]
 
 
 class NewProfile(Strict):
     nickname: Nickname
-    login: Login
+    email: Email
     password: NewPassword
 
 
 class SignIn(Strict):
-    login: Login
+    email: Email
     password: Password
 
 
-class NewLogin(Strict):
-    login: Login
+class NewEmail(Strict):
+    email: Email
     password: NewPassword
 
 
@@ -172,11 +172,11 @@ class ErrorOut(BaseModel):
 
 
 class UserOut(BaseModel):
-    """The person who asks. Nobody else gets this: it has the login."""
+    """The person who asks. Nobody else gets this: it has the email."""
 
     id: UUID
     nickname: str
-    login: str | None  # None: signed in with only a nickname, before there were passwords
+    email: str | None  # None: signed in with only a nickname, before there were passwords
     password_needed: bool  # False: a new password needs no old one
 
 

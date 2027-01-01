@@ -7,7 +7,7 @@ from hexgame.api.messages import (
     DeviceCodeIn,
     DeviceCodeOut,
     DeviceCodeState,
-    NewLogin,
+    NewEmail,
     NewProfile,
     PasswordChange,
     SignIn,
@@ -31,14 +31,14 @@ def _set_cookie(request: Request, response: Response, token: str) -> None:
 
 
 def _user(user: User, *, password_needed: bool) -> UserOut:
-    return UserOut(id=user.id, nickname=user.nickname, login=user.login, password_needed=password_needed)
+    return UserOut(id=user.id, nickname=user.nickname, email=user.email, password_needed=password_needed)
 
 
 @router.post("/accounts", status_code=201)
 async def register(body: NewProfile, request: Request, response: Response, db: Db, services: Shared) -> UserOut:
-    with services.taken_logins.counting("LOGIN_TAKEN"):
+    with services.taken_emails.counting("EMAIL_TAKEN"):
         user, token = await accounts.register(
-            db, body.nickname, body.login, body.password, request.headers.get("user-agent")
+            db, body.nickname, body.email, body.password, request.headers.get("user-agent")
         )
     _set_cookie(request, response, token)
     return _user(user, password_needed=True)
@@ -46,8 +46,8 @@ async def register(body: NewProfile, request: Request, response: Response, db: D
 
 @router.post("/session", status_code=201)
 async def sign_in(body: SignIn, request: Request, response: Response, db: Db, services: Shared) -> UserOut:
-    with services.wrong_passwords.counting("WRONG_LOGIN", accounts.login_key(body.login)):
-        user, token = await accounts.sign_in(db, body.login, body.password, request.headers.get("user-agent"))
+    with services.wrong_passwords.counting("WRONG_LOGIN", accounts.email_key(body.email)):
+        user, token = await accounts.sign_in(db, body.email, body.password, request.headers.get("user-agent"))
     _set_cookie(request, response, token)
     return _user(user, password_needed=True)
 
@@ -64,17 +64,17 @@ async def me(request: Request, user: Me, db: Db) -> UserOut:
     return _user(user, password_needed=await accounts.password_needed(db, request.cookies[COOKIE]))
 
 
-@router.put("/me/login")
-async def add_login(body: NewLogin, request: Request, user: Me, db: Db, services: Shared) -> UserOut:
+@router.put("/me/email")
+async def add_email(body: NewEmail, request: Request, user: Me, db: Db, services: Shared) -> UserOut:
     """For a profile from before there were passwords."""
-    with services.taken_logins.counting("LOGIN_TAKEN"):
-        await accounts.add_login(db, user, body.login, body.password)
+    with services.taken_emails.counting("EMAIL_TAKEN"):
+        await accounts.add_email(db, user, body.email, body.password)
     return _user(user, password_needed=await accounts.password_needed(db, request.cookies[COOKIE]))
 
 
 @router.put("/me/password", status_code=204)
 async def change_password(body: PasswordChange, request: Request, user: Me, db: Db, services: Shared) -> None:
-    with services.wrong_passwords.counting("WRONG_PASSWORD", user.login or ""):
+    with services.wrong_passwords.counting("WRONG_PASSWORD", user.email or ""):
         await accounts.change_password(db, user, request.cookies[COOKIE], body.current_password, body.new_password)
 
 

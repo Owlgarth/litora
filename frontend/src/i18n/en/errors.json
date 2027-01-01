@@ -27,12 +27,13 @@
   "TRADE_NO_LONGER_VALID": "This offer is no longer open.",
   "AI_UNAVAILABLE": "The AI cannot play at the moment.",
   "TUTORIAL_OTHER_MOVE": "The tutorial asks for something else now.",
-  "WRONG_LOGIN": "The login or the password is wrong.",
+  "WRONG_LOGIN": "The email or the password is wrong.",
   "WRONG_PASSWORD": "The current password is wrong.",
-  "LOGIN_TAKEN": "This username or email is taken.",
-  "INVALID_LOGIN": "Use at least 3 characters and no spaces.",
   "INVITE_GONE": "This invitation is no longer open.",
-  "NICKNAME_TAKEN": "This name is taken. Choose another one.",
-  "UNKNOWN_NICKNAME": "Nobody has this name.",
-  "OWN_NICKNAME": "This is your own name."
+  "NICKNAME_TAKEN": "This username is taken. Choose another one.",
+  "UNKNOWN_NICKNAME": "Nobody has this username.",
+  "OWN_NICKNAME": "This is your own username.",
+  "EMAIL_TAKEN": "There is already a profile with this email.",
+  "INVALID_EMAIL": "Write an email address, like name@example.com.",
+  "INVALID_USERNAME": "A username cannot have @ in it: others see it."
 }

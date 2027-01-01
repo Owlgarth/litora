@@ -1,8 +1,9 @@
-"""Who somebody is: a profile with a login and a password. A code brings the same person to a second device."""
+"""Who somebody is: a profile with an email and a password. A code brings the same person to a second device."""
 
 import asyncio
 import base64
 import hmac
+import re
 import secrets
 import unicodedata
 import uuid
@@ -26,10 +27,11 @@ DEVICE_CODE_LENGTH = timedelta(minutes=2)  # read off the screen and typed into 
 SERVER_CODE_LENGTH = timedelta(minutes=10)  # printed on the server, it first has to be sent to the person
 TRIES_PERIOD = timedelta(minutes=10)
 WRONG_CODES_LIMIT = 10
-WRONG_PASSWORDS_LIMIT, WRONG_PASSWORDS_OF_ALL = 10, 300  # for one login, and on the whole server
-TAKEN_LOGINS_LIMIT = 20  # so that nobody can ask for every name whether it has a profile
+WRONG_PASSWORDS_LIMIT, WRONG_PASSWORDS_OF_ALL = 10, 300  # for one email, and on the whole server
+TAKEN_EMAILS_LIMIT = 20  # so that nobody can ask for many addresses whether they have a profile
 NAME_REQUESTS_LIMIT, NAME_REQUESTS_OF_ALL = 20, 600  # so that nobody asks every name to be a friend
-SHORTEST_LOGIN = 3
+AN_EMAIL = re.compile(r"[^@]+@[^@]+\.[^@]+")  # no message is ever sent to it
+LONGEST_EMAIL = 254
 SCRYPT = (2**14, 8, 5)  # n, r, p: 16 MB for each guess
 
 
@@ -61,7 +63,7 @@ def _matches(password: str, stored: str) -> bool:
     return hmac.compare_digest(_derive(password, base64.b64decode(salt), int(n), int(r), int(p)), base64.b64decode(key))
 
 
-# An unknown login has to take as long as a wrong password, so there is something to compare with.
+# An unknown email has to take as long as a wrong password, so there is something to compare with.
 _NOBODY = _hash_password(secrets.token_urlsafe(32))
 
 
@@ -75,7 +77,7 @@ async def matches(password: str, stored: str | None) -> bool:
     return right and stored is not None
 
 
-# --- Logins and names ---
+# --- Emails and nicknames ---
 
 
 def tidy_nickname(nickname: str) -> str:
@@ -88,62 +90,65 @@ def named(nickname: str) -> ColumnElement[bool]:
     return and_(func.lower(User.nickname) == func.lower(tidy_nickname(nickname)), User.deleted_at.is_(None))
 
 
-def login_key(login: str) -> str:
-    """How a login is saved and compared: capital letters make no difference."""
-    return unicodedata.normalize("NFC", login.strip()).casefold()
+def email_key(email: str) -> str:
+    """How an email is saved and compared: capital letters make no difference."""
+    return unicodedata.normalize("NFC", email.strip()).casefold()
 
 
-def _new_login(login: str) -> str:
-    key = login_key(login)
+def _new_email(email: str) -> str:
+    key = email_key(email)
     # "C" are control letters and letters that cannot be seen, "Z" are all kinds of spaces.
-    if len(key) < SHORTEST_LOGIN or any(unicodedata.category(letter)[0] in "CZ" for letter in key):
-        raise ServiceError("INVALID_LOGIN")
+    unseen = any(unicodedata.category(letter)[0] in "CZ" for letter in key)
+    if unseen or len(key) > LONGEST_EMAIL or not AN_EMAIL.fullmatch(key):
+        raise ServiceError("INVALID_EMAIL")
     return key
 
 
-async def _save_login(db: AsyncSession, user: User, login: str, password: str) -> None:
-    key = _new_login(login)
-    if await db.scalar(select(User.id).where(User.login == key)):
-        raise ServiceError("LOGIN_TAKEN")
-    user.login, user.password_hash = key, await hash_password(password)
+async def _save_email(db: AsyncSession, user: User, email: str, password: str) -> None:
+    key = _new_email(email)
+    if await db.scalar(select(User.id).where(User.email == key)):
+        raise ServiceError("EMAIL_TAKEN")
+    user.email, user.password_hash = key, await hash_password(password)
     db.add(user)
     try:
         await db.flush()
     except IntegrityError as problem:  # somebody else took one of the two in this very moment
-        raise ServiceError("NICKNAME_TAKEN" if "users_nickname_idx" in str(problem.orig) else "LOGIN_TAKEN") from None
+        raise ServiceError("NICKNAME_TAKEN" if "users_nickname_idx" in str(problem.orig) else "EMAIL_TAKEN") from None
 
 
 # --- Profiles ---
 
 
 async def register(
-    db: AsyncSession, nickname: str, login: str, password: str, user_agent: str | None
+    db: AsyncSession, nickname: str, email: str, password: str, user_agent: str | None
 ) -> tuple[User, str]:
-    """A new profile. The second value is the token for the cookie. Names and logins are each used once."""
+    """A new profile. The second value is the token for the cookie. Names and emails are each used once."""
     name = tidy_nickname(nickname)
     if any(unicodedata.category(letter)[0] == "C" for letter in name):  # letters that cannot be seen
         raise ServiceError("INVALID_PARAMS", {"field": "nickname"})
+    if "@" in name:  # others see the name. Nobody should show an email by mistake
+        raise ServiceError("INVALID_USERNAME")
     if await db.scalar(select(User.id).where(named(name))):
         raise ServiceError("NICKNAME_TAKEN")
     user = User(id=uuid.uuid7(), nickname=name)
-    await _save_login(db, user, login, password)
+    await _save_email(db, user, email, password)
     return user, await start_session(db, user, user_agent)
 
 
-async def sign_in(db: AsyncSession, login: str, password: str, user_agent: str | None) -> tuple[User, str]:
-    """One answer for an unknown login and for a wrong password."""
-    user = await db.scalar(select(User).where(User.login == login_key(login), User.deleted_at.is_(None)))
+async def sign_in(db: AsyncSession, email: str, password: str, user_agent: str | None) -> tuple[User, str]:
+    """One answer for an unknown email and for a wrong password."""
+    user = await db.scalar(select(User).where(User.email == email_key(email), User.deleted_at.is_(None)))
     if not await matches(password, user.password_hash if user else None) or user is None:
         raise ServiceError("WRONG_LOGIN")
     return user, await start_session(db, user, user_agent)
 
 
-async def add_login(db: AsyncSession, user: User, login: str, password: str) -> None:
+async def add_email(db: AsyncSession, user: User, email: str, password: str) -> None:
     """For somebody who signed in with only a nickname, before there were passwords."""
     await db.refresh(user, with_for_update=True)
-    if user.login is not None:
+    if user.email is not None:
         raise ServiceError("FORBIDDEN")
-    await _save_login(db, user, login, password)
+    await _save_email(db, user, email, password)
 
 
 async def change_password(db: AsyncSession, user: User, token: str, current: str | None, new: str) -> None:

@@ -10,13 +10,13 @@ import { Page, Panel, Problem } from './Page'
 import { PlayedGames } from './PlayedGames'
 import { Profile } from './Profile'
 import { TutorialButton } from './TutorialButton'
-import { AddLogin, Welcome } from './Welcome'
+import { AddEmail, Welcome } from './Welcome'
 
 export function StartPage() {
   const { t } = useTranslation()
   const queries = useQueryClient()
   const me = useMe()
-  const signedIn = Boolean(me.data?.login)
+  const signedIn = Boolean(me.data?.email)
   const games = useQuery({ queryKey: ['games'], queryFn: api.games, enabled: signedIn })
   const features = useQuery({ queryKey: ['features'], queryFn: api.features, enabled: signedIn })
 
@@ -43,10 +43,10 @@ export function StartPage() {
       </Page>
     )
   }
-  if (!me.data.login) {
+  if (!me.data.email) {
     return (
       <Page ready>
-        <AddLogin user={me.data} />
+        <AddEmail user={me.data} />
       </Page>
     )
   }

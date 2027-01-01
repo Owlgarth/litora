@@ -9,12 +9,12 @@ from hexgame.settings import get_settings
 
 
 async def device_code(who: str) -> int:
-    """The person is named by login or by nickname. A login goes first."""
+    """The person is named by email or by nickname."""
     db = Database(get_settings().database_url)
     try:
         async with db.transaction() as session:
-            by_login = and_(User.login == accounts.login_key(who), User.deleted_at.is_(None))
-            user = await session.scalar(select(User).where(by_login))
+            by_email = and_(User.email == accounts.email_key(who), User.deleted_at.is_(None))
+            user = await session.scalar(select(User).where(by_email))
             user = user or await session.scalar(select(User).where(accounts.named(who)))
             if user is None:
                 print(f"there is nobody called {who}")

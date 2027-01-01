@@ -2,7 +2,11 @@
 import { randomUUID } from 'node:crypto'
 
 export async function signUp(context, site, name) {
-  const profile = { nickname: name, login: `${name.replace(/\s/g, '')}-${randomUUID()}`, password: randomUUID() }
+  const profile = {
+    nickname: name,
+    email: `${name.replace(/\s/g, '')}-${randomUUID()}@example.org`,
+    password: randomUUID(),
+  }
   const send = () => context.request.post(`${site}/api/v1/accounts`, { data: profile })
   let answer = await send()
   if (!answer.ok() && (await answer.json()).error?.code === 'NICKNAME_TAKEN') {

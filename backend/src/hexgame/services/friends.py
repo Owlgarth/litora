@@ -16,7 +16,7 @@ from hexgame.services.errors import ServiceError
 
 @dataclass(frozen=True, slots=True)
 class Other:
-    """Another person, as far as somebody else may know them: never the login."""
+    """Another person, as far as somebody else may know them: never the email."""
 
     user_id: UUID
     nickname: str

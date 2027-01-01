@@ -155,13 +155,13 @@ class Person:
 
     def __init__(self, server: Server, name: str) -> None:
         self.server, self.name = server, name
-        self.login = f"{''.join(name.split())}-{uuid.uuid4().hex[:8]}".lower()
+        self.email = f"{''.join(name.split())}-{uuid.uuid4().hex[:8]}@example.org".lower()
         self.id = ""
         self.http = httpx.AsyncClient(base_url=f"{server.url}/api/v1", timeout=20)
 
     async def sign_in(self) -> "Person":
         """With a new profile. A check with several games uses a name again, and each name is used only once."""
-        body = {"nickname": self.name, "login": self.login, "password": PASSWORD_OF_ALL}
+        body = {"nickname": self.name, "email": self.email, "password": PASSWORD_OF_ALL}
         answer = await self.http.post("/accounts", json=body)
         if answer.status_code == 409 and answer.json()["error"]["code"] == "NICKNAME_TAKEN":
             body["nickname"] = f"{self.name.strip()} {uuid.uuid4().hex[:4]}"

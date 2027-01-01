@@ -1,4 +1,4 @@
-"""Profiles with a login and a password, friends, and invitations to a waiting room."""
+"""Profiles with an email and a password, friends, and invitations to a waiting room."""
 
 from alembic import op
 
@@ -9,8 +9,8 @@ depends_on = None
 
 STATEMENTS = [
     # Who signed in with only a nickname before has neither of the two yet.
-    "ALTER TABLE users ADD COLUMN login text UNIQUE, ADD COLUMN password_hash text",
-    "ALTER TABLE users ADD CHECK ((login IS NULL) = (password_hash IS NULL))",
+    "ALTER TABLE users ADD COLUMN email text UNIQUE, ADD COLUMN password_hash text",
+    "ALTER TABLE users ADD CHECK ((email IS NULL) = (password_hash IS NULL))",
     "ALTER TABLE auth_sessions ADD COLUMN by_code boolean NOT NULL DEFAULT false",
     """
 CREATE TABLE friendships (
@@ -51,4 +51,4 @@ def downgrade() -> None:
     op.execute("DROP TABLE invites")
     op.execute("DROP TABLE friendships")
     op.execute("ALTER TABLE auth_sessions DROP COLUMN by_code")
-    op.execute("ALTER TABLE users DROP COLUMN login, DROP COLUMN password_hash")
+    op.execute("ALTER TABLE users DROP COLUMN email, DROP COLUMN password_hash")

@@ -447,7 +447,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/login": {
+    "/api/v1/me/email": {
         parameters: {
             query?: never;
             header?: never;
@@ -456,10 +456,10 @@ export interface paths {
         };
         get?: never;
         /**
-         * Add Login
+         * Add Email
          * @description For a profile from before there were passwords.
          */
-        put: operations["add_login_api_v1_me_login_put"];
+        put: operations["add_email_api_v1_me_email_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -911,6 +911,7 @@ export interface components {
             /** Plain */
             plain: number;
         };
+        Email: string;
         /** @enum {string} */
         Emoji: "deal" | "heart" | "cheers" | "thanks" | "clap" | "smile" | "laugh" | "wink" | "cool" | "wow" | "think" | "sad" | "angry" | "revenge" | "swords" | "devil" | "watching" | "down";
         /** ErrorBody */
@@ -1215,7 +1216,6 @@ export interface components {
             /** Text */
             text: string;
         };
-        Login: string;
         /** LongestRouteView */
         LongestRouteView: {
             /** Holder */
@@ -1282,6 +1282,11 @@ export interface components {
             /** Seat */
             seat?: number | null;
         };
+        /** NewEmail */
+        NewEmail: {
+            email: components["schemas"]["Email"];
+            password: components["schemas"]["NewPassword"];
+        };
         /** NewInvite */
         NewInvite: {
             /**
@@ -1290,15 +1295,10 @@ export interface components {
              */
             user_id: string;
         };
-        /** NewLogin */
-        NewLogin: {
-            login: components["schemas"]["Login"];
-            password: components["schemas"]["NewPassword"];
-        };
         NewPassword: string;
         /** NewProfile */
         NewProfile: {
-            login: components["schemas"]["Login"];
+            email: components["schemas"]["Email"];
             nickname: components["schemas"]["Nickname"];
             password: components["schemas"]["NewPassword"];
         };
@@ -1667,7 +1667,7 @@ export interface components {
         };
         /** SignIn */
         SignIn: {
-            login: components["schemas"]["Login"];
+            email: components["schemas"]["Email"];
             password: components["schemas"]["Password"];
         };
         /** SituationOut */
@@ -1807,16 +1807,16 @@ export interface components {
         };
         /**
          * UserOut
-         * @description The person who asks. Nobody else gets this: it has the login.
+         * @description The person who asks. Nobody else gets this: it has the email.
          */
         UserOut: {
+            /** Email */
+            email: string | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Login */
-            login: string | null;
             /** Nickname */
             nickname: string;
             /** Password Needed */
@@ -2746,7 +2746,7 @@ export interface operations {
             };
         };
     };
-    add_login_api_v1_me_login_put: {
+    add_email_api_v1_me_email_put: {
         parameters: {
             query?: never;
             header?: never;
@@ -2755,7 +2755,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NewLogin"];
+                "application/json": components["schemas"]["NewEmail"];
             };
         };
         responses: {

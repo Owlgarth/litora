@@ -24,7 +24,7 @@ class User(Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
     nickname: Mapped[str]
-    login: Mapped[str | None] = mapped_column(unique=True)  # written in small letters. Only its owner ever sees it
+    email: Mapped[str | None] = mapped_column(unique=True)  # written in small letters. Only its owner ever sees it
     password_hash: Mapped[str | None]
     locale: Mapped[str] = mapped_column(server_default="en")
     settings: Mapped[dict[str, Any]] = mapped_column(server_default="{}")

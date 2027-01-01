@@ -24,7 +24,7 @@ export function Profile({ user, testing }: { user: User; testing: boolean }) {
   const signOut = useMutation({ mutationFn: api.signOut, onSuccess: () => queries.resetQueries() })
   return (
     <Panel title={t('start.hello', { name: user.nickname })}>
-      <small className="wrap-anywhere">{t('account.signed_as', { login: user.login })}</small>
+      <small className="wrap-anywhere">{t('account.signed_as', { email: user.email })}</small>
       <button aria-expanded={changing} data-action="change_password" onClick={() => setChanging(!changing)}>
         {t('account.change_password')}
       </button>
@@ -99,7 +99,7 @@ function NewPassword({ user }: { user: User }) {
   return (
     <form className="flex flex-col gap-2" onSubmit={send}>
       {/* A password manager needs to know whose password this is. */}
-      <input type="text" name="username" autoComplete="username" value={user.login ?? ''} readOnly hidden />
+      <input type="text" name="username" autoComplete="username" value={user.email ?? ''} readOnly hidden />
       {user.password_needed && (
         <Field
           {...PASSWORD}

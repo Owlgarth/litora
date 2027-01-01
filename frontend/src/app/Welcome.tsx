@@ -9,8 +9,8 @@ import { Panel, Problem } from './Page'
 
 // As on the server
 export const SHORTEST_PASSWORD = 8
-const SHORTEST_LOGIN = 3
-const LOGIN = { maxLength: 254, autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } as const
+const AN_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+const EMAIL = { type: 'email', maxLength: 254, autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } as const
 export const PASSWORD = { type: 'password', maxLength: 128 } as const
 
 /** Nobody is signed in: with a profile, a new one, or the code of another device. */
@@ -52,18 +52,18 @@ const onSubmit = (send: () => void) => (event: FormEvent) => {
 
 function SignIn() {
   const { t } = useTranslation()
-  const [login, setLogin] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const signIn = useMutation({ mutationFn: api.signIn, onSuccess: useSignedIn() })
   return (
-    <form className="flex flex-col gap-3" onSubmit={onSubmit(() => signIn.mutate({ login, password }))}>
+    <form className="flex flex-col gap-3" onSubmit={onSubmit(() => signIn.mutate({ email, password }))}>
       <Field
-        {...LOGIN}
-        label={t('account.login')}
-        name="username"
+        {...EMAIL}
+        label={t('account.email')}
+        name="email"
         autoComplete="username"
-        value={login}
-        onChange={setLogin}
+        value={email}
+        onChange={setEmail}
       />
       <Field
         {...PASSWORD}
@@ -73,7 +73,7 @@ function SignIn() {
         value={password}
         onChange={setPassword}
       />
-      <button type="submit" className="main" disabled={signIn.isPending || !login.trim() || !password}>
+      <button type="submit" className="main" disabled={signIn.isPending || !email.trim() || !password}>
         {t('account.sign_in')}
       </button>
       <Problem error={signIn.error} />
@@ -81,22 +81,22 @@ function SignIn() {
   )
 }
 
-/** The login and the password that somebody chooses. */
-function useNewLogin() {
+/** The email and the password that somebody chooses. */
+function useNewSignIn() {
   const { t } = useTranslation()
-  const [login, setLogin] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const ready = login.trim().length >= SHORTEST_LOGIN && password.length >= SHORTEST_PASSWORD
+  const ready = AN_EMAIL.test(email.trim()) && password.length >= SHORTEST_PASSWORD
   const fields = (
     <>
       <Field
-        {...LOGIN}
-        label={t('account.login')}
-        hint={t('account.login_hint')}
-        name="username"
+        {...EMAIL}
+        label={t('account.email')}
+        hint={t('account.email_hint')}
+        name="email"
         autoComplete="username"
-        value={login}
-        onChange={setLogin}
+        value={email}
+        onChange={setEmail}
       />
       <Field
         {...PASSWORD}
@@ -109,19 +109,20 @@ function useNewLogin() {
       />
     </>
   )
-  return { login, password, ready, fields }
+  return { email, password, ready, fields }
 }
 
 function NewProfile() {
   const { t } = useTranslation()
   const [nickname, setNickname] = useState('')
-  const { login, password, ready, fields } = useNewLogin()
+  const { email, password, ready, fields } = useNewSignIn()
   const register = useMutation({ mutationFn: api.register, onSuccess: useSignedIn() })
-  const send = () => register.mutate({ nickname: nickname.trim(), login, password })
+  const send = () => register.mutate({ nickname: nickname.trim(), email, password })
   return (
     <form className="flex flex-col gap-3" onSubmit={onSubmit(send)}>
       <Field
-        label={t('account.nickname')}
+        label={t('account.username')}
+        hint={t('account.username_hint')}
         name="nickname"
         autoComplete="nickname"
         maxLength={20}
@@ -139,15 +140,15 @@ function NewProfile() {
 }
 
 /** For somebody who signed in with only a nickname, before there were passwords. Their games stay. */
-export function AddLogin({ user }: { user: User }) {
+export function AddEmail({ user }: { user: User }) {
   const { t } = useTranslation()
-  const { login, password, ready, fields } = useNewLogin()
-  const add = useMutation({ mutationFn: api.addLogin, onSuccess: useSignedIn() })
+  const { email, password, ready, fields } = useNewSignIn()
+  const add = useMutation({ mutationFn: api.addEmail, onSuccess: useSignedIn() })
   return (
     <div className="w-full max-w-md self-center">
       <Panel title={t('account.one_more', { name: user.nickname })}>
         <p>{t('account.one_more_about')}</p>
-        <form className="flex flex-col gap-3" onSubmit={onSubmit(() => add.mutate({ login, password }))}>
+        <form className="flex flex-col gap-3" onSubmit={onSubmit(() => add.mutate({ email, password }))}>
           {fields}
           <button type="submit" className="main" disabled={add.isPending || !ready}>
             {t('account.save')}
