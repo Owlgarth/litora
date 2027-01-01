@@ -1,4 +1,5 @@
-"""Friends. Nobody can be searched for: only somebody from a waiting room or a game of mine can be asked."""
+"""Friends. There is no search and no list of people: somebody from a waiting room or a game of mine can be asked,
+and somebody whose whole name I know."""
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -9,6 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hexgame.db.tables import Friendship, GameSeat, Invite, User
+from hexgame.services.accounts import named
 from hexgame.services.errors import ServiceError
 
 
@@ -69,19 +71,36 @@ async def circle(db: AsyncSession, user: User) -> Circle:
 
 
 async def ask(db: AsyncSession, user: User, other_id: UUID) -> None:
-    """Asking somebody who has asked me is a yes."""
+    """Asks somebody who was in a room or a game with me."""
     mine = select(GameSeat.game_id).where(GameSeat.user_id == user.id)
     together = select(GameSeat.game_id).where(GameSeat.user_id == other_id, GameSeat.game_id.in_(mine)).limit(1)
     if other_id == user.id or await db.scalar(together) is None:
         raise ServiceError("NOT_FOUND")
+    await _request(db, user, other_id)
+
+
+async def ask_by_name(db: AsyncSession, user: User, nickname: str) -> tuple[Other, bool]:
+    """Who was asked, and whether the two are friends now."""
+    found = await db.scalar(select(User).where(named(nickname)))
+    if found is None:
+        raise ServiceError("UNKNOWN_NICKNAME")
+    if found.id == user.id:
+        raise ServiceError("OWN_NICKNAME")
+    return Other(found.id, found.nickname), await _request(db, user, found.id)
+
+
+async def _request(db: AsyncSession, user: User, other_id: UUID) -> bool:
+    """Asking somebody who has asked me is a yes. True if the two are friends now."""
     row = await _row(db, user.id, other_id)
     if row is None:
         # Both can ask in the same moment. Then the second request is simply not saved.
         await db.execute(
             insert(Friendship).values(requester_id=user.id, addressee_id=other_id).on_conflict_do_nothing()
         )
-    elif row.addressee_id == user.id and row.accepted_at is None:
+        return False
+    if row.addressee_id == user.id and row.accepted_at is None:
         row.accepted_at = datetime.now(UTC)
+    return row.accepted_at is not None
 
 
 async def accept(db: AsyncSession, user: User, other_id: UUID) -> None:

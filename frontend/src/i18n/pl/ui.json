@@ -667,8 +667,7 @@
   },
   "friends": {
     "title": "Znajomi",
-    "none": "Nie masz jeszcze znajomych. Dodawaj osoby z poczekalni lub rozegranej gry.",
-    "how_more": "Dodawaj osoby z poczekalni lub rozegranej gry.",
+    "none": "Nie masz jeszcze znajomych. Dodaj ich po imieniu, z poczekalni lub rozegranej gry.",
     "asks": "{{name}} zaprasza cię do znajomych",
     "wants": "zaprasza cię do znajomych",
     "accept": "Przyjmij",
@@ -691,7 +690,10 @@
     "invited": "Zaproszono, czekamy",
     "declined": "odrzucone",
     "full_host": "Zaproszenie wymaga wolnego miejsca. Usuń bota, aby je zwolnić.",
-    "full_guest": "Zaproszenie wymaga wolnego miejsca. Zwolnić je może tylko gospodarz."
+    "full_guest": "Zaproszenie wymaga wolnego miejsca. Zwolnić je może tylko gospodarz.",
+    "by_name": "Dodaj znajomego po imieniu",
+    "asked_of": "Prośba wysłana: {{name}}.",
+    "now_friends": "{{name}} jest teraz w twoich znajomych."
   },
   "history": {
     "title": "Rozegrane gry",

@@ -625,8 +625,7 @@
   },
   "friends": {
     "title": "Friends",
-    "none": "No friends yet. Add people from a waiting room or a played game.",
-    "how_more": "Add people from a waiting room or a played game.",
+    "none": "No friends yet. Add them by name, or from a waiting room or a played game.",
     "asks": "{{name}} wants to be your friend",
     "wants": "wants to be your friend",
     "accept": "Accept",
@@ -649,7 +648,10 @@
     "invited": "Invited, waiting",
     "declined": "declined",
     "full_host": "Invitations need an open seat. Remove a bot to make room.",
-    "full_guest": "Invitations need an open seat. Only the host can make room."
+    "full_guest": "Invitations need an open seat. Only the host can make room.",
+    "by_name": "Add a friend by name",
+    "asked_of": "Request sent to {{name}}.",
+    "now_friends": "{{name}} is now your friend."
   },
   "history": {
     "title": "Played games",

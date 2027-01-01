@@ -13,6 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from hexgame.db.database import Database
 from hexgame.db.tables import User
 from hexgame.services.accounts import (
+    NAME_REQUESTS_LIMIT,
+    NAME_REQUESTS_OF_ALL,
     TAKEN_LOGINS_LIMIT,
     WRONG_CODES_LIMIT,
     WRONG_PASSWORDS_LIMIT,
@@ -39,6 +41,7 @@ class Services:
     wrong_codes: Tries = field(default_factory=lambda: Tries(WRONG_CODES_LIMIT, WRONG_CODES_LIMIT))
     wrong_passwords: Tries = field(default_factory=lambda: Tries(WRONG_PASSWORDS_LIMIT, WRONG_PASSWORDS_OF_ALL))
     taken_logins: Tries = field(default_factory=lambda: Tries(TAKEN_LOGINS_LIMIT, TAKEN_LOGINS_LIMIT))
+    name_requests: Tries = field(default_factory=lambda: Tries(NAME_REQUESTS_LIMIT, NAME_REQUESTS_OF_ALL))
     rooms: Rooms = field(default_factory=Rooms)
     talk_speed: Speed = field(default_factory=Speed)  # in the waiting rooms
 

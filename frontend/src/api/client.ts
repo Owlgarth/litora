@@ -1,5 +1,6 @@
 import type { components } from './generated/openapi'
 import type {
+  Asked,
   ColorKey,
   Comment,
   DeviceCode,
@@ -71,6 +72,7 @@ export const api = {
 
   social: () => request<Social>('GET', '/social'),
   askFriend: (userId: string) => request<undefined>('POST', '/friends', { user_id: userId }),
+  askFriendByName: (nickname: string) => request<Asked>('POST', '/friends/by-name', { nickname }),
   acceptFriend: (userId: string) => request<undefined>('PUT', `/friends/${userId}`),
   removeFriend: (userId: string) => request<undefined>('DELETE', `/friends/${userId}`),
   history: () => request<Played[]>('GET', '/history'),

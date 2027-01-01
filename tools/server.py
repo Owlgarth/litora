@@ -160,9 +160,15 @@ class Person:
         self.http = httpx.AsyncClient(base_url=f"{server.url}/api/v1", timeout=20)
 
     async def sign_in(self) -> "Person":
-        """With a new profile."""
+        """With a new profile. A check with several games uses a name again, and each name is used only once."""
         body = {"nickname": self.name, "login": self.login, "password": PASSWORD_OF_ALL}
-        self.id = (await self.do("POST", "/accounts", body, status=201))["id"]
+        answer = await self.http.post("/accounts", json=body)
+        if answer.status_code == 409 and answer.json()["error"]["code"] == "NICKNAME_TAKEN":
+            body["nickname"] = f"{self.name.strip()} {uuid.uuid4().hex[:4]}"
+            answer = await self.http.post("/accounts", json=body)
+        if answer.status_code != 201:
+            raise Failed(f"{self.name}: POST /accounts gives {answer.status_code}: {answer.text[:300]}")
+        self.id = answer.json()["id"]
         return self
 
     async def do(self, method: str, path: str, body: Json | None = None, status: int | None = None) -> Any:

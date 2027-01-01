@@ -85,6 +85,10 @@ class AskFriend(Strict):
     user_id: UUID
 
 
+class AskByName(Strict):
+    nickname: Nickname
+
+
 class NewInvite(Strict):
     user_id: UUID
 
@@ -181,6 +185,10 @@ class PersonOut(BaseModel):
 
     user_id: UUID
     nickname: str
+
+
+class AskedOut(PersonOut):
+    friends: bool  # they had asked me already, so this was a yes
 
 
 class InviteOut(BaseModel):

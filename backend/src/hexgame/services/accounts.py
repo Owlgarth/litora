@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from hashlib import scrypt, sha256
 
-from sqlalchemy import select, update
+from sqlalchemy import ColumnElement, and_, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,6 +28,7 @@ TRIES_PERIOD = timedelta(minutes=10)
 WRONG_CODES_LIMIT = 10
 WRONG_PASSWORDS_LIMIT, WRONG_PASSWORDS_OF_ALL = 10, 300  # for one login, and on the whole server
 TAKEN_LOGINS_LIMIT = 20  # so that nobody can ask for every name whether it has a profile
+NAME_REQUESTS_LIMIT, NAME_REQUESTS_OF_ALL = 20, 600  # so that nobody asks every name to be a friend
 SHORTEST_LOGIN = 3
 SCRYPT = (2**14, 8, 5)  # n, r, p: 16 MB for each guess
 
@@ -77,6 +78,16 @@ async def matches(password: str, stored: str | None) -> bool:
 # --- Logins and names ---
 
 
+def tidy_nickname(nickname: str) -> str:
+    """One way to write a name, because friends find each other by typing it."""
+    return " ".join(unicodedata.normalize("NFC", nickname).split())
+
+
+def named(nickname: str) -> ColumnElement[bool]:
+    """The one person with this name. Capital letters make no difference."""
+    return and_(func.lower(User.nickname) == func.lower(tidy_nickname(nickname)), User.deleted_at.is_(None))
+
+
 def login_key(login: str) -> str:
     """How a login is saved and compared: capital letters make no difference."""
     return unicodedata.normalize("NFC", login.strip()).casefold()
@@ -95,10 +106,11 @@ async def _save_login(db: AsyncSession, user: User, login: str, password: str) -
     if await db.scalar(select(User.id).where(User.login == key)):
         raise ServiceError("LOGIN_TAKEN")
     user.login, user.password_hash = key, await hash_password(password)
+    db.add(user)
     try:
         await db.flush()
-    except IntegrityError:  # somebody else took it in this very moment
-        raise ServiceError("LOGIN_TAKEN") from None
+    except IntegrityError as problem:  # somebody else took one of the two in this very moment
+        raise ServiceError("NICKNAME_TAKEN" if "users_nickname_idx" in str(problem.orig) else "LOGIN_TAKEN") from None
 
 
 # --- Profiles ---
@@ -107,11 +119,13 @@ async def _save_login(db: AsyncSession, user: User, login: str, password: str) -
 async def register(
     db: AsyncSession, nickname: str, login: str, password: str, user_agent: str | None
 ) -> tuple[User, str]:
-    """A new profile. The second value is the token for the cookie. Names do not have to be unique, logins do."""
-    if any(unicodedata.category(letter) == "Cc" for letter in nickname):
+    """A new profile. The second value is the token for the cookie. Names and logins are each used once."""
+    name = tidy_nickname(nickname)
+    if any(unicodedata.category(letter)[0] == "C" for letter in name):  # letters that cannot be seen
         raise ServiceError("INVALID_PARAMS", {"field": "nickname"})
-    user = User(id=uuid.uuid7(), nickname=nickname)
-    db.add(user)
+    if await db.scalar(select(User.id).where(named(name))):
+        raise ServiceError("NICKNAME_TAKEN")
+    user = User(id=uuid.uuid7(), nickname=name)
     await _save_login(db, user, login, password)
     return user, await start_session(db, user, user_agent)
 
@@ -260,7 +274,7 @@ class Tries:
     def counting(self, wrong: str, name: str = "") -> Iterator[None]:
         """The try counts if it ends with the error `wrong`. It is counted before it is checked: otherwise many at the
         same moment would get through."""
-        self._take(name)
+        self.take(name)
         counts = False
         try:
             yield
@@ -271,7 +285,8 @@ class Tries:
             if not counts:
                 self._give_back(name)
 
-    def _take(self, name: str) -> None:
+    def take(self, name: str = "") -> None:
+        """One more try. RATE_LIMITED if there were too many."""
         now = datetime.now(UTC)
         while self._times and now - self._times[0][0] > TRIES_PERIOD:
             self._times.popleft()

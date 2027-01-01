@@ -263,10 +263,15 @@ async def profiles(server: Server) -> None:
     profile = {"nickname": "Anna", "login": f"  {anna.login} ", "password": "zażółć gęślą"}
     me = await anna.do("POST", "/accounts", profile, status=201)
     expect("the login, in small letters", me["login"], "anna.żółć@example.org")
-    await nobody.refused("POST", "/accounts", profile | {"login": anna.login.upper()}, 409, "LOGIN_TAKEN")
-    await nobody.refused("POST", "/accounts", profile | {"login": "with a space"}, 409, "INVALID_LOGIN")
-    await nobody.refused("POST", "/accounts", profile | {"login": "ab"}, 409, "INVALID_LOGIN")
-    await nobody.do("POST", "/accounts", profile | {"login": "short", "password": "1234567"}, status=422)
+    await nobody.refused("POST", "/accounts", profile | {"login": "another"}, 409, "NICKNAME_TAKEN")
+    await nobody.refused("POST", "/accounts", profile | {"nickname": " ANNA "}, 409, "NICKNAME_TAKEN")
+    hidden = profile | {"nickname": "An\u200bna", "login": "another"}
+    await nobody.refused("POST", "/accounts", hidden, 409, "INVALID_PARAMS")
+    other = profile | {"nickname": "Somebody"}
+    await nobody.refused("POST", "/accounts", other | {"login": anna.login.upper()}, 409, "LOGIN_TAKEN")
+    await nobody.refused("POST", "/accounts", other | {"login": "with a space"}, 409, "INVALID_LOGIN")
+    await nobody.refused("POST", "/accounts", other | {"login": "ab"}, 409, "INVALID_LOGIN")
+    await nobody.do("POST", "/accounts", other | {"login": "short", "password": "1234567"}, status=422)
     expect("only one user", len(await server.rows("SELECT 1 FROM users")), 1)
     stored = (await server.rows("SELECT password_hash FROM users"))[0]["password_hash"]
     expect("the password is hashed with scrypt", (stored.startswith("scrypt$"), "gęślą" in stored), (True, False))
@@ -354,6 +359,20 @@ async def friends(server: Server) -> None:
     await anna.do("POST", "/friends", {"user_id": ben.id}, status=204)
     await ben.do("POST", "/friends", {"user_id": anna.id}, status=204)  # asking back is a yes
     expect("friends again", len((await anna.do("GET", "/social"))["friends"]), 1)
+
+    # By name: no room and no game is needed, only the whole name.
+    eve = await Person(server, "Eve  Żółć").sign_in()
+    await anna.refused("POST", "/friends/by-name", {"nickname": "Eve"}, 409, "UNKNOWN_NICKNAME")
+    await anna.refused("POST", "/friends/by-name", {"nickname": "anna"}, 409, "OWN_NICKNAME")
+    asked = await anna.do("POST", "/friends/by-name", {"nickname": " eve żółć "})
+    expect("who was asked", asked, {"user_id": eve.id, "nickname": "Eve Żółć", "friends": False})
+    expect("Eve is asked", (await eve.do("GET", "/social"))["requests"], [{"user_id": anna.id, "nickname": "Anna"}])
+    back = await eve.do("POST", "/friends/by-name", {"nickname": "ANNA"})
+    expect("asking back is a yes", back["friends"], True)
+    expect("two friends", len((await anna.do("GET", "/social"))["friends"]), 2)
+    for _ in range(17):  # three of Anna's twenty are used
+        await anna.do("POST", "/friends/by-name", {"nickname": "Ben"})
+    await anna.refused("POST", "/friends/by-name", {"nickname": "Ben"}, 429, "RATE_LIMITED")
 
 
 async def _friends_in_a_room(server: Server) -> tuple[Person, Person]:

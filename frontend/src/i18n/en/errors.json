@@ -31,5 +31,8 @@
   "WRONG_PASSWORD": "The current password is wrong.",
   "LOGIN_TAKEN": "This username or email is taken.",
   "INVALID_LOGIN": "Use at least 3 characters and no spaces.",
-  "INVITE_GONE": "This invitation is no longer open."
+  "INVITE_GONE": "This invitation is no longer open.",
+  "NICKNAME_TAKEN": "This name is taken. Choose another one.",
+  "UNKNOWN_NICKNAME": "Nobody has this name.",
+  "OWN_NICKNAME": "This is your own name."
 }

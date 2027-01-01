@@ -58,6 +58,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/friends/by-name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask By Name */
+        post: operations["ask_by_name_api_v1_friends_by_name_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/friends/{user_id}": {
         parameters: {
             query?: never;
@@ -683,8 +700,24 @@ export interface components {
             /** Reason */
             reason: ("off" | "refused" | "unavailable") | null;
         };
+        /** AskByName */
+        AskByName: {
+            nickname: components["schemas"]["Nickname"];
+        };
         /** AskFriend */
         AskFriend: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** AskedOut */
+        AskedOut: {
+            /** Friends */
+            friends: boolean;
+            /** Nickname */
+            nickname: string;
             /**
              * User Id
              * Format: uuid
@@ -1916,6 +1949,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    ask_by_name_api_v1_friends_by_name_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskByName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskedOut"];
+                };
             };
             /** @description Client Error */
             "4XX": {

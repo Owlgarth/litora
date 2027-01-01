@@ -31,5 +31,8 @@
   "WRONG_PASSWORD": "Obecne hasło jest błędne.",
   "LOGIN_TAKEN": "Ta nazwa lub ten e-mail są już zajęte.",
   "INVALID_LOGIN": "Co najmniej 3 znaki, bez spacji.",
-  "INVITE_GONE": "To zaproszenie jest już nieaktualne."
+  "INVITE_GONE": "To zaproszenie jest już nieaktualne.",
+  "NICKNAME_TAKEN": "To imię jest już zajęte. Wybierz inne.",
+  "UNKNOWN_NICKNAME": "Nikt nie ma takiego imienia.",
+  "OWN_NICKNAME": "To twoje własne imię."
 }

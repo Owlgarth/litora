@@ -5,8 +5,8 @@ from uuid import UUID
 
 from fastapi import APIRouter
 
-from hexgame.api.deps import Db, Me
-from hexgame.api.messages import AskFriend, InviteOut, PersonOut, PlayedOut, SocialOut
+from hexgame.api.deps import Db, Me, Shared
+from hexgame.api.messages import AskByName, AskedOut, AskFriend, InviteOut, PersonOut, PlayedOut, SocialOut
 from hexgame.services import friends, history, invites
 
 router = APIRouter(tags=["social"])
@@ -27,6 +27,13 @@ async def social(user: Me, db: Db) -> SocialOut:
 @router.post("/friends", status_code=204)
 async def ask(body: AskFriend, user: Me, db: Db) -> None:
     await friends.ask(db, user, body.user_id)
+
+
+@router.post("/friends/by-name")
+async def ask_by_name(body: AskByName, user: Me, db: Db, services: Shared) -> AskedOut:
+    services.name_requests.take(str(user.id))
+    other, are_friends = await friends.ask_by_name(db, user, body.nickname)
+    return AskedOut(user_id=other.user_id, nickname=other.nickname, friends=are_friends)
 
 
 @router.put("/friends/{user_id}", status_code=204)
