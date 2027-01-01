@@ -3,6 +3,7 @@ import type { components } from './generated/openapi'
 type Schemas = components['schemas']
 export type Features = Schemas['Features']
 export type User = Schemas['UserOut']
+export type DeviceCode = Schemas['DeviceCodeOut']
 export type Game = Schemas['GameOut']
 export type Seat = Schemas['SeatOut']
 export type Scenario = Schemas['ScenarioOut']

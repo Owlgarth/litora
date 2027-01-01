@@ -23,7 +23,7 @@ async def device_code(who: str) -> int:
                     print(f"{user.nickname}  login: {user.login or '-'}  last seen: {seen}")
                 print("say the login" if users else f"there is nobody called {who}")
                 return 1
-            code, expires_at = accounts.create_device_code(users[0])
+            code, expires_at = accounts.create_device_code(users[0], accounts.SERVER_CODE_LENGTH)
     finally:
         await db.close()
     print(f"{code[:4]}-{code[4:]}  for {users[0].nickname}, until {expires_at:%H:%M} UTC. It works once.")

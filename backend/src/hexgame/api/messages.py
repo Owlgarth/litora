@@ -223,6 +223,11 @@ class LobbyInvite(BaseModel):
 class DeviceCodeOut(BaseModel):
     code: str
     expires_at: datetime
+    seconds_left: float  # when the answer was sent. The clock of a device can be wrong
+
+
+class DeviceCodeState(BaseModel):
+    expires_at: datetime | None  # of the code that can still be used. The code itself is not saved anywhere
 
 
 class SeatOut(BaseModel):

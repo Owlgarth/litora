@@ -28,15 +28,27 @@ async def sign_in(server: Server) -> None:
     expect("the cookie is not in the database", cookie.value.encode() in bytes(row["token_hash"]), False)
     expect("scripts cannot read the cookie", "HttpOnly" in cookie._rest, True)  # noqa: SLF001
     tablet = Person(server, "Tablet")
-    code = (await anna.do("POST", "/session/device-code", status=201))["code"]
+    expect("no code before it is asked for", (await anna.do("GET", "/session/device-code"))["expires_at"], None)
+    unwanted = (await anna.do("POST", "/session/device-code", status=201))["code"]
+    await anna.do("DELETE", "/session/device-code", status=204)
+    expect("the deleted code is gone", (await anna.do("GET", "/session/device-code"))["expires_at"], None)
+    await stranger.refused("POST", "/session/device", {"code": unwanted}, 409, "INVALID_CODE")
+    made = await anna.do("POST", "/session/device-code", status=201)
+    code = made["code"]
     expect("the length of the code", len(code), 8)
+    expect("how long it works", made["seconds_left"], 120)
+    expect("the code is waiting", (await anna.do("GET", "/session/device-code"))["expires_at"], made["expires_at"])
     same = await tablet.do("POST", "/session/device", {"code": f"{code[:4]}-{code[4:].lower()}"})
     expect("the tablet is the same person", same["id"], me["id"])
+    expect("a used code is gone", (await anna.do("GET", "/session/device-code"))["expires_at"], None)
     await stranger.refused("POST", "/session/device", {"code": code}, 409, "INVALID_CODE")
+    await anna.do("POST", "/session/device-code", status=201)
+    await server.rows("UPDATE users SET device_code_expires_at = now() - interval '1 second'")
+    expect("an old code is gone", (await anna.do("GET", "/session/device-code"))["expires_at"], None)
     await tablet.do("DELETE", "/session", status=204)
     await tablet.refused("GET", "/me", None, 401, "NOT_AUTHENTICATED")
     await anna.do("GET", "/me")
-    for _ in range(9):
+    for _ in range(8):
         await stranger.refused("POST", "/session/device", {"code": "WRONGCOD"}, 409, "INVALID_CODE")
     await stranger.refused("POST", "/session/device", {"code": "WRONGCOD"}, 429, "RATE_LIMITED")
     async with httpx.AsyncClient(cookies=anna.http.cookies) as other_page:

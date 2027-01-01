@@ -619,6 +619,8 @@
     "change_password": "Change password",
     "current_password": "Current password",
     "new_password": "New password",
+    "code_left": "Works once, for {{time}} more",
+    "code_delete": "Delete the code",
     "password_changed": "Your password is changed. Your other devices are signed out."
   },
   "friends": {

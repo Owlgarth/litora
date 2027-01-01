@@ -661,6 +661,8 @@
     "change_password": "Zmień hasło",
     "current_password": "Obecne hasło",
     "new_password": "Nowe hasło",
+    "code_left": "Działa raz, jeszcze {{time}}",
+    "code_delete": "Usuń kod",
     "password_changed": "Hasło zostało zmienione. Wylogowano cię na innych urządzeniach."
   },
   "friends": {

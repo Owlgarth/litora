@@ -42,8 +42,8 @@ Ports and the database settings are in `.env`. If your `.env` is older than `exa
 ## Profiles
 
 Players sign up with a nickname, a username or email and a password. The server sends no email. A signed-in device can
-make a code that signs in another one, and there a new password can be set. If nobody's device is signed in any more,
-make such a code on the server:
+make a code that signs in another one, and there a new password can be set. Such a code works once, for 2 minutes, and
+can be deleted before. If nobody's device is signed in any more, make one on the server, which works for 10 minutes:
 
 ```bash
 ./dev.sh hexgame device-code <login or nickname>

@@ -6,6 +6,7 @@ from hexgame.api.deps import COOKIE, Db, Me, Shared
 from hexgame.api.messages import (
     DeviceCodeIn,
     DeviceCodeOut,
+    DeviceCodeState,
     NewLogin,
     NewProfile,
     PasswordChange,
@@ -80,7 +81,18 @@ async def change_password(body: PasswordChange, request: Request, user: Me, db: 
 @router.post("/session/device-code", status_code=201)
 async def create_device_code(user: Me) -> DeviceCodeOut:
     code, expires_at = accounts.create_device_code(user)
-    return DeviceCodeOut(code=code, expires_at=expires_at)
+    return DeviceCodeOut(code=code, expires_at=expires_at, seconds_left=accounts.DEVICE_CODE_LENGTH.total_seconds())
+
+
+@router.get("/session/device-code")
+async def device_code_state(user: Me) -> DeviceCodeState:
+    """So the page with the code sees when it has been used."""
+    return DeviceCodeState(expires_at=accounts.device_code_end(user))
+
+
+@router.delete("/session/device-code", status_code=204)
+async def delete_device_code(user: Me) -> None:
+    accounts.delete_device_code(user)
 
 
 @router.post("/session/device")

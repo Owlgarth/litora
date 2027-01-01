@@ -526,11 +526,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Device Code State
+         * @description So the page with the code sees when it has been used.
+         */
+        get: operations["device_code_state_api_v1_session_device_code_get"];
         put?: never;
         /** Create Device Code */
         post: operations["create_device_code_api_v1_session_device_code_post"];
-        delete?: never;
+        /** Delete Device Code */
+        delete: operations["delete_device_code_api_v1_session_device_code_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -850,6 +855,13 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+            /** Seconds Left */
+            seconds_left: number;
+        };
+        /** DeviceCodeState */
+        DeviceCodeState: {
+            /** Expires At */
+            expires_at: string | null;
         };
         /** DiceOut */
         DiceOut: {
@@ -2854,6 +2866,35 @@ export interface operations {
             };
         };
     };
+    device_code_state_api_v1_session_device_code_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceCodeState"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     create_device_code_api_v1_session_device_code_post: {
         parameters: {
             query?: never;
@@ -2871,6 +2912,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DeviceCodeOut"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    delete_device_code_api_v1_session_device_code_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {

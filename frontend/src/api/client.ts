@@ -1,5 +1,17 @@
 import type { components } from './generated/openapi'
-import type { ColorKey, Comment, Features, Game, Lesson, Played, Scenario, Situation, Social, User } from './types'
+import type {
+  ColorKey,
+  Comment,
+  DeviceCode,
+  Features,
+  Game,
+  Lesson,
+  Played,
+  Scenario,
+  Situation,
+  Social,
+  User,
+} from './types'
 
 /** The server refused a request, or did not answer at all. `t('errors:' + code)` has a sentence for the code. */
 export class ApiError extends Error {
@@ -52,7 +64,9 @@ export const api = {
   changePassword: (passwords: { current_password: string | null; new_password: string }) =>
     request<undefined>('PUT', '/me/password', passwords),
   signOut: () => request<undefined>('DELETE', '/session'),
-  createDeviceCode: () => request<{ code: string; expires_at: string }>('POST', '/session/device-code'),
+  createDeviceCode: () => request<DeviceCode>('POST', '/session/device-code'),
+  deviceCode: () => request<{ expires_at: string | null }>('GET', '/session/device-code'),
+  deleteDeviceCode: () => request<undefined>('DELETE', '/session/device-code'),
   useDeviceCode: (code: string) => request<User>('POST', '/session/device', { code }),
 
   social: () => request<Social>('GET', '/social'),

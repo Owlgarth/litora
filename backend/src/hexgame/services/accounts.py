@@ -22,7 +22,8 @@ from hexgame.services.errors import ServiceError
 CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # without I, O, 0 and 1, which look alike
 SESSION_LENGTH = timedelta(days=365)
 SEEN_EVERY = timedelta(hours=1)
-DEVICE_CODE_LENGTH = timedelta(minutes=10)
+DEVICE_CODE_LENGTH = timedelta(minutes=2)  # read off the screen and typed into the other device right away
+SERVER_CODE_LENGTH = timedelta(minutes=10)  # printed on the server, it first has to be sent to the person
 TRIES_PERIOD = timedelta(minutes=10)
 WRONG_CODES_LIMIT = 10
 WRONG_PASSWORDS_LIMIT, WRONG_PASSWORDS_OF_ALL = 10, 300  # for one login, and on the whole server
@@ -141,7 +142,7 @@ async def change_password(db: AsyncSession, user: User, token: str, current: str
     if not session.by_code and not await matches(current or "", user.password_hash):
         raise ServiceError("WRONG_PASSWORD")
     user.password_hash = await hash_password(new)
-    user.device_code_hash = user.device_code_expires_at = None
+    delete_device_code(user)
     session.by_code = False
     others = update(AuthSession).where(AuthSession.user_id == user.id, AuthSession.id != session.id)
     await db.execute(others.where(AuthSession.revoked_at.is_(None)).values(revoked_at=datetime.now(UTC)))
@@ -208,12 +209,22 @@ async def sign_out(db: AsyncSession, token: str) -> None:
 # --- Codes for another device ---
 
 
-def create_device_code(user: User) -> tuple[str, datetime]:
-    """A new code replaces the old one."""
-    code, expires_at = new_code(8), datetime.now(UTC) + DEVICE_CODE_LENGTH
+def create_device_code(user: User, length: timedelta = DEVICE_CODE_LENGTH) -> tuple[str, datetime]:
+    """There is a code only when somebody asks for one. A new one replaces the old one."""
+    code, expires_at = new_code(8), datetime.now(UTC) + length
     user.device_code_hash = _hash(code)
     user.device_code_expires_at = expires_at
     return code, expires_at
+
+
+def delete_device_code(user: User) -> None:
+    user.device_code_hash = user.device_code_expires_at = None
+
+
+def device_code_end(user: User) -> datetime | None:
+    """When the code that can still be used ends. None if there is none."""
+    end = user.device_code_expires_at
+    return end if end and end > datetime.now(UTC) else None
 
 
 async def use_device_code(db: AsyncSession, code: str, user_agent: str | None) -> tuple[User, str]:
@@ -228,7 +239,7 @@ async def use_device_code(db: AsyncSession, code: str, user_agent: str | None) -
     user = await db.scalar(query.with_for_update())
     if user is None:
         raise ServiceError("INVALID_CODE")
-    user.device_code_hash = user.device_code_expires_at = None
+    delete_device_code(user)
     return user, await start_session(db, user, user_agent, by_code=True)
 
 

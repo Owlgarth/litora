@@ -661,6 +661,8 @@
     "change_password": "Змінити пароль",
     "current_password": "Поточний пароль",
     "new_password": "Новий пароль",
+    "code_left": "Діє один раз, ще {{time}}",
+    "code_delete": "Видалити код",
     "password_changed": "Пароль змінено. На інших пристроях виконано вихід."
   },
   "friends": {
