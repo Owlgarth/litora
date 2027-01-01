@@ -40,7 +40,6 @@ from hexgame.engine.testkit.situations import PreparedRolls
 from hexgame.engine.view import MapShape, SeenEvent, View
 from hexgame.engine.words import Controller, Json
 from hexgame.services import lobby, store, testing, tutorial
-from hexgame.services.ai import LEVEL as AI_LEVEL
 from hexgame.services.ai import AiBots, AiSeats
 from hexgame.services.errors import ServiceError
 from hexgame.services.store import Actor
@@ -153,7 +152,7 @@ class LiveGame:
         self._names = [seat.display_name or "" for seat in seats]
         self._colors = [seat.color_key or "" for seat in seats]
         await self._table.load(db)
-        ai = [seat.seat for seat in seats if seat.bot_difficulty == AI_LEVEL]
+        ai = {seat.seat: seat.bot_effort for seat in seats if seat.bot_effort}  # only an AI bot has one
         # They need the whole game, and it is long. The other bots do not.
         events = await store.events_after(db, self.id, 0, None) if ai else []
         self._ai.load(ai, game.bot_seed, game.scenario_def, events)

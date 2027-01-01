@@ -52,6 +52,7 @@ export type GameChanges = Partial<Pick<Game, 'scenario_id' | 'player_count' | 'v
 
 export type BotChanges = Partial<components['schemas']['BotChange']>
 export type BotLevel = components['schemas']['BotLevel']
+export type BotEffort = components['schemas']['BotEffort']
 
 /** One function for each path of the server. */
 export const api = {
@@ -89,8 +90,8 @@ export const api = {
   joinGame: (code: string, seat?: number) =>
     request<Game>('POST', `/games/code/${encodeURIComponent(code)}/join`, { seat: seat ?? null }),
   changeGame: (id: string, changes: GameChanges) => request<Game>('PATCH', `/games/${id}`, changes),
-  setSeat: (id: string, seat: number, type: 'open' | 'bot', difficulty?: BotLevel) =>
-    request<Game>('PUT', `/games/${id}/seats/${seat}`, { type, difficulty }),
+  setSeat: (id: string, seat: number, type: 'open' | 'bot', difficulty?: BotLevel, effort?: BotEffort) =>
+    request<Game>('PUT', `/games/${id}/seats/${seat}`, { type, difficulty, effort }),
   changeBots: (id: string, changes: BotChanges) => request<undefined>('PATCH', `/games/${id}/bots`, changes),
   changeMine: (id: string, changes: { seat?: number; color_key?: ColorKey }) =>
     request<Game>('PATCH', `/games/${id}/seats/me`, changes),

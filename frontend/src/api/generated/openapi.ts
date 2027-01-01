@@ -791,6 +791,8 @@ export interface components {
             trade_wait_s?: components["schemas"]["TradeWait"] | null;
         };
         /** @enum {string} */
+        BotEffort: "low" | "medium" | "high" | "max";
+        /** @enum {string} */
         BotLevel: "easy" | "medium" | "ai";
         /** @enum {string} */
         BotSpeed: "fast" | "normal" | "slow";
@@ -1648,6 +1650,8 @@ export interface components {
         SeatChange: {
             /** @default easy */
             difficulty: components["schemas"]["BotLevel"];
+            /** @default medium */
+            effort: components["schemas"]["BotEffort"];
             /**
              * Type
              * @enum {string}
@@ -1664,6 +1668,7 @@ export interface components {
             controller: "open" | "human" | "bot";
             /** Difficulty */
             difficulty: string | null;
+            effort: components["schemas"]["BotEffort"] | null;
             /** Name */
             name: string | null;
             /** Online */

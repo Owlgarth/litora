@@ -123,6 +123,7 @@ class GameSeat(Base):
     controller: Mapped[str]
     user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
     bot_difficulty: Mapped[str | None]
+    bot_effort: Mapped[str | None]
     display_name: Mapped[str | None]
     color_key: Mapped[str | None]
     joined_at: Mapped[datetime | None]

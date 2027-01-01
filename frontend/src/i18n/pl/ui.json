@@ -43,6 +43,9 @@
     "add_bot": "Dodaj bota",
     "remove_bot": "Usuń bota",
     "level": "Poziom: {{name}}",
+    "effort": "Wysiłek",
+    "effort_of": "Wysiłek: {{name}}",
+    "with_effort": "{{level}} · Wysiłek: {{effort}}",
     "color": "Twój kolor",
     "settings": "Ustawienia",
     "host_only": "Ustawienia może zmieniać tylko gospodarz gry.",
@@ -77,6 +80,12 @@
     "easy": "Łatwy",
     "medium": "Średni",
     "ai": "AI"
+  },
+  "effort": {
+    "low": "Niski",
+    "medium": "Średni",
+    "high": "Wysoki",
+    "max": "Maks."
   },
   "table": {
     "messages": "Wiadomości",

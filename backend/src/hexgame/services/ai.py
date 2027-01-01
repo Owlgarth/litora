@@ -121,6 +121,7 @@ class AiSeats:
         self.thinking: int | None = None
         self._away: dict[int, bool] = {}  # what the pages know
         self._events: dict[int, list[SeenEvent]] = {}
+        self._efforts: dict[int, str] = {}  # how hard each seat thinks, as the host chose it
         self._answer: tuple[int, int, Answer] | None = None  # for this seat and this position
 
     def __contains__(self, seat: int) -> bool:
@@ -129,11 +130,11 @@ class AiSeats:
     def is_away(self, seat: int) -> bool:
         return self._away.get(seat, False)
 
-    def load(self, seats: list[int], secret: int | None, map: Json, events: list[tuple[int, Event]]) -> None:
+    def load(self, seats: dict[int, str], secret: int | None, map: Json, events: list[tuple[int, Event]]) -> None:
         # The service has to know which questions belong together, but not which game of ours it is.
         self._game = sha256(f"game {secret}".encode()).hexdigest()[:24]
         self._map = map
-        self._events = {seat: [] for seat in seats}
+        self._efforts, self._events = seats, {seat: [] for seat in seats}
         self._away = {seat: self._away.get(seat, False) or self._bots.problem is not None for seat in seats}
         self.see(events)
 
@@ -177,6 +178,7 @@ class AiSeats:
             "seq": state.seq,
             "offers_left": offers_left,
             "answer_within_s": self._bots.timeout_s,
+            "effort": self._efforts[seat],
             "map": self._map,
             "view": to_plain(project_view(state, seat)),
             "events": self._events[seat],

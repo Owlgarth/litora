@@ -23,6 +23,7 @@ from hexgame.services.table import LONGEST_TEXT, Emoji, Ready, Target
 
 type Nickname = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=24)]
 type BotLevel = Literal["easy", "medium", "ai"]  # hard comes with its bot
+type BotEffort = Literal["low", "medium", "high", "max"]  # how hard an AI bot thinks
 type BotSpeed = Literal["fast", "normal", "slow"]
 type TradeWait = Literal[15, 30, 45, 60]  # seconds
 type MapName = Literal["the_bay", "four_corners", "three_large_islands"]
@@ -104,6 +105,7 @@ class JoinGame(Strict):
 class SeatChange(Strict):
     type: Literal["open", "bot"]
     difficulty: BotLevel = "easy"
+    effort: BotEffort = "medium"  # only an AI bot has one
 
 
 class MySeatChange(Strict):
@@ -259,6 +261,7 @@ class SeatOut(BaseModel):
     name: str | None
     color_key: ColorKey | None
     difficulty: str | None
+    effort: BotEffort | None
     online: bool
     you: bool
     user_id: UUID | None  # of a person, to add them as a friend

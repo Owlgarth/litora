@@ -306,6 +306,46 @@ async def comments(fake: FakeService, server: Server) -> None:
     await ben.refused("GET", path, None, 403, "NOT_IN_GAME")
 
 
+async def efforts(fake: FakeService, server: Server) -> None:
+    """Every AI bot has its own effort. The waiting room shows it, and every question of its seat says it."""
+    anna, ben = [await Person(server, name).sign_in() for name in ("Anna", "Ben")]
+    game = await anna.do("POST", "/games")
+    path = f"/games/{game['id']}"
+    await available(anna)
+
+    async def bot(seat: int, level: str, **more: str) -> list[str | None]:
+        """The efforts of all seats, after this change."""
+        room = await anna.do("PUT", f"{path}/seats/{seat}", {"type": "bot", "difficulty": level, **more})
+        return [entry["effort"] for entry in room["seats"]]
+
+    await bot(1, "ai", effort="max")
+    await bot(2, "ai")
+    expect("without a choice, it is the middle", await bot(3, "ai", effort="low"), [None, "max", "medium", "low"])
+    expect("another level has no effort", await bot(2, "medium", effort="high"), [None, "max", None, "low"])
+    expect("and a new AI bot starts in the middle", await bot(2, "ai"), [None, "max", "medium", "low"])
+    await anna.do("PUT", f"{path}/seats/2", {"type": "bot", "difficulty": "ai", "effort": "huge"}, status=422)
+    await anna.do("PUT", f"{path}/seats/2", {"type": "open"})
+    await ben.do("POST", f"/games/code/{game['invite_code']}/join", {})
+    seen = [entry["effort"] for entry in (await ben.do("GET", path))["seats"]]
+    expect("the others see it too", seen, [None, "max", None, "low"])
+    await ben.do("POST", f"{path}/leave")
+    await bot(2, "ai", effort="high")
+    await anna.do("PATCH", path, {"vp_target": 12})
+    await anna.do("POST", f"{path}/start")
+    player = await Player(anna, game["id"], 0).connect()
+    await play_until([player], 8)
+    server.kill()
+    await server.start()
+    await available(anna)
+    await player.connect()
+    before = len(fake.asked)
+    await play_until([player], 20)
+    for what, asked in (("before the restart", fake.asked[:before]), ("after it", fake.asked[before:])):
+        found = {(question["seat"], question["effort"]) for question in asked}
+        expect(f"the efforts {what}", found, {(1, "max"), (2, "high"), (3, "low")})
+    await all_clean(server, game["id"])
+
+
 async def without_service(fake: FakeService, server: Server) -> None:
     anna = await Person(server, "Anna").sign_in()
     await available(anna)
@@ -346,6 +386,7 @@ CHECKS: list[tuple[str, Any, Json]] = [
     ("no names, messages, emojis or IDs leave the server, and the key stays secret", private, {}),
     ("while the service thinks, nobody else waits, also after a crash", nobody_waits, {}),
     ("the comments can be read only after the end", comments, {}),
+    ("every AI bot has its own effort, also after a crash", efforts, {}),
     ("without a service, there are no AI bots, and a started game goes on", without_service, {}),
 ]
 
