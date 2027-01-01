@@ -98,6 +98,25 @@ async def seats_and_colors(server: Server) -> None:
     four = await anna.do("PATCH", path, {"player_count": 4})
     expect("the fourth seat is open", four["seats"][3]["controller"], "open")
 
+    # The host paints a bot. What a person has stays theirs; two bots trade.
+    free = "coral"  # a colour no seat of this proof ever takes
+    painted = await anna.do("PATCH", f"{path}/seats/2/color", {"color_key": free})
+    expect("the bot wears the new colour", painted["seats"][2]["color_key"], free)
+    await ben.refused("PATCH", f"{path}/seats/2/color", {"color_key": free}, 403, "FORBIDDEN")
+    await anna.refused(
+        "PATCH", f"{path}/seats/2/color", {"color_key": painted["seats"][1]["color_key"]}, 409, "COLOR_TAKEN"
+    )
+    await anna.refused("PATCH", f"{path}/seats/1/color", {"color_key": free}, 409, "SEAT_TAKEN")  # a person sits there
+    await anna.refused("PATCH", f"{path}/seats/3/color", {"color_key": free}, 409, "INVALID_PARAMS")  # nobody sits there
+    await anna.do("PATCH", f"{path}/seats/2/color", {"color_key": "scarlet"}, status=422)
+    added = await anna.do("PUT", f"{path}/seats/3", {"type": "bot", "difficulty": "easy"})
+    other = added["seats"][3]["color_key"]  # the first free colour: magenta
+    traded = await anna.do("PATCH", f"{path}/seats/2/color", {"color_key": other})
+    expect("two bots trade colours", [traded["seats"][n]["color_key"] for n in (2, 3)], [other, free])
+    expect("all colours are still different", len({seat["color_key"] for seat in traded["seats"]}), 4)
+    await anna.do("POST", f"{path}/start")
+    await anna.refused("PATCH", f"{path}/seats/2/color", {"color_key": free}, 409, "GAME_ALREADY_STARTED")
+
 
 async def options(server: Server) -> None:
     anna, ben = await Person(server, "Anna").sign_in(), await Person(server, "Ben").sign_in()

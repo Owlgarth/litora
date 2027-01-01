@@ -108,6 +108,10 @@ class SeatChange(Strict):
     effort: BotEffort = "medium"  # only an AI bot has one
 
 
+class SeatColorChange(Strict):
+    color_key: ColorKey
+
+
 class MySeatChange(Strict):
     seat: Annotated[int, Field(ge=0, le=3)] | None = None
     color_key: ColorKey | None = None

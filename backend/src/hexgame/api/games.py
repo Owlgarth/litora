@@ -21,6 +21,7 @@ from hexgame.api.messages import (
     ReportIn,
     ScenarioOut,
     SeatChange,
+    SeatColorChange,
 )
 from hexgame.db.tables import Game, GameSeat, User
 from hexgame.engine.projection import map_shape
@@ -181,6 +182,14 @@ async def set_seat(game_id: UUID, number: SeatNumber, body: SeatChange, user: Me
         services.ai.need()
     found = await lobby.set_seat(db, user, game_id, number, difficulty, effort)
     return await _changed(db, services, user, found)
+
+
+@router.patch("/games/{game_id}/seats/{number}/color")
+async def change_seat_color(
+    game_id: UUID, number: SeatNumber, body: SeatColorChange, user: Me, db: Db, services: Shared
+) -> GameOut:
+    """The host gives the bot on a seat another colour. Only in the waiting room."""
+    return await _changed(db, services, user, await lobby.change_bot_color(db, user, game_id, number, body.color_key))
 
 
 @router.patch("/games/{game_id}/bots", status_code=204)
