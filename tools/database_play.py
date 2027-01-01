@@ -7,7 +7,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from live_play import new_game
-from server import Failed, Json, Person, Server, expect, run_checks
+from server import PASSWORD_OF_ALL, Failed, Json, Person, Server, expect, run_checks
 
 MIGRATIONS = Path(__file__).parent.parent / "backend" / "src" / "hexgame" / "db" / "migrations"
 SQLITE_BEGINS_AT = "0008"  # earlier steps are in the first one of SQLite
@@ -34,6 +34,10 @@ async def guards(server: Server) -> None:
     await anna.do("PUT", f"/games/{game['id']}/seats/1", {"type": "bot"})
     await anna.do("POST", f"/games/{game['id']}/start")
     await anna.do("POST", "/games")  # and a waiting room
+    # Two with names that are not English, and a request between them.
+    lucja = await Person(server, "Łucja").sign_in()
+    await Person(server, "Богдан").sign_in()
+    await lucja.do("POST", "/friends/by-name", {"nickname": "БОГДАН"})
     impossible = {
         "a change of a move": "UPDATE moves SET turn_no = turn_no",
         "a change of an event": "UPDATE events SET step = step",
@@ -47,6 +51,13 @@ async def guards(server: Server) -> None:
         "an unknown status": "UPDATE games SET status = 'sleeping'",
         "a running game that never started": "UPDATE games SET status = 'in_progress' WHERE started_at IS NULL",
         "a nickname of one letter": "UPDATE users SET nickname = 'A'",
+        "one name twice, capital letters aside": "UPDATE users SET nickname = 'ŁUCJA' WHERE nickname = 'Богдан'",
+        "one email twice": "UPDATE users SET email = 'one@example.org'",
+        "an email without a password": "UPDATE users SET password_hash = NULL",
+        "a friendship with oneself": "INSERT INTO friendships (requester_id, addressee_id) "
+        "SELECT id, id FROM users WHERE nickname = 'Anna'",
+        "a second request between two people": "INSERT INTO friendships (requester_id, addressee_id) "
+        "SELECT addressee_id, requester_id FROM friendships",
     }
     count = "SELECT (SELECT count(*) FROM games), (SELECT count(*) FROM moves), (SELECT count(*) FROM events)"
     before = tuple((await server.rows(count))[0])
@@ -144,6 +155,50 @@ async def many_games(server: Server) -> None:
     expect("refused moves", failed[0][0], 0)
 
 
+async def one_name(server: Server) -> None:
+    """A name and an email are each used once, also when many take them at the same moment."""
+
+    async def sign_up(names: list[str], emails: list[str]) -> list[str]:
+        people = [Person(server, name) for name in names]
+        bodies = [
+            {"nickname": name, "email": email, "password": PASSWORD_OF_ALL}
+            for name, email in zip(names, emails, strict=True)
+        ]
+        found = await asyncio.gather(*(p.http.post("/accounts", json=b) for p, b in zip(people, bodies, strict=True)))
+        return sorted("made" if answer.status_code == 201 else answer.json()["error"]["code"] for answer in found)
+
+    names = ["Ірина", "ірина", "ІРИНА", "іРИНА", "Ірина"]
+    found = await sign_up(names, [f"{number}@example.org" for number in range(5)])
+    expect("one name", found, ["NICKNAME_TAKEN"] * 4 + ["made"])
+    found = await sign_up([f"Person {number}" for number in range(5)], ["same@example.org"] * 5)
+    expect("one email", found, ["EMAIL_TAKEN"] * 4 + ["made"])
+    expect("profiles", (await server.rows("SELECT count(*) FROM users"))[0][0], 2)
+
+
+async def many_friends(server: Server) -> None:
+    """Between two people there is one request, and one yes tells the other one once."""
+    for number in range(3):
+        one = await Person(server, f"One {number}").sign_in()
+        two = await Person(server, f"Two {number}").sign_in()
+        both = (
+            one.do("POST", "/friends/by-name", {"nickname": two.name}),
+            two.do("POST", "/friends/by-name", {"nickname": one.name}),
+        )
+        await asyncio.gather(*both)  # whether they are friends now depends on who was first
+        expect("requests", (await server.rows("SELECT count(*) FROM friendships"))[0][0], number + 1)
+
+    anna, ben = await Person(server, "Anna").sign_in(), await Person(server, "Ben").sign_in()
+    await anna.do("POST", "/friends/by-name", {"nickname": "Ben"})
+    await asyncio.gather(*(ben.do("PUT", f"/friends/{anna.id}", status=204) for _ in range(5)))
+    told = (await anna.do("GET", "/social"))["notices"]
+    expect("how often Anna is told", len(told), 1)
+
+    game = await anna.do("POST", "/games")
+    invites = f"/games/{game['id']}/invites"
+    await asyncio.gather(*(anna.do("POST", invites, {"user_id": ben.id}, status=204) for _ in range(5)))
+    expect("invitations", len((await ben.do("GET", "/social"))["invites"]), 1)
+
+
 CHECKS: list[tuple[str, Callable[[Server], Awaitable[None]], Json]] = [
     ("1 both databases have the same steps", same_steps, {}),
     ("2 the log stays as it is, and impossible things are refused", guards, {}),
@@ -152,6 +207,8 @@ CHECKS: list[tuple[str, Callable[[Server], Awaitable[None]], Json]] = [
     ("5 start is pressed many times at the same moment", one_start, {}),
     ("6 many settings change at the same moment", many_changes, {}),
     ("7 many games save at the same time", many_games, {}),
+    ("8 many take one name or one email at the same moment", one_name, {}),
+    ("9 friends ask, answer and invite many times at the same moment", many_friends, {}),
 ]
 
 

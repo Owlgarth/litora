@@ -8,10 +8,10 @@ from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from hexgame.db.tables import Notification, User
+from hexgame.db.tables import Notification, SecondsSince, User
 
 type Kind = Literal["friend_accepted"]
 
@@ -35,7 +35,7 @@ async def waiting(db: AsyncSession, user: User) -> list[Notice]:
             Notification.id,
             Notification.kind,
             User.nickname,
-            func.extract("epoch", func.now() - Notification.created_at),
+            SecondsSince(Notification.created_at),
         )
         .join(User, User.id == Notification.from_user_id)
         .where(Notification.user_id == user.id, User.deleted_at.is_(None))

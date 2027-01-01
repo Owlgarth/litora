@@ -17,6 +17,10 @@ from hexgame.db.tables import Base
 WAIT_FOR_OTHERS_S = 30  # for another program that writes into the same SQLite file
 
 
+def _lower(value: object) -> object:
+    return value.lower() if isinstance(value, str) else value
+
+
 def is_sqlite(url: URL) -> bool:
     return url.get_backend_name() == "sqlite"
 
@@ -31,6 +35,9 @@ def sqlite_engine(url: URL, *, foreign_keys: bool, **options: Any) -> AsyncEngin
     def prepare(connection: Any, record: object) -> None:
         # Otherwise the driver begins a transaction only at the first change, and not before what is read for it.
         connection.isolation_level = None
+        # lower() of SQLite only knows the letters of English. Names are compared with it, also in an index: so
+        # whoever else writes names into the file needs the same one.
+        connection.create_function("lower", 1, _lower, deterministic=True)
         cursor = connection.cursor()
         cursor.execute("PRAGMA journal_mode = WAL")
         cursor.execute("PRAGMA synchronous = FULL")  # a saved move is still there after the power goes off

@@ -60,6 +60,8 @@ file, and Docker is not needed. The server has to work with both.
   same number in `versions_sqlite/`, with the same rules and guards.
 - SQLite has no row locks. There, the server runs one transaction at a time: never open a transaction while another one
   of the same request is still open.
+- Write queries that both understand. An insert with `ON CONFLICT` is built with `insert_into`, and how long ago
+  something was with `SecondsSince`.
 - `./dev.sh proof --sqlite <name>` runs a proof with a database on SQLite. `./dev.sh proof database` checks that the
   database refuses impossible things and that nothing is lost when many save at once. `./dev.sh check --all` runs every
   proof with a database on both.

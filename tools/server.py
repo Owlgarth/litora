@@ -54,6 +54,8 @@ def sqlite_sql(file: Path, query: str, args: tuple[Any, ...]) -> list[Any]:
     """The same queries as for PostgreSQL: $1 is ?1 here, and an ID is saved without hyphens."""
     connection = sqlite3.connect(file, timeout=30, autocommit=True)
     connection.row_factory = sqlite3.Row
+    # As database.py does it: an index on the nicknames needs it.
+    connection.create_function("lower", 1, lambda text: text and text.lower(), deterministic=True)
     try:
         connection.execute("PRAGMA foreign_keys = ON")
         values = [value.hex if isinstance(value, uuid.UUID) else value for value in args]

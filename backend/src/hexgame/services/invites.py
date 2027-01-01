@@ -8,10 +8,10 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy import exists, func, select, update
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from hexgame.db.tables import Game, GameSeat, Invite, User
+from hexgame.db.database import insert_into
+from hexgame.db.tables import Game, GameSeat, Invite, SecondsSince, User
 from hexgame.services import friends, lobby
 from hexgame.services.errors import ServiceError
 
@@ -45,7 +45,7 @@ async def invite(db: AsyncSession, user: User, game_id: UUID, friend_id: UUID) -
         return
     if all(seat.controller != "open" for seat in seats):
         raise ServiceError("GAME_FULL")
-    query = insert(Invite).values(game_id=game.id, to_user_id=friend_id, from_user_id=user.id)
+    query = insert_into(db, Invite).values(game_id=game.id, to_user_id=friend_id, from_user_id=user.id)
     await db.execute(
         query.on_conflict_do_update(
             index_elements=[Invite.game_id, Invite.to_user_id],
@@ -84,7 +84,7 @@ async def incoming(db: AsyncSession, user: User) -> list[Incoming]:
             Game.scenario_id,
             Game.rules_config,
             open_seats,
-            func.extract("epoch", func.now() - Invite.created_at),
+            SecondsSince(Invite.created_at),
         )
         .join(Invite, Invite.game_id == Game.id)
         .join(User, User.id == Invite.from_user_id)

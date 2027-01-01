@@ -9,6 +9,7 @@ from sqlalchemy import (
     BigInteger,
     DateTime,
     Dialect,
+    Float,
     ForeignKey,
     ForeignKeyConstraint,
     Identity,
@@ -23,7 +24,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.sql.compiler import SQLCompiler
-from sqlalchemy.sql.functions import now
+from sqlalchemy.sql.functions import FunctionElement, now
 
 
 class Time(TypeDecorator[datetime]):
@@ -47,6 +48,23 @@ class Time(TypeDecorator[datetime]):
 def _now_for_sqlite(element: now, compiler: SQLCompiler, **options: object) -> str:
     """`func.now()` of SQLite only counts whole seconds. This is written like the times that Time saves."""
     return "strftime('%Y-%m-%d %H:%M:%f', 'now') || '000'"
+
+
+class SecondsSince(FunctionElement[float]):
+    """How long ago a moment was, by the clock of the database."""
+
+    type = Float()
+    inherit_cache = True
+
+
+@compiles(SecondsSince)
+def _seconds_since(element: SecondsSince, compiler: SQLCompiler, **options: Any) -> str:
+    return f"EXTRACT(epoch FROM now() - {compiler.process(element.clauses, **options)})"
+
+
+@compiles(SecondsSince, "sqlite")
+def _seconds_since_sqlite(element: SecondsSince, compiler: SQLCompiler, **options: Any) -> str:
+    return f"(julianday('now') - julianday({compiler.process(element.clauses, **options)})) * 86400.0"
 
 
 # Every column has a type for each of the two databases.

@@ -44,7 +44,7 @@ async def sign_in(server: Server) -> None:
     expect("a used code is gone", (await anna.do("GET", "/session/device-code"))["expires_at"], None)
     await stranger.refused("POST", "/session/device", {"code": code}, 409, "INVALID_CODE")
     await anna.do("POST", "/session/device-code", status=201)
-    await server.rows("UPDATE users SET device_code_expires_at = now() - interval '1 second'")
+    await server.rows("UPDATE users SET device_code_expires_at = created_at")
     expect("an old code is gone", (await anna.do("GET", "/session/device-code"))["expires_at"], None)
     await tablet.do("DELETE", "/session", status=204)
     await tablet.refused("GET", "/me", None, 401, "NOT_AUTHENTICATED")

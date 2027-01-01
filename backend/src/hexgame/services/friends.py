@@ -6,10 +6,10 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, and_, delete, func, or_, select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from hexgame.db.tables import Friendship, GameSeat, Invite, User
+from hexgame.db.database import insert_into
+from hexgame.db.tables import Friendship, GameSeat, Invite, SecondsSince, User
 from hexgame.services import notices
 from hexgame.services.accounts import named
 from hexgame.services.errors import ServiceError
@@ -54,7 +54,7 @@ async def are_friends(db: AsyncSession, one: UUID, other: UUID) -> bool:
 async def circle(db: AsyncSession, user: User) -> Circle:
     """By name."""
     query = (
-        select(Friendship, User.id, User.nickname, func.extract("epoch", func.now() - Friendship.created_at))
+        select(Friendship, User.id, User.nickname, SecondsSince(Friendship.created_at))
         .join(
             User,
             or_(
@@ -63,7 +63,7 @@ async def circle(db: AsyncSession, user: User) -> Circle:
             ),
         )
         .where(User.deleted_at.is_(None))
-        .order_by(User.nickname, User.id)
+        .order_by(func.lower(User.nickname), User.id)
     )
     found = Circle([], [], [])
     for row, other_id, nickname, ago in await db.execute(query):
@@ -100,9 +100,8 @@ async def _request(db: AsyncSession, user: User, other_id: UUID) -> bool:
     row = await _row(db, user.id, other_id)
     if row is None:
         # Both can ask in the same moment. Then the second request is simply not saved.
-        await db.execute(
-            insert(Friendship).values(requester_id=user.id, addressee_id=other_id).on_conflict_do_nothing()
-        )
+        query = insert_into(db, Friendship).values(requester_id=user.id, addressee_id=other_id)
+        await db.execute(query.on_conflict_do_nothing())
         return False
     if row.addressee_id == user.id and row.accepted_at is None:
         _befriend(db, row)
