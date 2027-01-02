@@ -121,6 +121,26 @@
   button.main:hover:not(:disabled) {
     background: linear-gradient(#f9dfa0, #d3a24a);
   }
+  /* A small colour circle in a list, like the plain ones, with room around it to tap. The colour comes from the
+     element, the ring when it is open from aria-expanded:border-gold. */
+  button.dot {
+    position: relative;
+    width: 1.5rem;
+    height: 1.5rem;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 9999px;
+    background: none;
+    box-shadow: none;
+  }
+  button.dot::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+    border-radius: 9999px;
+  }
   button[aria-pressed='true'],
   button[aria-selected='true'] {
     background: #3f5f69;

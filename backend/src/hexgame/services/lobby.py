@@ -191,6 +191,21 @@ async def set_seat(
     return game, seats
 
 
+async def change_bot_color(
+    db: AsyncSession, user: User, game_id: uuid.UUID, number: int, color: str
+) -> tuple[Game, Seats]:
+    """The host gives the bot on a seat another colour. What a person has stays theirs; two bots trade."""
+    game, seats = await load_as_host(db, user, game_id)
+    if number >= len(seats):
+        raise ServiceError("NOT_FOUND")
+    seat = seats[number]
+    if seat.controller != "bot":
+        raise ServiceError("SEAT_TAKEN" if seat.controller == "human" else "INVALID_PARAMS")
+    await _choose_color(db, seats, seat, color)
+    await _saved(db, game)
+    return game, seats
+
+
 async def change_options(
     db: AsyncSession,
     user: User,
@@ -325,14 +340,14 @@ def _free_color(seats: Iterable[GameSeat]) -> str:
     return next(color for color in COLORS if color not in taken)
 
 
-async def _choose_color(db: AsyncSession, seats: Seats, mine: GameSeat, color: str) -> None:
-    for seat in seats:
-        if seat is not mine and seat.color_key == color:
-            if seat.controller == "human":
+async def _choose_color(db: AsyncSession, seats: Seats, seat: GameSeat, color: str) -> None:
+    for other in seats:
+        if other is not seat and other.color_key == color:
+            if other.controller == "human":
                 raise ServiceError("COLOR_TAKEN")
-            await _swap_colors(db, mine, seat)  # a bot swaps with me
+            await _swap_colors(db, seat, other)  # a bot trades with the seat
             return
-    mine.color_key = color
+    seat.color_key = color
 
 
 async def _swap_colors(db: AsyncSession, one: GameSeat, other: GameSeat) -> None:

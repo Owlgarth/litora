@@ -47,6 +47,7 @@
     "effort_of": "Effort of {{name}}",
     "with_effort": "{{level}} · Effort: {{effort}}",
     "color": "Your colour",
+    "bot_color": "Colour of {{name}}",
     "settings": "Settings",
     "host_only": "Only the host can change the settings.",
     "map": "Map",

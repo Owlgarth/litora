@@ -376,6 +376,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/games/{game_id}/seats/{number}/color": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Seat Color
+         * @description The host gives the bot on a seat another colour. Only in the waiting room.
+         */
+        patch: operations["change_seat_color_api_v1_games__game_id__seats__number__color_patch"];
+        trace?: never;
+    };
     "/api/v1/games/{game_id}/start": {
         parameters: {
             query?: never;
@@ -1658,6 +1678,10 @@ export interface components {
              */
             type: "open" | "bot";
         };
+        /** SeatColorChange */
+        SeatColorChange: {
+            color_key: components["schemas"]["ColorKey"];
+        };
         /** SeatOut */
         SeatOut: {
             color_key: components["schemas"]["ColorKey"] | null;
@@ -2670,6 +2694,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    change_seat_color_api_v1_games__game_id__seats__number__color_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatColorChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
             };
             /** @description Client Error */
             "4XX": {

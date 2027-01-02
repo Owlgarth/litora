@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { api, type BotEffort, type BotLevel, type GameChanges } from '../api/client'
@@ -111,11 +111,23 @@ function Players({ game, work }: { game: Game; work: Work }) {
   const mine = game.seats.find((seat) => seat.you)
   // Bots give way, so only the colours of other people are taken.
   const taken = game.seats.flatMap((seat) => (seat.controller === 'human' && !seat.you ? [seat.color_key] : []))
+  // One open picker at a time: the seat number whose colour the host is choosing, or none. The state lives here, so
+  // that no line keeps a picker after the bot on it is gone, because the `li` stays mounted, keyed by the seat.
+  const [picking, setPicking] = useState<number | null>(null)
   return (
     <Fold name="players" title={t('lobby.players')} summary={<SeatIcons seats={game.seats} />}>
       <ul className="flex flex-col gap-2">
         {game.seats.map((seat) => (
-          <SeatLine key={seat.seat} game={game} seat={seat} work={work} ai={ai} seated={seated} />
+          <SeatLine
+            key={seat.seat}
+            game={game}
+            seat={seat}
+            work={work}
+            ai={ai}
+            seated={seated}
+            picking={picking}
+            setPicking={setPicking}
+          />
         ))}
       </ul>
       {game.you_are_host && problem && (
@@ -149,9 +161,17 @@ function Players({ game, work }: { game: Game; work: Work }) {
 }
 
 /** `seated`: at least one seat of the room has an AI bot. */
-type LineProps = { game: Game; seat: Seat; work: Work; ai: Features['ai_bots'] | undefined; seated: boolean }
+type LineProps = {
+  game: Game
+  seat: Seat
+  work: Work
+  ai: Features['ai_bots'] | undefined
+  seated: boolean
+  picking: number | null
+  setPicking: (seat: number | null) => void
+}
 
-function SeatLine({ game, seat, work, ai, seated }: LineProps) {
+function SeatLine({ game, seat, work, ai, seated, picking, setPicking }: LineProps) {
   const { t } = useTranslation()
   // The AI stands in the list if it can play, and also, switched off, if only something is wrong at the moment.
   const offered = ai && ai.reason !== 'off'
@@ -164,16 +184,32 @@ function SeatLine({ game, seat, work, ai, seated }: LineProps) {
       {text}
     </button>
   )
+  // The colours that people keep, the host's own included: a bot cannot take one of them. `taken` in `Players`
+  // leaves the host out, which is right for "Your colour" and wrong here.
+  const kept = game.seats.flatMap((other) => (other.controller === 'human' ? [other.color_key] : []))
   return (
     <li
       data-seat={seat.seat}
       data-controller={seat.controller}
       className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1"
     >
-      <span
-        className="size-6 rounded-full border border-line"
-        style={seat.color_key ? colorOf(seat.color_key) : undefined}
-      />
+      {game.you_are_host && seat.controller === 'bot' ? (
+        <button
+          className="dot aria-expanded:border-gold"
+          data-bot-color={seat.seat}
+          aria-label={t('lobby.bot_color', { name: seat.name })}
+          title={t('lobby.bot_color', { name: seat.name })}
+          aria-expanded={picking === seat.seat}
+          disabled={work.busy}
+          onClick={() => setPicking(picking === seat.seat ? null : seat.seat)}
+          style={seat.color_key ? colorOf(seat.color_key) : undefined}
+        />
+      ) : (
+        <span
+          className="size-6 rounded-full border border-line"
+          style={seat.color_key ? colorOf(seat.color_key) : undefined}
+        />
+      )}
       <b className={seat.controller === 'open' ? 'text-muted' : ''}>{seat.name ?? t('lobby.open')}</b>
       {seat.you && <span className="text-good">{t('game.you')}</span>}
       {seat.controller === 'bot' && (
@@ -230,6 +266,31 @@ function SeatLine({ game, seat, work, ai, seated }: LineProps) {
           game.you_are_host &&
           button('remove_bot', t('lobby.remove_bot'), () => api.setSeat(game.id, seat.seat, 'open'))}
       </span>
+      {game.you_are_host && seat.controller === 'bot' && picking === seat.seat && (
+        <div
+          className="my-2 flex w-full flex-wrap gap-2 pl-8"
+          role="group"
+          aria-label={t('lobby.bot_color', { name: seat.name })}
+          data-picker={seat.seat}
+        >
+          {COLORS.map((color) => (
+            <button
+              key={color}
+              data-bot-swatch={color}
+              aria-label={t(`color.${color}`)}
+              title={t(`color.${color}`)}
+              aria-pressed={seat.color_key === color}
+              disabled={work.busy || kept.includes(color)}
+              style={colorOf(color)}
+              className="border-4 border-transparent aria-pressed:border-gold disabled:opacity-25"
+              onClick={() => {
+                work.run(() => api.changeBotColor(game.id, seat.seat, color))
+                setPicking(null)
+              }}
+            />
+          ))}
+        </div>
+      )}
     </li>
   )
 }
