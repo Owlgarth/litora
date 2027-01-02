@@ -4,18 +4,17 @@ import { useTranslation } from 'react-i18next'
 import type { View } from '../api/types'
 import type { GlyphName } from '../art/glyphs'
 import { CARD_COLOR, FIGURE, GlyphAt, type Card } from '../art/icons'
-import { pictureUrl, type Style } from '../art/pictures'
+import { LOOKS, usePictureUrl, type Style } from '../art/pictures'
 import { placeOf, type BoardMap, type Point } from './geometry'
 import { useGestures } from './gestures'
 import { harborPlace, type Harbor } from './harbors'
 import { hexPath, Marks, TILE, usePlaceBox, type BoardProps, type Hex } from './marks'
 import { PieceShape, type Piece, type PieceKind } from './pieces'
+import { PITCH } from './pitch'
 import { banditScale, harborShift, scaleOf, TILE_ZOOM } from './sizes'
 import { toShowFlat, useView, type Lens } from './view'
 
-const SEA = { deep: '#1d4a5a', shallow: '#2b6473', shore: '#4a8a92' }
-const SAND = '#d6c397'
-const BORDER = '#241b12'
+const TOKEN = { face: '#f6edd8', ring: '#241b12', plain: '#2b2520', hot: '#b3261e' }
 const LAND = hexPath(1.09)
 const CELL = hexPath(1)
 const SHORE = hexPath(1.3)
@@ -32,6 +31,7 @@ export const Tile = memo(function Tile({
   style,
   blocked,
   sign,
+  land,
 }: {
   hex: Hex
   x: number
@@ -40,29 +40,36 @@ export const Tile = memo(function Tile({
   blocked: boolean
   /** How large the Number marker is drawn. */
   sign: number
+  /** The part of its size that the landscape keeps, see `LAND_SIZE`. */
+  land: number
 }) {
   const { number } = hex
-  const color = number === 6 || number === 8 ? '#b3261e' : '#2b2520'
+  const look = LOOKS[style]
+  const token = look.token ?? TOKEN
+  const color = number === 6 || number === 8 ? token.hot : token.plain
+  const picture = usePictureUrl(style, (hex.terrain as 'hills' | null) ?? 'uncharted')
   return (
     <g transform={`translate(${x} ${y})`} data-id={hex.id} data-terrain={hex.terrain ?? 'uncharted'}>
-      <image
-        href={pictureUrl(style, (hex.terrain as 'hills' | null) ?? 'uncharted')}
-        x="-1"
-        y="-1"
-        width="2"
-        height="2"
-      />
-      <path d={TILE} fill="none" stroke={BORDER} strokeWidth=".04" />
+      <g transform={`scale(${land})`}>
+        <image href={picture} x="-1" y="-1" width="2" height="2" />
+        <path d={TILE} fill="none" stroke={look.border} strokeWidth=".04" />
+      </g>
       {!hex.terrain && (
         <text y=".2" fontSize=".62" fill="#f3eadb">
           ?
         </text>
       )}
-      {blocked && <path d={TILE} fill="#1d1522" opacity=".5" />}
+      {blocked && <path d={TILE} fill="#1d1522" opacity=".5" transform={`scale(${land})`} />}
       {number && (
         <g transform={`translate(0 .19) scale(${0.86 * sign})`} opacity={blocked ? 0.6 : 1}>
           <circle cy=".025" r=".345" fill="#0003" />
-          <circle r=".33" fill="#f6edd8" stroke="#241b12" strokeOpacity=".5" strokeWidth=".018" />
+          <circle
+            r=".33"
+            fill={token.face}
+            stroke={token.ring}
+            strokeOpacity={look.token ? 1 : 0.5}
+            strokeWidth={look.token ? 0.03 : 0.018}
+          />
           <text y=".1" fontSize=".37" fontWeight="700" fill={color}>
             {number}
           </text>
@@ -75,9 +82,35 @@ export const Tile = memo(function Tile({
   )
 })
 
+/** The mown stripes and the chalk lines of a football pitch, on the sea around the islands. */
+function Pitch({ box }: { box: BoardMap['box'] }) {
+  const { x, y, w, h } = box
+  const first = x - PITCH.stripe * 2 * Math.ceil(w / PITCH.stripe)
+  const [left, right, top, bottom] = [x + PITCH.inset, x + w - PITCH.inset, y + PITCH.inset, y + h - PITCH.inset]
+  const reach = Math.cos(PITCH.bow) * PITCH.arc
+  const rise = Math.sin(PITCH.bow) * PITCH.arc
+  return (
+    <>
+      <g fill="#ffffff12">
+        {Array.from({ length: Math.ceil((w * 3) / PITCH.stripe) }, (_, i) => (
+          <rect key={i} x={first + i * PITCH.stripe * 2} y={y - h} width={PITCH.stripe} height={h * 3} />
+        ))}
+      </g>
+      <g fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth=".05">
+        <rect x={left} y={top} width={right - left} height={bottom - top} />
+        <rect x={left} y={-PITCH.wide} width={PITCH.deep} height={PITCH.wide * 2} />
+        <rect x={right - PITCH.deep} y={-PITCH.wide} width={PITCH.deep} height={PITCH.wide * 2} />
+        <path d={`M${left + reach},${-rise}A${PITCH.arc},${PITCH.arc} 0 0 1 ${left + reach},${rise}`} />
+        <path d={`M${right - reach},${-rise}A${PITCH.arc},${PITCH.arc} 0 0 0 ${right - reach},${rise}`} />
+      </g>
+    </>
+  )
+}
+
 /** Sea, land and harbors: never changes during a game. */
-type GroundProps = { map: BoardMap; harbors: Harbor[]; sign: number; out: number }
-export const Ground = memo(function Ground({ map, harbors, sign, out }: GroundProps) {
+type GroundProps = { map: BoardMap; harbors: Harbor[]; style: Style; sign: number; out: number }
+export const Ground = memo(function Ground({ map, harbors, style, sign, out }: GroundProps) {
+  const look = LOOKS[style]
   const land = [...map.hexes].filter(([, hex]) => !hex.sea)
   const layer = (shape: string, fill: string) => (
     <g fill={fill}>
@@ -88,15 +121,15 @@ export const Ground = memo(function Ground({ map, harbors, sign, out }: GroundPr
   )
   return (
     <>
-      {layer(SHALLOW, SEA.shallow)}
-      {layer(SHORE, SEA.shore)}
-      {layer(LAND, SAND)}
-      <g fill="none" stroke="#a8946a" strokeOpacity=".6" strokeWidth=".02">
+      {layer(SHALLOW, look.shallow)}
+      {layer(SHORE, look.shore)}
+      {layer(LAND, look.sand)}
+      <g fill="none" stroke={look.line} strokeOpacity=".6" strokeWidth=".02">
         {land.map(([id, hex]) => (
           <path key={id} d={CELL} transform={at(hex)} />
         ))}
       </g>
-      <g stroke="#a9d0d6" strokeOpacity=".22" strokeWidth=".03" strokeLinecap="round">
+      <g stroke={look.lane} strokeOpacity=".22" strokeWidth=".03" strokeLinecap="round">
         {[...map.edges]
           .filter(([, edge]) => edge.hexes.every((hex) => map.hexes.get(hex)?.sea))
           .map(([id, { ends }]) => {
@@ -266,6 +299,7 @@ export function FlatBoard(props: BoardProps) {
     { kind: 'corsair' as const, hex: ghost?.kind === 'pirate' ? ghost.at : pirate, up: 0, size: scale.piece },
   ]
   const harborOut = HARBOR_OUT + harborShift(scale)
+  const { far, middle, deep, pitch } = LOOKS[style]
 
   return (
     <>
@@ -274,7 +308,7 @@ export function FlatBoard(props: BoardProps) {
         className="flat"
         data-board="flat"
         viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
-        style={{ background: `radial-gradient(circle at 50% 42%, #265d6e, ${SEA.deep} 45%, #112e3a)` }}
+        style={{ background: `radial-gradient(circle at 50% 42%, ${middle}, ${deep} 45%, ${far})` }}
         {...handlers}
         onClick={(event) => {
           if (targets.length || ghost || !wasTap()) return
@@ -286,13 +320,21 @@ export function FlatBoard(props: BoardProps) {
       >
         <title>{t('board.label')}</title>
         <g ref={world}>
-          <Ground map={map} harbors={harbors} sign={scale.sign} out={harborOut} />
+          {pitch && <Pitch box={box} />}
+          <Ground map={map} harbors={harbors} style={style} sign={scale.sign} out={harborOut} />
           {hexes.map((hex) => {
             const place = map.hexes.get(hex.id)
             if (!place || place.sea) return null
             const blocked = figures[0]?.hex === hex.id
             return (
-              <Tile key={hex.id} hex={hex} x={place.x} y={place.y} style={style} blocked={blocked} sign={scale.sign} />
+              <Tile
+                key={hex.id}
+                {...{ hex, style, blocked }}
+                x={place.x}
+                y={place.y}
+                sign={scale.sign}
+                land={scale.land}
+              />
             )
           })}
           {pieces.map((piece) => (
@@ -300,6 +342,7 @@ export function FlatBoard(props: BoardProps) {
               key={piece.id ?? `${piece.kind}:${piece.at}`}
               map={map}
               piece={piece}
+              style={style}
               size={scale.piece}
               dim={focus !== null && focus !== piece.seat}
               onHover={onHover}
@@ -307,7 +350,8 @@ export function FlatBoard(props: BoardProps) {
           ))}
           {glow.map((id) => {
             const place = map.hexes.get(id)
-            return place && <path key={id} className="flat-glow" d={TILE} transform={at(place)} />
+            const land = place && `${at(place)} scale(${scale.land})`
+            return place && <path key={id} className="flat-glow" d={TILE} transform={land} />
           })}
           {figures.map(({ kind, hex, up: raised, size }) => {
             const place = hex && map.hexes.get(hex)
@@ -345,6 +389,7 @@ export function FlatBoard(props: BoardProps) {
             <PieceShape
               map={map}
               piece={{ ...ghost, kind: ghost.kind as PieceKind, active: true }}
+              style={style}
               size={scale.piece}
               ghost
             />

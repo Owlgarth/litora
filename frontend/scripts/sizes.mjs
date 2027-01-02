@@ -143,7 +143,7 @@ export async function sizes(browser, look, screen) {
     ['a wrong value', { tile: 'huge', piece: 7 }],
   ]) {
     await page.evaluate((saved) => {
-      const state = { language: 'en', board: 'flat', style: 'Engraved', ...saved }
+      const state = { language: 'en', board: 'flat', style: 'Miniature', ...saved }
       localStorage.setItem('litora.settings', JSON.stringify({ state, version: 1 }))
     }, saved)
     await reload()

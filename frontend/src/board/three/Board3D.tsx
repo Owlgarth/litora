@@ -7,9 +7,10 @@ import { useGestures } from '../gestures'
 import { Marks, usePlaceBox, type BoardProps } from '../marks'
 import { banditScale, harborShift, scaleOf, TILE_ZOOM } from '../sizes'
 import { useView, type Lens } from '../view'
+import { LOOKS } from '../../art/pictures'
 import { MapCamera } from './camera'
 import { Ground, HARBOR_OUT } from './Ground'
-import { release, SEA } from './models'
+import { release } from './models'
 import { redrawShadows, stillShadows } from './movement'
 import { groundAt, Pieces } from './Pieces'
 import { readSeatColors } from './seats'
@@ -145,14 +146,26 @@ export default function Board3D(props: Props) {
 
   // Whatever changes on the map changes the shadows.
   const shadows = useMemo(
-    () => ({ pieces, hexes, robber, pirate, merchant, focus, ghost, style, size: scale.piece }),
-    [pieces, hexes, robber, pirate, merchant, focus, ghost, style, scale.piece],
+    () => ({
+      pieces,
+      hexes,
+      robber,
+      pirate,
+      merchant,
+      focus,
+      ghost,
+      style,
+      size: scale.piece,
+      land: scale.land,
+      scenery: scale.scenery,
+    }),
+    [pieces, hexes, robber, pirate, merchant, focus, ghost, style, scale.piece, scale.land, scale.scenery],
   )
 
   return (
     <div ref={root} className="solid" data-board="3d" role="presentation" {...handlers} onClick={tapped}>
       <Canvas flat shadows="percentage" dpr={[1, 2]} frameloop="demand">
-        <color attach="background" args={[SEA.deep]} />
+        <color attach="background" args={[LOOKS[style].deep]} />
         <hemisphereLight args={['#fff3e0', '#a8875f', 1.8]} />
         <directionalLight
           position={[-7, 12, 5]}
@@ -168,17 +181,19 @@ export default function Board3D(props: Props) {
           shadow-camera-near={1}
           shadow-camera-far={34}
         />
-        <Water map={map} />
+        <Water map={map} style={style} />
         {/* Shapes and materials are kept for the whole visit, so they are not thrown away with the board. */}
         <group dispose={null}>
           <Ground
             {...{ map, hexes, harbors, style }}
             robber={ghost?.kind === 'robber' ? ghost.at : (robber ?? null)}
             size={scale.sign}
+            land={scale.land}
+            scenery={scale.scenery}
             out={harborOut}
           />
           <Pieces
-            {...{ map, pieces, robber, pirate, merchant, focus, ghost, colors }}
+            {...{ map, style, pieces, robber, pirate, merchant, focus, ghost, colors }}
             size={scale.piece}
             bandit={banditScale(scale)}
           />

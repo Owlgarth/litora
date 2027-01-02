@@ -1,22 +1,55 @@
-// Tile pictures painted in code: "Engraved" (dark symbols on calm colours) and "Drawn" (ink and watercolour) for both
-// boards, "Blocks" (pixels) for the flat board.
-import { GLYPHS, SIDE, type GlyphName } from './glyphs'
+// Tile pictures painted in code: "Miniature" (a model in the sun) and "Fantasy" (a world at dusk), both in ./painter,
+// "Drawn" (ink and watercolour), "Football" (shirts), and "Blocks" (pixels) for the flat board.
+import { useSyncExternalStore } from 'react'
+import { ART, random, type Ground } from './basics'
+import { football } from './football'
+import { mix, rgb } from './painter/colors'
+import type { Wish } from './painter/worker'
 
-export const ART = 0.8 // radius of the landscape; the rest of a tile is sand, free for roads and buildings
-export type Style = 'Engraved' | 'Drawn' | 'Blocks'
-export const STYLES: Style[] = ['Engraved', 'Drawn', 'Blocks']
-export type Ground = 'hills' | 'forest' | 'pasture' | 'fields' | 'mountains' | 'desert' | 'gold' | 'uncharted'
+export { ART, random, type Ground }
+export type Style = 'Miniature' | 'Drawn' | 'Blocks' | 'Fantasy' | 'Football'
+export const STYLES: Style[] = ['Miniature', 'Drawn', 'Blocks', 'Fantasy', 'Football']
+
+/** What surrounds the pictures of a style, the same on both boards. */
+export type Look = Record<'far' | 'middle' | 'deep' | 'shallow' | 'shore', string> & // the sea, from far to the beach
+  Record<'sand' | 'line' | 'rim' | 'border' | 'lane' | 'foam', string> & {
+    /** The Number markers, where they differ from the usual ones. */
+    token?: Record<'face' | 'ring' | 'plain' | 'hot', string>
+    /** The sea is a football pitch. */
+    pitch?: boolean
+  }
+const EVENING: Look = {
+  ...{ far: '#112e3a', middle: '#265d6e', deep: '#1d4a5a', shallow: '#2b6473', shore: '#4a8a92' },
+  ...{ sand: '#d6c397', line: '#a8946a', rim: '#b7a275', border: '#241b12', lane: '#a9d0d6', foam: '#fcf8ec' },
+}
+const AFTERNOON: Look = {
+  ...EVENING,
+  ...{ far: '#133f58', middle: '#3187a0', deep: '#1f627f', shallow: '#3a97a8', shore: '#6cc0bd' },
+  ...{ sand: '#e3cb94', line: '#b99c66', rim: '#c4a873' },
+}
+const PITCH: Look = {
+  ...{ far: '#1d5c28', middle: '#2f8a3c', deep: '#2a7d36', shallow: '#2f8a3c', shore: '#37964a' },
+  ...{ sand: '#eef2e6', line: '#9aa896', rim: '#cfd8c6', border: '#1d3a22', lane: '#ffffff', foam: '#eef2e6' },
+  token: { face: '#ffffff', ring: '#16161a', plain: '#16161a', hot: '#c8261f' },
+  pitch: true,
+}
+// A clear day over old stones, with bronze.
+const HEROIC: Look = {
+  ...{ far: '#174260', middle: '#3a88a4', deep: '#256682', shallow: '#459fae', shore: '#7fcac2' },
+  ...{ sand: '#cfc4ac', line: '#8f7a50', rim: '#998a70', border: '#43300f', lane: '#dcebdc', foam: '#f6fcf8' },
+  token: { face: '#f4e7c4', ring: '#8a6526', plain: '#2a1a0e', hot: '#a8200f' },
+}
+export const LOOKS: Record<Style, Look> = {
+  Miniature: AFTERNOON,
+  Drawn: EVENING,
+  Blocks: EVENING,
+  Fantasy: HEROIC,
+  Football: PITCH,
+}
 
 const SIZE = 576
 const INK = '#38271a'
 type Ctx = CanvasRenderingContext2D
-
-export function random(seed: number) {
-  return () => {
-    seed = (seed * 16807) % 2147483647
-    return seed / 2147483647
-  }
-}
 
 /** A canvas where one unit is the radius of a whole tile and (0, 0) is its middle. Everything is cut to the landscape. */
 function paper(paint: (c: Ctx) => void) {
@@ -36,109 +69,6 @@ function paper(paint: (c: Ctx) => void) {
   c.lineCap = c.lineJoin = 'round'
   paint(c)
   return canvas
-}
-
-// ---- Engraved ----
-type Spot = [x: number, y: number, size: number]
-type Plate = { light: string; dark: string; ink: string; symbol?: GlyphName; spots?: Spot[] }
-const SIDES: Spot[] = [
-  [-0.36, -0.29, 0.38],
-  [0, -0.43, 0.42],
-  [0.36, -0.29, 0.38],
-  [-0.42, 0.2, 0.36],
-  [0.42, 0.2, 0.36],
-]
-const PLATE: Record<Ground, Plate> = {
-  forest: { light: '#64834f', dark: '#33502f', ink: '#1a3420', symbol: 'tree', spots: SIDES },
-  pasture: {
-    ...{ light: '#a9b86c', dark: '#748749', ink: '#f6f1e0', symbol: 'wool' },
-    spots: [
-      [-0.3, -0.33, 0.38],
-      [0.3, -0.31, 0.34],
-      [-0.42, 0.22, 0.31],
-      [0.43, 0.23, 0.34],
-    ],
-  },
-  fields: { light: '#dcb45c', dark: '#a87a2a', ink: '#684510', symbol: 'grain', spots: SIDES },
-  hills: { light: '#c0704e', dark: '#813f29', ink: '#4f1f10' },
-  mountains: {
-    ...{ light: '#a1a4aa', dark: '#5f646e', ink: '#2b2f38', symbol: 'peak' },
-    spots: [
-      [0, -0.35, 0.66],
-      [-0.42, 0.2, 0.34],
-      [0.42, 0.2, 0.34],
-    ],
-  },
-  desert: { light: '#dfcca0', dark: '#b89f6b', ink: '#8a7140' },
-  gold: { light: '#7d6128', dark: '#4c3810', ink: '#ffd467', symbol: 'nuggets', spots: SIDES },
-  uncharted: { light: '#4d5965', dark: '#2b343d', ink: '#93a2ae', symbol: 'compass', spots: [[0, 0, 1]] },
-}
-/** Layers of clay, or the dunes of the Wasteland: a line for each step of a slope. */
-function slopes(c: Ctx, ink: string, hills: [x: number, y: number, width: number, height: number][]) {
-  for (const [x, y, width, height] of hills)
-    for (let step = 0; step < 5; step++) {
-      const part = 1 - step / 5
-      c.beginPath()
-      c.ellipse(x, y, width * part, height * part, 0, Math.PI, 0)
-      c.globalAlpha = 0.1
-      c.fillStyle = ink
-      c.fill()
-      c.globalAlpha = 0.75
-      c.lineWidth = 0.014
-      c.strokeStyle = ink
-      c.stroke()
-    }
-  c.globalAlpha = 1
-}
-function engraved(ground: Ground) {
-  return paper((c) => {
-    const { light, dark, ink, symbol, spots = [] } = PLATE[ground]
-    const chance = random(ground.length * 613 + 11)
-    const fall = c.createLinearGradient(-0.6, -0.8, 0.6, 0.8)
-    fall.addColorStop(0, light)
-    fall.addColorStop(1, dark)
-    c.fillStyle = fall
-    c.fillRect(-1, -1, 2, 2)
-    // Fine grain, as on printed paper.
-    for (let i = 0; i < 2600; i++) {
-      c.fillStyle = chance() > 0.5 ? '#fffae6' : '#140f05'
-      c.globalAlpha = chance() * 0.07
-      c.fillRect(chance() * 2 - 1, chance() * 2 - 1, 0.007 + chance() * 0.03, 0.005)
-    }
-    c.globalAlpha = 1
-    if (ground === 'hills')
-      slopes(c, ink, [
-        [0.02, -0.2, 0.44, 0.44],
-        [-0.44, 0.38, 0.34, 0.36],
-        [0.45, 0.38, 0.34, 0.36],
-      ])
-    if (ground === 'desert')
-      slopes(c, ink, [
-        [-0.24, -0.2, 0.52, 0.3],
-        [0.44, 0.02, 0.4, 0.22],
-        [-0.42, 0.5, 0.4, 0.2],
-      ])
-    const shape = symbol && new Path2D(GLYPHS[symbol])
-    for (const [x, y, size] of spots) {
-      if (!shape) break
-      const stamp = (color: string, alpha: number, by: number) => {
-        c.save()
-        c.translate(x - size / 2 - by, y - size / 2 - by)
-        c.scale(size / SIDE, size / SIDE)
-        c.globalAlpha = alpha
-        c.fillStyle = color
-        c.fill(shape)
-        c.restore()
-      }
-      stamp(ground === 'pasture' ? '#2c3a14' : '#ffffff', 0.28, ground === 'pasture' ? -0.008 : 0.006)
-      stamp(ink, ground === 'uncharted' ? 0.4 : 0.85, 0)
-    }
-    const shade = c.createRadialGradient(0, 0, 0.4, 0, 0, 0.84)
-    shade.addColorStop(0, '#0f0a0000')
-    shade.addColorStop(1, '#0f0a0059')
-    c.fillStyle = shade
-    c.fillRect(-1, -1, 2, 2)
-  })
 }
 
 // ---- Drawn ----
@@ -238,7 +168,7 @@ const inkPeak = (c: Ctx, x: number, y: number, s: number) => {
       0.013,
     )
 }
-const DRAWN: Record<Ground, (c: Ctx) => void> = {
+const DRAWN: Record<Exclude<Ground, 'desert'>, (c: Ctx) => void> = {
   forest: (c) => {
     const spots: XY[] = [
       [-0.18, -0.52],
@@ -383,46 +313,6 @@ const DRAWN: Record<Ground, (c: Ctx) => void> = {
         0.016,
       )
   },
-  desert: (c) => {
-    for (const [x, y, w] of [
-      [-0.25, 0.02, 0.4],
-      [0.25, -0.1, 0.38],
-      [0.05, 0.3, 0.5],
-      [-0.2, 0.52, 0.36],
-    ] as XYS[]) {
-      c.beginPath()
-      c.moveTo(x - w, y)
-      c.quadraticCurveTo(x - w * 0.2, y - 0.16, x + w, y)
-      c.lineWidth = 0.016
-      c.strokeStyle = '#a8854d'
-      c.stroke()
-    }
-    for (const [x, y, s] of [
-      [-0.3, -0.22, 1.2],
-      [0.32, -0.3, 1],
-    ] as XYS[])
-      for (const [width, color] of [
-        [0.105, INK],
-        [0.068, '#7f9a55'],
-      ] as const)
-        for (const p of [
-          [
-            [x, y + 0.14 * s],
-            [x, y - 0.2 * s],
-          ],
-          [
-            [x, y + 0.02 * s],
-            [x + 0.11 * s, y + 0.02 * s],
-            [x + 0.11 * s, y - 0.09 * s],
-          ],
-          [
-            [x, y - 0.03 * s],
-            [x - 0.11 * s, y - 0.03 * s],
-            [x - 0.11 * s, y - 0.13 * s],
-          ],
-        ] as XY[][])
-          line(c, p, width, color)
-  },
   gold: (c) => {
     for (const [x, y, s] of [
       [-0.32, -0.18, 1],
@@ -480,7 +370,14 @@ const DRAWN: Record<Ground, (c: Ctx) => void> = {
     }
   },
 }
+/** The Wasteland has one colour and nothing on it. */
+const plain = (color: string) =>
+  paper((c) => {
+    c.fillStyle = color
+    c.fillRect(-1, -1, 2, 2)
+  })
 function drawn(ground: Ground) {
+  if (ground === 'desert') return plain(WASH.desert[0])
   return paper((c) => {
     const r = random(ground.length * 977 + 5),
       [base, dark, light] = WASH[ground]
@@ -499,16 +396,30 @@ function drawn(ground: Ground) {
 }
 
 // ---- Blocks (pixels) ----
+// The colours lie far apart and each landscape has a dark edge, so that areas of the map can be told apart.
 export const TONES: Record<Ground, string[]> = {
-  forest: ['#3f7036', '#4a7d3d', '#376430'],
-  pasture: ['#9ccb58', '#a9d566', '#8fbf4d'],
-  fields: ['#e5ae2c', '#f2bf3f', '#d79f22'],
-  hills: ['#c2582f', '#cf683c', '#b34d27'],
-  mountains: ['#8d8993', '#9b97a1', '#7e7a85'],
-  desert: ['#efdcab', '#f6e8c2', '#e6d098'],
-  gold: ['#8a5a22', '#99682c', '#7a4e1b'],
-  uncharted: ['#5f505b', '#6a5a66', '#544650'],
+  forest: ['#27582c', '#2e6332', '#214d26'],
+  pasture: ['#a6dc52', '#b2e660', '#99d147'],
+  fields: ['#edb41f', '#fac634', '#dea616'],
+  hills: ['#bd4a25', '#ca5730', '#ac3f1d'],
+  mountains: ['#7d88a4', '#8a95b1', '#707b96'],
+  desert: ['#f3e3b4', '#f9ecc6', '#ebd8a2'],
+  gold: ['#6b4a7c', '#775689', '#5d3f6d'],
+  uncharted: ['#4d535c', '#575e68', '#43484f'],
 }
+export const EDGES: Record<Ground, string> = {
+  forest: '#102a14',
+  pasture: '#5b9422',
+  fields: '#9a6a06',
+  hills: '#6c200c',
+  mountains: '#3b4561',
+  desert: '#b99a5c',
+  gold: '#30203c',
+  uncharted: '#22252a',
+}
+/** The lighter of the two stones that a border of the Blocks style is laid with. */
+export const STONE = (ground: Ground) => `#${hex(mix(rgb(EDGES[ground]), rgb('#f2e2c0'), 0.42))}`
+const hex = (color: number[]) => color.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')
 const PIXEL: Record<string, string> = {
   g: '#6fb04a',
   G: '#8fcb62',
@@ -613,6 +524,28 @@ const SPRITE: Partial<Record<Ground, [string[], XY[]]>> = {
 }
 function pixels(ground: Ground) {
   return paper((c) => {
+    // A wall of stones around the Tile, with a larger one in every corner.
+    const edge = () => {
+      const block = (x: number, y: number, w: number, h: number, color: string) => {
+        c.fillStyle = EDGES[ground]
+        c.fillRect(x - w / 2 - 0.012, y - h / 2 - 0.012, w + 0.024, h + 0.024)
+        c.fillStyle = color
+        c.fillRect(x - w / 2, y - h / 2, w, h)
+        c.fillStyle = '#ffffff40'
+        c.fillRect(x - w / 2, y - h / 2, w, h * 0.22)
+      }
+      for (let i = 0; i < 6; i++) {
+        c.save()
+        c.rotate(((i + 1) * Math.PI) / 3)
+        for (let k = 0; k < 7; k++)
+          block(ART * 0.866 - 0.032, (k - 3) * 0.1, 0.064, 0.086, k % 2 ? EDGES[ground] : STONE(ground))
+        c.restore()
+      }
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI / 6 + (i * Math.PI) / 3
+        block(Math.cos(a) * (ART - 0.05), Math.sin(a) * (ART - 0.05), 0.09, 0.09, STONE(ground))
+      }
+    }
     const r = random(ground.length * 311 + 7),
       p = 1 / 24
     for (let i = -24; i < 24; i += 2)
@@ -621,7 +554,7 @@ function pixels(ground: Ground) {
         c.fillRect(i * p, j * p, p * 2.05, p * 2.05)
       }
     const sprite = SPRITE[ground]
-    if (!sprite) return
+    if (!sprite) return edge()
     const [rows, spots] = sprite
     for (const [x, y] of spots) {
       const left = Math.round(x / p - (rows[0] ?? '').length / 2),
@@ -635,24 +568,73 @@ function pixels(ground: Ground) {
         }),
       )
     }
+    edge()
   })
 }
 
-const PAINT = { Engraved: engraved, Drawn: drawn, Blocks: pixels }
+// ---- Miniature and Fantasy ----
+/** The colour of a Tile until its picture is there. The Wasteland keeps it. */
+const UNPAINTED: Record<Wish['style'], Record<Ground, string>> = {
+  Miniature: {
+    ...{ forest: '#2f6035', pasture: '#93b94a', fields: '#d9a838', hills: '#bc6434' },
+    ...{ mountains: '#80838c', desert: '#e6bd72', gold: '#6e5138', uncharted: '#5d687e' },
+  },
+  Fantasy: {
+    ...{ forest: '#4d8040', pasture: '#93b548', fields: '#e0b23c', hills: '#c4703f' },
+    ...{ mountains: '#8a8c9c', desert: '#c2a87c', gold: '#8a705a', uncharted: '#4c4480' },
+  },
+}
+const painted = new Set<() => void>()
+/** Calls `then` every time that a picture has been finished. */
+export function whenPainted(then: () => void) {
+  painted.add(then)
+  return () => {
+    painted.delete(then)
+  }
+}
+/** The plain colour at once, and the model as soon as it is painted. */
+function later(style: Wish['style'], ground: Ground, bare: boolean) {
+  const canvas = plain(UNPAINTED[style][ground])
+  if (ground === 'desert' || typeof OffscreenCanvas === 'undefined') return canvas
+  const worker = new Worker(new URL('./painter/worker.ts', import.meta.url), { type: 'module' })
+  worker.onmessage = ({ data }: MessageEvent<ImageBitmap>) => {
+    // The canvas is still cut to the landscape.
+    canvas.getContext('2d')?.drawImage(data, -1, -1, 2, 2)
+    data.close()
+    worker.terminate()
+    urls.delete(keyOf(style, ground, bare))
+    painted.forEach((then) => then())
+  }
+  worker.postMessage({ style, ground, bare } satisfies Wish)
+  return canvas
+}
+
+const PAINT: Record<Style, (ground: Ground, bare: boolean) => HTMLCanvasElement> = {
+  Miniature: (ground, bare) => later('Miniature', ground, bare),
+  Drawn: drawn,
+  Blocks: pixels,
+  Fantasy: (ground, bare) => later('Fantasy', ground, bare),
+  Football: (ground) => paper((c) => football(c, ground)),
+}
+const keyOf = (style: Style, ground: Ground, bare: boolean) => `${style}:${ground}${bare ? ':bare' : ''}`
 const canvases = new Map<string, HTMLCanvasElement>()
-/** The picture of a landscape. Each one is painted only once. */
-export function picture(style: Style, ground: Ground): HTMLCanvasElement {
-  const key = `${style}:${ground}`
-  const canvas = canvases.get(key) ?? PAINT[style](ground)
+/** The picture of a landscape, each one painted only once. `bare`: without what the 3D board builds as models. */
+export function picture(style: Style, ground: Ground, bare = false): HTMLCanvasElement {
+  const only = bare && (style === 'Miniature' || style === 'Fantasy')
+  const key = keyOf(style, ground, only)
+  const canvas = canvases.get(key) ?? PAINT[style](ground, only)
   canvases.set(key, canvas)
   return canvas
 }
 
 const urls = new Map<string, string>()
 /** The same as an address for `<image>`. */
-export function pictureUrl(style: Style, ground: Ground): string {
+function pictureUrl(style: Style, ground: Ground): string {
   const key = `${style}:${ground}`
   const url = urls.get(key) ?? picture(style, ground).toDataURL()
   urls.set(key, url)
   return url
 }
+/** The address of a picture, and the new one when the picture has been finished. */
+export const usePictureUrl = (style: Style, ground: Ground) =>
+  useSyncExternalStore(whenPainted, () => pictureUrl(style, ground))

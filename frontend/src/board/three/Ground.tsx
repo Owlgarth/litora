@@ -1,42 +1,49 @@
 import { useThree } from '@react-three/fiber'
-import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import type { Ground as Landscape } from '../../art/pictures'
+import { LOOKS, whenPainted, type Ground as Landscape, type Style } from '../../art/pictures'
 import { rate } from '../../settings'
 import type { BoardMap } from '../geometry'
 import type { BoardProps, Hex } from '../marks'
 import {
   darkMaterial,
+  glowMaterial,
   harborMaterial,
-  keep,
   numberMaterial,
+  once,
   paintedMaterial,
   pictureGeometry,
   pictureMaterial,
   pierGeometry,
   rimGeometry,
+  sandGeometry,
   SIGN_TILT,
   signGeometry,
   TILE_TOP,
-  tileGeometry,
-  unknownMaterial,
+  tileModel,
 } from './models'
 import { useMovement } from './movement'
 
-const lineMaterial = keep(
-  new THREE.MeshBasicMaterial({
-    color: '#a9d0d6',
-    transparent: true,
-    opacity: 0.2,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-  }),
+const lineMaterial = once(
+  (style: Style) =>
+    new THREE.MeshBasicMaterial({
+      color: LOOKS[style].lane,
+      transparent: true,
+      opacity: 0.2,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    }),
 )
 
 const TURN = 0.7 // seconds
 export const HARBOR_OUT = 0.8 // how far out at sea the marker of a harbor lies
-type TileProps = { hex: Hex; x: number; y: number; style: BoardProps['style']; blocked: boolean; size: number }
-const Tile = memo(function Tile({ hex: now, x, y, style, blocked, size }: TileProps) {
+/**
+ * `size`: of the Number marker. `land`: the part of its size that the landscape keeps, see `LAND_SIZE`. `scenery`: the
+ * size of what stands on it, see `SCENERY_SIZE`.
+ */
+type Shown = { hex: Hex; x: number; y: number; style: Style; blocked: boolean }
+type TileProps = Shown & { size: number; land: number; scenery: number }
+const Tile = memo(function Tile({ hex: now, x, y, style, blocked, size, land, scenery }: TileProps) {
   const [shown, setShown] = useState(now)
   // An Uncharted Tile that was discovered turns around. The new landscape appears when it stands on its edge.
   const turns = now.terrain !== shown.terrain && rate() > 0
@@ -60,6 +67,7 @@ const Tile = memo(function Tile({ hex: now, x, y, style, blocked, size }: TilePr
     return true
   })
   const ground = (hex.terrain as Landscape | null) ?? 'uncharted'
+  const model = tileModel(`${style}:${ground}:${scenery}`)
   const sign = (material: THREE.Material, radius: string, height: number, z: number) => (
     <mesh
       geometry={signGeometry(radius)}
@@ -69,33 +77,35 @@ const Tile = memo(function Tile({ hex: now, x, y, style, blocked, size }: TilePr
       scale={size}
     />
   )
+  const material = blocked ? darkMaterial : paintedMaterial
   return (
     <group position={[x, 0, y]}>
-      <mesh geometry={rimGeometry('rim')} material={paintedMaterial} receiveShadow />
+      <mesh geometry={rimGeometry(style)} material={paintedMaterial} receiveShadow />
       <group ref={top}>
-        <mesh
-          geometry={tileGeometry(`${style}:${ground}`)}
-          material={blocked ? darkMaterial : paintedMaterial}
-          castShadow
-          receiveShadow
-        />
-        {style !== 'Blocks' && (
-          <mesh
-            geometry={pictureGeometry('top')}
-            material={pictureMaterial(`${style}:${ground}:${blocked ? 'dark' : 'light'}`)}
-            position-y={TILE_TOP + 0.004}
-            receiveShadow
-          />
-        )}
-        {!hex.terrain && sign(unknownMaterial('?'), '0.32', 0.2, 0.05)}
-        {hex.number && sign(numberMaterial(`${blocked ? '-' : ''}${hex.number}`), '0.3', 0.17, 0.1)}
+        <mesh geometry={sandGeometry(style)} material={material} receiveShadow />
+        {/* Shrinks towards the middle of its top, so that it stays on the sand. */}
+        <group position-y={TILE_TOP} scale={land}>
+          <group position-y={-TILE_TOP}>
+            <mesh geometry={model.body} material={material} castShadow receiveShadow />
+            {model.glow && <mesh geometry={model.glow} material={glowMaterial(blocked ? 'dark' : 'light')} />}
+            {style !== 'Blocks' && (
+              <mesh
+                geometry={pictureGeometry('top')}
+                material={pictureMaterial(`${style}:${ground}:${blocked ? 'dark' : 'light'}`)}
+                position-y={TILE_TOP + 0.004}
+                receiveShadow
+              />
+            )}
+          </group>
+        </group>
+        {hex.number && sign(numberMaterial(`${style}:${blocked ? '-' : ''}${hex.number}`), '0.3', 0.17, 0.1)}
       </group>
     </group>
   )
 })
 
 /** The borders of the sea Tiles. Flat bars, because lines are always 1 pixel wide in 3D. */
-function SeaGrid({ map }: { map: BoardMap }) {
+function SeaGrid({ map, style }: { map: BoardMap; style: Style }) {
   const geometry = useMemo(() => {
     const points: number[] = []
     for (const { hexes, ends } of map.edges.values()) {
@@ -112,7 +122,7 @@ function SeaGrid({ map }: { map: BoardMap }) {
     }
     return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
   }, [map])
-  return <mesh geometry={geometry} material={lineMaterial} />
+  return <mesh geometry={geometry} material={lineMaterial(style)} />
 }
 
 type Signs = { size: number; out: number }
@@ -144,19 +154,22 @@ function Harbors({ map, harbors, size, out }: Pick<BoardProps, 'map' | 'harbors'
   })
 }
 
-type Props = Pick<BoardProps, 'map' | 'hexes' | 'harbors' | 'style'> & Signs & { robber: string | null }
+type Props = Pick<BoardProps, 'map' | 'hexes' | 'harbors' | 'style'> &
+  Signs & { robber: string | null; land: number; scenery: number }
 
 /** Land, borders of the sea, and harbors. */
-export function Ground({ map, hexes, harbors, style, robber, size, out }: Props) {
+export function Ground({ map, hexes, harbors, style, robber, size, land, scenery, out }: Props) {
+  // The board is drawn only when something changed, and a picture that has just been finished is a change.
+  const invalidate = useThree((three) => three.invalidate)
+  useEffect(() => whenPainted(() => invalidate()), [invalidate])
   return (
     <>
-      <SeaGrid map={map} />
+      <SeaGrid map={map} style={style} />
       {hexes.map((hex) => {
         const place = map.hexes.get(hex.id)
         if (!place || place.sea) return null
-        return (
-          <Tile key={hex.id} hex={hex} x={place.x} y={place.y} style={style} blocked={robber === hex.id} size={size} />
-        )
+        const blocked = robber === hex.id
+        return <Tile key={hex.id} {...{ hex, style, size, land, scenery, blocked }} x={place.x} y={place.y} />
       })}
       <Harbors map={map} harbors={harbors} size={size} out={out} />
     </>

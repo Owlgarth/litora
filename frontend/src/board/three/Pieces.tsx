@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react'
 import * as THREE from 'three'
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
+import type { Style } from '../../art/pictures'
 import type { BoardMap } from '../geometry'
 import type { BoardProps, Ghost } from '../marks'
 import { pose, roadLength, type Piece, type PieceKind } from '../pieces'
@@ -15,6 +16,7 @@ import {
   shieldMaterial,
   wallGeometry,
 } from './figures'
+import { ModelPiece } from './ModelPiece'
 import { Mover } from './movement'
 import { keep, once, paintedMaterial, paleMaterial, SAND_TOP, signGeometry, TILE_TOP } from './models'
 import { seatMaterial, type Look, type SeatColors } from './seats'
@@ -52,7 +54,8 @@ function Edges({ kind, color, look }: { kind: PieceKind; color: string; look: Lo
 
 /** `size`: how large it is drawn, in units of the map. The shapes are made once and only scaled. */
 type PieceProps = { map: BoardMap; piece: Piece; colors: SeatColors; look: Look; size: number }
-const PieceMesh = memo(function PieceMesh({ map, piece, colors, look, size }: PieceProps) {
+/** A piece of "Drawn". */
+function DrawnMesh({ map, piece, colors, look, size }: PieceProps) {
   const { kind, seat, level = 1, active, canAct, wall, capital, laidDown } = piece
   const { position, turn } = stand(map, piece)
   const { color, mark, edge } = colors[seat] ?? { color: '#888888', mark: '#201b26', edge: '#201b26' }
@@ -121,9 +124,15 @@ const PieceMesh = memo(function PieceMesh({ map, piece, colors, look, size }: Pi
       </group>
     </Mover>
   )
+}
+
+const PieceMesh = memo(function PieceMesh({ style, ...props }: PieceProps & { style: Style }) {
+  if (style === 'Drawn') return <DrawnMesh {...props} />
+  const { position, turn } = stand(props.map, props.piece)
+  return <ModelPiece {...props} style={style} position={position} turn={turn} />
 })
 
-type Props = Pick<BoardProps, 'map' | 'robber' | 'pirate' | 'merchant' | 'focus'> & {
+type Props = Pick<BoardProps, 'map' | 'style' | 'robber' | 'pirate' | 'merchant' | 'focus'> & {
   pieces: Piece[]
   ghost: Ghost | null
   colors: SeatColors
@@ -132,6 +141,7 @@ type Props = Pick<BoardProps, 'map' | 'robber' | 'pirate' | 'merchant' | 'focus'
 }
 
 export function Pieces({ map, pieces, robber, pirate, merchant, focus = null, ghost, colors, size, ...props }: Props) {
+  const { style } = props
   const bandit = map.hexes.get((ghost?.kind === 'robber' ? ghost.at : robber) ?? '')
   const corsair = map.hexes.get((ghost?.kind === 'pirate' ? ghost.at : pirate) ?? '')
   const market = merchant && map.hexes.get(merchant.hex)
@@ -144,6 +154,7 @@ export function Pieces({ map, pieces, robber, pirate, merchant, focus = null, gh
           key={piece.id ?? `${piece.kind}:${piece.at}`}
           map={map}
           piece={piece}
+          style={style}
           colors={colors}
           look={lookOf(piece.seat)}
           size={size}
@@ -153,6 +164,7 @@ export function Pieces({ map, pieces, robber, pirate, merchant, focus = null, gh
         <PieceMesh
           map={map}
           piece={{ ...ghost, kind: ghost.kind as PieceKind, active: true }}
+          style={style}
           colors={colors}
           look="ghost"
           size={size}

@@ -8,7 +8,7 @@ import { BotSettings } from '../app/BotSettings'
 import { LanguageChoice } from '../app/LanguageChoice'
 import { Problem } from '../app/Page'
 import { STYLES } from '../art/pictures'
-import { SIZES } from '../board/sizes'
+import { hasScenery, SIZES } from '../board/sizes'
 import { canShow3D, chooseBoard, useShown, useSolid } from '../board/solid'
 import { CardIcon, Glyph, type EventFace } from '../art/icons'
 import { useSettings, type Motion } from '../settings'
@@ -24,6 +24,14 @@ export function Menu({ game, view, onWhole }: Props) {
   const { t } = useTranslation()
   const settings = useSettings()
   const { style, motion, confirm, talk, assistant, change } = settings
+  const shown = useShown()
+  // Only the 3D board builds scenery, and only some styles have any.
+  const sizes = [
+    'tile',
+    'piece',
+    'padding',
+    ...(shown === '3d' && hasScenery(style) ? ['scenery' as const] : []),
+  ] as const
   return (
     <section className="sheet menu panel" data-open-menu data-window="menu">
       <WindowHead title={t('menu.title')} />
@@ -38,7 +46,7 @@ export function Menu({ game, view, onWhole }: Props) {
           </button>
         ))}
       </div>
-      {(['tile', 'piece'] as const).map((of) => (
+      {sizes.map((of) => (
         <Fragment key={of}>
           <h3>{t(`menu.${of}`)}</h3>
           <div className="row">
