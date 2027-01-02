@@ -48,7 +48,7 @@ for developers.
   instead (SEA-21).
 - **SET-07** **Starting resources:** after placing their City, the player gets 1 resource for each Tile around it that
   produces one. They get no commodities and nothing extra for having a City.
-  For a Gold Field, they choose the resource. This cannot happen on the current map (SEA-42).
+  For a Gold Field, they choose the resource. This cannot happen on the current maps (SEA-42).
 - **SET-08** The Village from round 1 gives no starting resources.
 - **SET-09** When the last City and road are placed, the first player's turn begins (`TURN_START`).
 
@@ -124,8 +124,8 @@ engine accepts only commands that answer it. Trading, building and playing cards
   whose six faces are equally likely. The Omen die and the Plain die added together give `production_total`.
 - **DIC-02** After playing Loaded Fortune (`set_dice`), the player chooses the Omen die and the Plain die, and only
   the Event die is rolled. Any numbers are allowed, even a total of 7.
-- **DIC-03** **Raiders** (`ship`): the Raider fleet advances by 1. At `barbarian_track_length` (7) it attacks
-  immediately (BAR-01) and then returns to 0.
+- **DIC-03** **Raiders** (`ship`): the Raider fleet advances by 1. At the end of its track (7 steps, BAR-01) it attacks
+  immediately and then returns to 0.
 - **DIC-04** **A track** (`science`, `trade` or `politics`): each player may draw the top card of that track's deck,
   depending on their level on the track and the Omen die. A player at level `L` draws if `L` is at least 1 and the
   Omen die shows `L + 1` or less:

@@ -21,6 +21,7 @@ const COLORS: ColorKey[] = [
   ...(['periwinkle', 'navy', 'plum', 'orchid', 'rose', 'coral', 'burgundy', 'olive'] as const),
 ]
 const POINTS = Array.from({ length: 16 }, (_, i) => 10 + i)
+const COUNTS = [3, 4, 5, 6] // the server takes a map that fits
 const MINUTES = [2, 3, 5, 10]
 const LEVELS: BotLevel[] = ['easy', 'medium']
 const EFFORTS: BotEffort[] = ['low', 'medium', 'high', 'max']
@@ -319,14 +320,17 @@ function Options({ game, work, scenarios }: { game: Game; work: Work; scenarios:
         <Choice
           label={t('lobby.map')}
           value={game.scenario_id}
-          options={scenarios.map(({ id }) => ({ value: id as string, text: t(`names:map.${id}.name`) }))}
+          options={scenarios.map(({ id, players: { min, max } }) => ({
+            value: id as string,
+            text: `${t(`names:map.${id}.name`)} (${min}-${max})`,
+          }))}
           disabled={work.busy}
           onChoose={(scenario_id) => change({ scenario_id })}
         />
         <Choice
           label={t('lobby.count')}
           value={game.player_count}
-          options={[3, 4].map((value) => ({ value, text: String(value) }))}
+          options={COUNTS.map((value) => ({ value, text: String(value) }))}
           disabled={work.busy}
           onChoose={(player_count) => change({ player_count })}
         />

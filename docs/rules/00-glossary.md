@@ -136,3 +136,4 @@ The code uses `active_player` for the player whose turn it is.
 | Four Corners | `four_corners` |
 | The Bay | `the_bay` |
 | Three Large Islands | `three_large_islands` |
+| The Long Shore | `long_shore` |

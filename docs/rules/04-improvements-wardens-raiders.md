@@ -160,7 +160,8 @@ def reachable_vertices(player, start) -> set[int]:
 
 - **BAR-01** The Raider fleet starts at position 0 and advances by 1 each time the event die shows Raiders
   (`ship`, DIC-03). When it reaches `barbarian_track_length` (7), the attack happens immediately, **before**
-  production.
+  production. A map can give the **first** attack a longer way, `barbarian_first_track_length`. On The Long Shore it is 10,
+  so that 5 or 6 players get about as many turns before it as 4 players do.
 - **BAR-02** An attack can happen on anyone's roll and always involves all players.
 
 ### 5.2 The attack

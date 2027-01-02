@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from statistics import median
 from typing import Any
 
-from check_secrets import MAPS, change_secrets
+from check_secrets import LARGE_MAP, MAPS, change_secrets
 
 from hexgame.bots.runner import OFFERS_PER_TURN, choose_command, safe_default, seats_to_ask
 from hexgame.engine.commands import Command, ProposeTrade
@@ -64,8 +64,7 @@ def play(number: int, args: argparse.Namespace) -> Report:
     shift = number % len(levels)
     levels = report.levels = levels[shift:] + levels[:shift]
     seats = [SeatInfo("bot", level) for level in levels]
-    names = ("vp_target", "barbarian_track_length", "island_bonus_vp")
-    config = RulesConfig(**{name: scenario.data[name] for name in names})
+    config = RulesConfig(**scenario.settings())
     state, _ = new_game(config, scenario, seats, seed_from(number))
     moves, offers = 0, Counter[int]()  # offers by turn
     while state.turn.phase != "GAME_OVER" and state.turn.number <= args.turns:
@@ -132,7 +131,7 @@ def percent(part: int, whole: int) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--games", type=int, default=100)
-    parser.add_argument("--map", default="all", help="one map, or all three in turns")
+    parser.add_argument("--map", default="all", help="one map, or all in turns that fit the number of bots")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--turns", type=int, default=400)
     parser.add_argument("--players", type=int, default=4)
@@ -141,6 +140,8 @@ def main() -> int:
     parser.add_argument("--at-least", type=float, default=0, help="so many percent the first level has to win")
     parser.add_argument("--json", action="store_true", help="also print the points of each game")
     args = parser.parse_args()
+    if args.map == "all" and len(line_up(args)) > 4:
+        args.map = LARGE_MAP
     with ProcessPoolExecutor() as pool:
         reports = list(pool.map(play, range(args.seed, args.seed + args.games), [args] * args.games, chunksize=2))
     problems = [text for report in reports for text in report.problems]

@@ -35,7 +35,7 @@ async def open_situation(person: Person, name: str) -> Player:
 async def all_situations(server: Server) -> None:
     tester = await Person(server, "Tester").sign_in()
     names = [entry["name"] for entry in await tester.do("GET", "/test/situations")]
-    expect("66 situations", len(names), 66)
+    expect("67 situations", len(names), 67)
 
     async def one(name: str) -> None:
         player = await open_situation(tester, name)

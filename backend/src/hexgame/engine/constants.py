@@ -7,8 +7,12 @@ COMMODITIES: tuple[CardType, ...] = ("paper", "cloth", "coin")
 CARD_TYPES: tuple[CardType, ...] = RESOURCES + COMMODITIES
 TRACKS: tuple[Track, ...] = ("science", "trade", "politics")
 
-# CMP-13, CMP-14
-CARDS_IN_GAME: Cards = {card: 19 if card in RESOURCES else 12 for card in CARD_TYPES}
+
+def cards_in_game(players: int) -> Cards:
+    """How many cards of each type the bank has at the start (CMP-13, CMP-14)."""
+    resources, commodities = (19, 12) if players <= 4 else (24, 18)
+    return {card: resources if card in RESOURCES else commodities for card in CARD_TYPES}
+
 
 # CMP-30 to CMP-36
 SUPPLY: dict[PieceKind, int] = {

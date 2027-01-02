@@ -8,7 +8,7 @@ from typing import cast
 from hexgame.engine.constants import TRACKS
 from hexgame.engine.events import Event
 from hexgame.engine.legal_actions import legal_actions
-from hexgame.engine.queries import hand_size, knights_of
+from hexgame.engine.queries import hand_size, knights_of, track_length
 from hexgame.engine.rules.barbarians import contributions, strength
 from hexgame.engine.rules.robber import hand_limit
 from hexgame.engine.rules.trading import harbors_of
@@ -52,7 +52,7 @@ def project_view(state: GameState, seat: int) -> View:
         "offers": [_offer(state, name) for name in state.trade_offers],
         "barbarians": {
             "position": state.barbarian_position,
-            "length": state.config.barbarian_track_length,
+            "length": track_length(state),
             "strength": strength(state),
             "defence": sum(contributions(state).values()),
             "attacks": state.attacks_count,

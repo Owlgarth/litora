@@ -5,7 +5,7 @@ from typing import Any, cast
 from hexgame.engine.constants import EVENT_DIE
 from hexgame.engine.context import Answers, Context, Rules, refuse
 from hexgame.engine.events import BarbarianAdvanced, DiceRolled, PhaseStarted, TradeCancelled, TurnEnded, TurnStarted
-from hexgame.engine.queries import knights_of, over_limit, turn_order
+from hexgame.engine.queries import knights_of, over_limit, track_length, turn_order
 from hexgame.engine.state import GameState
 from hexgame.engine.words import ErrorCode, Json, Track
 
@@ -35,7 +35,7 @@ def dice_event(ctx: Context, data: Json, answers: Answers) -> None:
         # rule: DIC-03. The fleet advances, and attacks at the end of its track.
         position = ctx.state.barbarian_position + 1
         ctx.emit(BarbarianAdvanced(position))
-        if position == ctx.state.config.barbarian_track_length:
+        if position == track_length(ctx.state):
             ctx.then("barbarians.attack")
         return
 

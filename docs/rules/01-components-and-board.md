@@ -29,7 +29,8 @@ developers.
 
 - **CMP-01** The game always uses city improvements, Wardens, the Raider fleet, ships and islands. There is no simpler
   mode without them, but the engine should keep them in separate modules so that one could be added.
-- **CMP-02** A game has 3 or 4 players. The starting VP target is 15.
+- **CMP-02** A game has 3 to 6 players. The map says how many can play on it (SEA-41). The starting VP target is 15. With 5 or
+  6 players, turns work as with fewer (TRN-01).
 - **CMP-03** Each seat is played by a human or a bot. A game needs at least one human, except for bot simulations
   started from the command line.
 
@@ -39,16 +40,16 @@ developers.
 
 | ID | Component | Quantity |
 |---|---|---|
-| **CMP-10** | Land Tiles on the home island | 19: 4 Woodland, 4 Meadow, 4 Farmland, 3 Clay Pits, 3 Highlands, 1 Wasteland |
-| **CMP-11** | Number markers on the home island | 18: one each of 2 and 12, two each of 3, 4, 5, 6, 8, 9, 10 and 11 |
-| **CMP-12** | Harbors on the home island | With 4 players 9: four that trade any card 3:1, and one 2:1 harbor for each resource. With 3 players 8: only three that trade 3:1 |
-| **CMP-13** | Resource cards | 19 of each type, 95 in total. They can run out (PRD-07) |
-| **CMP-14** | Commodity cards | 12 of each type, 36 in total. They can run out (PRD-07) |
+| **CMP-10** | Land Tiles on the home island | 19: 4 Woodland, 4 Meadow, 4 Farmland, 3 Clay Pits, 3 Highlands, 1 Wasteland. With 5 or 6 players 24: 5 Woodland, 5 Meadow, 5 Farmland, 4 Clay Pits, 4 Highlands, 1 Wasteland |
+| **CMP-11** | Number markers on the home island | 18: one each of 2 and 12, two each of 3, 4, 5, 6, 8, 9, 10 and 11. With 5 or 6 players 23: one each of 2 and 12, two each of 6, 8 and 11, three each of 3, 4, 5, 9 and 10 |
+| **CMP-12** | Harbors on the home island | With 4 players 9: four that trade any card 3:1, and one 2:1 harbor for each resource. With 3 players 8: only three that trade 3:1. With 5 or 6 players 11: five that trade 3:1, two 2:1 harbors for Fleece, and one for each other resource |
+| **CMP-13** | Resource cards | 19 of each type, 95 in total. With 5 or 6 players 24 of each, 120 in total. They can run out (PRD-07) |
+| **CMP-14** | Commodity cards | 12 of each type, 36 in total. With 5 or 6 players 18 of each, 54 in total. They can run out (PRD-07) |
 | **CMP-15** | Progress cards | 54: 18 in each of the three decks (PC-01) |
 | **CMP-16** | Capitals | 3, one for each track |
 | **CMP-17** | Trader | 1 |
 | **CMP-18** | Bandit | 1, not on the board at the start |
-| **CMP-19** | Raider fleet | 1, on a track of `barbarian_track_length` (7) steps |
+| **CMP-19** | Raider fleet | 1, on a track of `barbarian_track_length` (7) steps. With 5 or 6 players, 10 steps before the first attack (BAR-01) |
 | **CMP-20** | Dice | Omen die and Plain die, both 1–6, and the Event die |
 | **CMP-21** | Hero's Laurels | No limit |
 | **CMP-22** | Great Road bonus | 1, worth 2 VP |
@@ -193,7 +194,7 @@ Each map (SEA-41) is a JSON file. It fixes the positions and lists the terrains 
   "name_key": "map.the_bay.name",            // key in the translation files
   "players": { "min": 3, "max": 4 },
   "vp_target": 15,
-  "barbarian_track_length": 7,
+  "barbarian_track_length": 7,               // "barbarian_first_track_length" can give the first attack its own (BAR-01)
   "hexes": [                                 // positions only, no terrain or number
     { "q": 0, "r": 0, "island": 1 }
   ],

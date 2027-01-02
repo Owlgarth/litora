@@ -21,10 +21,11 @@ from hexgame.engine.words import (
 
 @dataclass(frozen=True, slots=True)
 class RulesConfig:
-    """The settings of one game. vp_target and barbarian_track_length come from the map."""
+    """The settings of one game. Those in `FROM_THE_MAP` come from the map."""
 
     vp_target: int = 15
     barbarian_track_length: int = 7
+    barbarian_first_track_length: int | None = None  # only if the first attack has its own
     island_bonus_vp: int = 1
     set_dice_allow_seven: bool = True
     metropolis_requires_free_city_always: bool = True

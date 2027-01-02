@@ -11,7 +11,7 @@ the program. `./dev.sh proof PRD-07` runs all examples of one rule, `./dev.sh pr
   then: {gets: {1: {grain: 1}}, bank: {grain: 0}, events: [ShortageApplied]}
 ```
 
-`id` is the rule, or the code word of a progress card, and a letter. `also` names more rules that the example shows. Seats are 0 to 3.
+`id` is the rule, or the code word of a progress card, and a letter. `also` names more rules that the example shows. Seats are 0 to 3, or up to 5 with `players: 6`.
 
 ## Places
 

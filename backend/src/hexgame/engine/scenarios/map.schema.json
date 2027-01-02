@@ -15,6 +15,7 @@
     },
     "vp_target": {"type": "integer", "minimum": 1},
     "barbarian_track_length": {"type": "integer", "minimum": 1},
+    "barbarian_first_track_length": {"type": "integer", "minimum": 1},
     "island_bonus_vp": {"type": "integer", "minimum": 0},
     "hexes": {
       "type": "array", "minItems": 1,

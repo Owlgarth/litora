@@ -2,7 +2,7 @@
 
 from collections import Counter
 
-from hexgame.engine.constants import CARD_TYPES, CARDS_IN_GAME, SUPPLY, TRACKS
+from hexgame.engine.constants import CARD_TYPES, SUPPLY, TRACKS, cards_in_game
 from hexgame.engine.state import GameState
 
 
@@ -20,10 +20,11 @@ def check_invariants(state: GameState) -> list[str]:
 
 def _cards(state: GameState) -> list[str]:
     problems = []
+    wanted = cards_in_game(len(state.players))
     for card in CARD_TYPES:
         total = state.bank.get(card, 0) + sum(player.hand.get(card, 0) for player in state.players)
-        if total != CARDS_IN_GAME[card]:
-            problems.append(f"there are {total} {card} instead of {CARDS_IN_GAME[card]}")
+        if total != wanted[card]:
+            problems.append(f"there are {total} {card} instead of {wanted[card]}")
     piles = [("the bank", state.bank), *((f"seat {seat}", p.hand) for seat, p in enumerate(state.players))]
     problems += [f"{who} has {n} {card}" for who, pile in piles for card, n in pile.items() if n < 0]
     problems += [f"{who} has an entry of 0 for {card}" for who, pile in piles for card, n in pile.items() if n == 0]

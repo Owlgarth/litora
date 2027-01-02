@@ -16,12 +16,13 @@ from hexgame.engine import state as s
 from hexgame.engine.constants import PIPS
 from hexgame.engine.invariants import check_invariants
 
-MAPS = ("the_bay", "four_corners", "three_large_islands")
+MAPS = ("the_bay", "four_corners", "three_large_islands", "long_shore")
 #      hexes, vertices, edges, places for roads, for ships, vertices on land
 SHAPES = {
     "the_bay": (117, 278, 394, 148, 258, 120),
     "four_corners": (99, 238, 336, 142, 202, 114),
     "three_large_islands": (96, 232, 327, 139, 190, 110),
+    "long_shore": (170, 394, 563, 220, 371, 176),
 }
 SEATS = [s.SeatInfo("human"), s.SeatInfo("bot", "easy"), s.SeatInfo("bot", "easy"), s.SeatInfo("bot", "easy")]
 
@@ -93,8 +94,10 @@ def board(name: str, scenario: Any, number: int) -> Iterator[str]:
     from hexgame.engine.new_game import new_game
     from hexgame.engine.rng import seed_from
 
-    state, events = new_game(s.RulesConfig(), scenario, SEATS, seed_from(number))
-    again, _ = new_game(s.RulesConfig(), scenario, SEATS, seed_from(number))
+    allowed = scenario.data["players"]
+    seats = [s.SeatInfo("bot", "easy")] * allowed["max"]
+    state, events = new_game(s.RulesConfig(), scenario, seats, seed_from(number))
+    again, _ = new_game(s.RulesConfig(), scenario, seats, seed_from(number))
     if state != again:
         yield "the same seed gives two different games"
     yield from check_invariants(state)
@@ -130,19 +133,39 @@ def board(name: str, scenario: Any, number: int) -> Iterator[str]:
                 yield f"{topo.hex_ids[h]} and {topo.hex_ids[other]} must not be neighbours: {sorted(map(str, pair))}"
     if Counter(harbor.type for harbor in here.harbors) != Counter(data["harbors"]["types"]):
         yield "the harbors are not the ones of the map"
-    three, _ = new_game(s.RulesConfig(), scenario, SEATS[:3], seed_from(number))
+    few, _ = new_game(s.RulesConfig(), scenario, seats[: allowed["min"]], seed_from(number))
     marked = [
         f"e:{at['q']}:{at['r']}:{at['side']}" for at in data["harbors"]["positions"] if at.get("min_players", 0) > 3
     ]
-    places, fewer = ([topo.edge_ids[harbor.edge] for harbor in one.board.harbors] for one in (state, three))
-    if len(marked) != 1 or fewer != [place for place in places if place not in marked]:
-        yield "with 3 players, not exactly the marked harbor is left out"
-    if Counter(h.type for h in three.board.harbors) != Counter(data["harbors"]["types"]) - Counter(["generic"]):
-        yield "with 3 players, there is not exactly one general harbor less"
-    yield from check_invariants(three)
+    places, fewer = ([topo.edge_ids[harbor.edge] for harbor in one.board.harbors] for one in (state, few))
+    left_out = 1 if allowed["min"] == 3 else 0  # only the maps for 3 or 4 players leave one out
+    if len(marked) != left_out or fewer != [place for place in places if place not in marked]:
+        yield f"with {allowed['min']} players, not exactly the marked harbor is left out"
+    general = Counter({"generic": left_out})
+    if Counter(h.type for h in few.board.harbors) != Counter(data["harbors"]["types"]) - general:
+        yield f"with {allowed['min']} players, there are not {left_out} general harbors less"
+    yield from check_invariants(few)
+    yield from one_ship_away(state)
     deserts = [topo.hex_ids[h] for h, kind in enumerate(here.hex_terrain) if kind == "desert"]
     if topo.hex_ids[here.robber_entry_hex] != min(deserts, key=lambda d: (numbers(d)[1], numbers(d)[0])):
         yield "the robber would start on the wrong desert (ROB-11)"
+
+
+def one_ship_away(state: s.GameState) -> Iterator[str]:
+    """SEA-41: a single ship reaches every foreign island from the home island."""
+    here, topo = state.board, state.topo
+
+    def islands(vertex: int) -> set[int | None]:
+        return {here.hex_island[h] for h in topo.vertex_hexes[vertex] if topo.hex_is_land[h]}
+
+    reached: set[int | None] = set()
+    for edge, (one, other) in enumerate(topo.edge_vertices):
+        if topo.edge_is_sea[edge] and not topo.edge_is_land[edge]:
+            for start, end in ((one, other), (other, one)):
+                if islands(start) & set(here.home_islands):
+                    reached |= islands(end)
+    if missing := {island for island in here.hex_island if island} - reached - set(here.home_islands):
+        yield f"a single ship does not reach the islands {sorted(missing)}"
 
 
 def boards(name: str, count: int) -> list[str]:

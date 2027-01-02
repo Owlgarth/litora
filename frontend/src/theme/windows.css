@@ -1932,21 +1932,27 @@
   @media (max-aspect-ratio: 1/1) {
     .drawer {
       max-width: calc(100vw - calc(24 * var(--u)));
-      max-height: calc(100dvh - var(--tall) - calc(180 * var(--u)) - var(--safe-top) - var(--safe-bottom));
+      max-height: calc(
+        100dvh - var(--tall) - calc(180 * var(--u)) - var(--more) - var(--safe-top) - var(--safe-bottom)
+      );
     }
     .table-talk,
     .dice-stats,
     .offer-tray,
     .sheet {
-      top: calc(calc(162 * var(--u)) + var(--safe-top));
-      max-height: calc(100dvh - var(--tall) - calc(170 * var(--u)) - var(--safe-top) - var(--safe-bottom));
+      top: calc(calc(162 * var(--u)) + var(--more) + var(--safe-top));
+      max-height: calc(
+        100dvh - var(--tall) - calc(170 * var(--u)) - var(--more) - var(--safe-top) - var(--safe-bottom)
+      );
     }
     .drawer.beside-map {
       top: auto;
       right: calc(12 * var(--u));
       bottom: calc(var(--tall) + calc(4 * var(--u)) + var(--safe-bottom));
       width: calc(916 * var(--u));
-      max-height: calc(100dvh - var(--tall) - calc(170 * var(--u)) - var(--safe-top) - var(--safe-bottom));
+      max-height: calc(
+        100dvh - var(--tall) - calc(170 * var(--u)) - var(--more) - var(--safe-top) - var(--safe-bottom)
+      );
     }
     /* What I give is next to what I get. */
     .composer {
@@ -1959,12 +1965,12 @@
     }
     .with-side .offer-tray {
       right: calc(12 * var(--u));
-      top: calc(calc(162 * var(--u)) + var(--safe-top));
+      top: calc(calc(162 * var(--u)) + var(--more) + var(--safe-top));
     }
     .ask,
     .beside,
     .trade-done.high {
-      top: calc(calc(166 * var(--u)) + var(--safe-top));
+      top: calc(calc(166 * var(--u)) + var(--more) + var(--safe-top));
     }
     /* Above the map is room for a card that lies: the picture at the left, the words beside it. The same place whatever
        else is open, so the offers and the windows keep the right side. */
@@ -1972,7 +1978,7 @@
     .map:has(.offer-tray) .played,
     .with-side.map .played,
     .with-side.map:has(.offer-tray) .played {
-      top: calc(calc(246 * var(--u)) + var(--safe-top)); /* below the line that says what I have to do */
+      top: calc(calc(246 * var(--u)) + var(--more) + var(--safe-top)); /* below the line that says what I have to do */
       right: auto;
       left: calc(12 * var(--u));
       flex-direction: column;
@@ -2000,7 +2006,7 @@
       .announced {
         position: absolute;
         z-index: 1;
-        top: calc(calc(246 * var(--u)) + var(--safe-top));
+        top: calc(calc(246 * var(--u)) + var(--more) + var(--safe-top));
         left: calc(12 * var(--u));
         display: flex;
         flex-direction: column;

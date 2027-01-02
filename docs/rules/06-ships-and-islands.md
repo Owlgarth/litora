@@ -26,18 +26,22 @@ developers.
 
 ## 1. The maps
 
-- **SEA-41** The game has three maps, each for 3 or 4 players. The host chooses one before the game starts. On each map,
+- **SEA-41** The game has four maps. Three are for 3 or 4 players, and The Long Shore is for 5 or 6. The host chooses one before
+  the game starts. On each map,
   land, sea, islands and harbors are always in the same places. Each game's seed decides the terrain, the numbers and
   the harbor types (BRD-22).
 
-| Map | File | Foreign islands |
-|---|---|---|
-| Four Corners | `scenarios/four_corners.json` | 4, with 4, 4, 3 and 3 Tiles |
-| The Bay | `scenarios/the_bay.json` | 4, with 4, 4, 3 and 3 Tiles |
-| Three Large Islands | `scenarios/three_large_islands.json` | 3, with 5, 5 and 4 Tiles |
+| Map | Players | File | Foreign islands |
+|---|---|---|---|
+| Four Corners | 3-4 | `scenarios/four_corners.json` | 4, with 4, 4, 3 and 3 Tiles |
+| The Bay | 3-4 | `scenarios/the_bay.json` | 4, with 4, 4, 3 and 3 Tiles |
+| Three Large Islands | 3-4 | `scenarios/three_large_islands.json` | 3, with 5, 5 and 4 Tiles |
+| The Long Shore | 5-6 | `scenarios/long_shore.json` | 6, with 6, 5, 5, 4, 4 and 3 Tiles |
 
-All three have 19 Tiles and 9 harbors on the home island (8 with 3 players) and 14 Tiles on the foreign islands, with
-the same terrains and numbers to distribute. A single ship can reach every foreign island from the home island.
+The maps for 3 or 4 players have 19 Tiles and 9 harbors on the home island (8 with 3 players) and 14 Tiles on the foreign
+islands, with the same terrains and numbers to distribute. The Long Shore has 24 Tiles and 11 harbors on the home island and
+27 Tiles on the foreign islands, 4 of them Gold Fields. On every map, a single ship can reach every foreign island from the
+home island.
 
 - **SEA-01** The map consists of land Tiles and sea Tiles. Connected land Tiles form an island, unless the map file
   assigns them to islands itself (`hexes[].island`).
