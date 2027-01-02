@@ -1,10 +1,13 @@
 // All shapes are made in code, so the 3D board loads no files. Each one is made once and kept for the whole visit.
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { GLYPHS, SIDE } from '../../art/glyphs'
 import { CARD_COLOR, type Card } from '../../art/icons'
-import { ART, picture, type Ground, type Style } from '../../art/pictures'
-import { blockParts } from './blocks'
+import { ART, EDGES, LOOKS, picture, whenPainted, type Ground, type Style } from '../../art/pictures'
+import type { SCENERY_STYLES } from '../sizes'
+import { blockThings } from './blocks'
+import { fantasyThings } from './fantasy'
+import { miniatureThings } from './miniature'
+import { ball, box, cone, cylinder, merge, part, type Things } from './shapes'
 
 // The library for React still uses a clock that three.js calls outdated. Nobody can change that here, so this one
 // sentence stays quiet. All other messages arrive as before.
@@ -25,8 +28,6 @@ export const TILE_TOP = 0.23
 /** The height of the sand between the landscapes, where roads and buildings stand. */
 export const SAND_TOP = 0.2
 const RIM_TOP = 0.16
-/** The sea, from open water to the beach. The flat board has the same colours. */
-export const SEA = { deep: '#1d4a5a', shallow: '#2b6473', shore: '#4a8a92' }
 /** Signs stand a little upright, so that they can be read from the camera. */
 export const SIGN_TILT = -1.05
 
@@ -41,33 +42,7 @@ const GROUND_COLOR: Record<Ground, string> = {
   uncharted: '#39444e',
 }
 
-type V3 = [number, number, number]
-/** A shape in one colour, at its place inside of a model. */
-export function part(
-  shape: THREE.BufferGeometry,
-  color: string,
-  position: V3 = [0, 0, 0],
-  rotation: V3 = [0, 0, 0],
-  scale: V3 = [1, 1, 1],
-) {
-  const geometry = shape.index ? shape.toNonIndexed() : shape
-  const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation))
-  geometry.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...position), turn, new THREE.Vector3(...scale)))
-  geometry.deleteAttribute('uv')
-  geometry.computeVertexNormals()
-  const { count } = geometry.getAttribute('position')
-  const colors = new Float32Array(count * 3)
-  const paint = new THREE.Color(color)
-  for (let i = 0; i < count; i++) paint.toArray(colors, i * 3)
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  return geometry
-}
-export const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d)
-export const cylinder = (top: number, bottom: number, h: number, sides = 8) =>
-  new THREE.CylinderGeometry(top, bottom, h, sides)
-export const cone = (radius: number, h: number, sides = 7) => new THREE.ConeGeometry(radius, h, sides)
-export const ball = (radius: number, detail = 1) => new THREE.IcosahedronGeometry(radius, detail)
-export const merge = (parts: THREE.BufferGeometry[]) => mergeGeometries(parts)
+export { ball, box, cone, cylinder, merge, part }
 
 /** Makes something the first time that it is needed, and gives the same one after that. */
 export function once<K extends string, T>(make: (key: K) => T) {
@@ -96,21 +71,41 @@ function slab(radius: number, height: number, bevel: number) {
   return new THREE.ExtrudeGeometry(shape, { depth: height - bevel, ...edge }).rotateX(-Math.PI / 2)
 }
 
-export const rimGeometry = once<'rim', THREE.BufferGeometry>(() => part(slab(1.1, RIM_TOP, 0.03), '#b7a275'))
+export const rimGeometry = once((style: Style) => part(slab(1.1, RIM_TOP, 0.03), LOOKS[style].rim))
 
-export const tileGeometry = once((key: `${Style}:${Ground}`) => {
-  const [style, ground] = key.split(':') as [Style, Ground]
-  const parts = [
-    part(slab(0.988, SAND_TOP, 0.012), '#d6c397'), // sand
-    part(slab(ART + 0.024, TILE_TOP - 0.012, 0.005), '#241b12'), // a thin dark border
+/** The models that a style builds on its Tiles. The other styles only paint them. */
+type Builder = (ground: Ground, size: number) => Things
+const BUILDERS: Record<(typeof SCENERY_STYLES)[number], Builder> = {
+  Miniature: miniatureThings,
+  Blocks: blockThings,
+  Fantasy: fantasyThings,
+}
+const THINGS: Partial<Record<Style, Builder>> = BUILDERS
+
+export const sandGeometry = once((style: Style) => part(slab(0.988, SAND_TOP, 0.012), LOOKS[style].sand))
+
+/**
+ * What lies on the sand of a Tile and stands on it, and apart from that what shines by itself. The number is the size of
+ * what stands on it, see `SCENERY_SIZE`.
+ */
+export const tileModel = once((key: `${Style}:${Ground}:${number}`) => {
+  const [style, ground, size] = key.split(':') as [Style, Ground, string]
+  const things = THINGS[style]?.(ground, Number(size)) ?? { lit: [], glow: [] }
+  const edge = style === 'Blocks' ? EDGES[ground] : LOOKS[style].border
+  const slabs = [
+    part(slab(ART + 0.024, TILE_TOP - 0.012, 0.005), edge), // a thin border
     part(slab(ART, TILE_TOP, 0.02), GROUND_COLOR[ground]),
   ]
-  if (style === 'Blocks') {
-    const cubes = blockParts(ground, (size, color, at) => part(box(...size), color, at))
-    parts.push(merge(cubes).translate(0, TILE_TOP, 0))
+  const raised = things.lit.length ? [merge(things.lit).translate(0, TILE_TOP, 0)] : []
+  return {
+    body: keep(merge([...slabs, ...raised])),
+    glow: things.glow.length ? keep(merge(things.glow).translate(0, TILE_TOP, 0)) : null,
   }
-  return merge(parts)
 })
+export const glowMaterial = once(
+  (light: 'light' | 'dark') =>
+    new THREE.MeshBasicMaterial({ vertexColors: true, color: light === 'dark' ? DARK : '#ffffff' }),
+)
 
 /** The painted top of a Tile. Only the Blocks style has none. */
 export const pictureGeometry = once<'top', THREE.BufferGeometry>(() => {
@@ -123,7 +118,11 @@ export const pictureGeometry = once<'top', THREE.BufferGeometry>(() => {
 const DARK = '#6d6672'
 export const pictureMaterial = once((key: `${Style}:${Ground}:${'light' | 'dark'}`) => {
   const [style, ground, light] = key.split(':') as [Style, Ground, string]
-  const map = texture(picture(style, ground), 8)
+  const map = texture(picture(style, ground, true), 8)
+  // A painted picture comes later than its material. The listener stays: the picture is finished only once.
+  whenPainted(() => {
+    map.needsUpdate = true
+  })
   return new THREE.MeshStandardMaterial({ map, roughness: 0.95, color: light === 'dark' ? DARK : '#ffffff' })
 })
 
@@ -159,25 +158,28 @@ export const circle = (c: CanvasRenderingContext2D, x: number, y: number, radius
   c.beginPath()
   c.arc(x, y, radius, 0, 7)
 }
-const disc = (paint: Paint) =>
+const DISC = { face: '#f6edd8', ring: '#3a2d1e', plain: '#33291f', hot: '#b3261e' }
+const disc = (face: string, ring: string, paint: Paint) =>
   sign((c) => {
     circle(c, 128, 128, 122)
-    c.fillStyle = '#f6edd8'
+    c.fillStyle = face
     c.fill()
     c.lineWidth = 8
-    c.strokeStyle = '#3a2d1e'
+    c.strokeStyle = ring
     c.stroke()
     paint(c)
   })
 const signMaterial = (map: THREE.Texture, opacity = 1) =>
   new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: opacity < 1 ? 0 : 0.5, opacity })
 
-/** The key is the number, with a `-` in front of it while the Bandit stands on the Tile. */
-export const numberMaterial = once((key: string) => {
-  const number = Math.abs(Number(key))
+/** The number has a `-` in front of it while the Bandit stands on the Tile. */
+export const numberMaterial = once((key: `${Style}:${string}`) => {
+  const [style, written] = key.split(':') as [Style, string]
+  const token = LOOKS[style].token ?? DISC
+  const number = Math.abs(Number(written))
   const pips = 6 - Math.abs(7 - number)
-  const map = disc((c) => {
-    c.fillStyle = pips === 5 ? '#b3261e' : '#33291f'
+  const map = disc(token.face, token.ring, (c) => {
+    c.fillStyle = pips === 5 ? token.hot : token.plain
     c.font = `800 ${pips === 5 ? 136 : 118}px system-ui, sans-serif`
     c.fillText(String(number), 128, 160)
     for (let i = 0; i < pips; i++) {
@@ -185,17 +187,8 @@ export const numberMaterial = once((key: string) => {
       c.fill()
     }
   })
-  return signMaterial(map, key.startsWith('-') ? 0.7 : 1)
+  return signMaterial(map, written.startsWith('-') ? 0.7 : 1)
 })
-export const unknownMaterial = once<'?', THREE.Material>(() =>
-  signMaterial(
-    sign((c) => {
-      c.fillStyle = '#f3eadb'
-      c.font = '700 220px system-ui, sans-serif'
-      c.fillText('?', 128, 206)
-    }),
-  ),
-)
 /** What a harbor takes: 3:1 for every card, or 2:1 for the card whose symbol stands on it. */
 export const harborMaterial = once((type: string) =>
   signMaterial(

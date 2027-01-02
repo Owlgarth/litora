@@ -590,6 +590,8 @@
     "style_Blocks": "Klocki",
     "tile": "Rozmiar pól",
     "piece": "Rozmiar pionków",
+    "padding": "Margines pól",
+    "scenery": "Rozmiar dekoracji",
     "motion": "Animacje",
     "motion_normal": "Normalne",
     "motion_fast": "Szybkie",
@@ -603,7 +605,9 @@
     "ask_leave": "Dalej zagra za ciebie bot i nie będzie możliwości powrotu.",
     "ask_end": "Gra zakończy się dla wszystkich bez zwycięzcy.",
     "give_to_bot": "Przekaż sterowanie botowi: {{name}}",
-    "style_Engraved": "Rycina"
+    "style_Miniature": "Miniatura",
+    "style_Fantasy": "Fantasy",
+    "style_Football": "Futbol"
   },
   "summary": {
     "title": "Wynik",

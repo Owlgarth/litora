@@ -1,9 +1,10 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
+import { LOOKS, type Style } from '../../art/pictures'
 import { rate, useSettings } from '../../settings'
 import type { BoardMap } from '../geometry'
-import { SEA } from './models'
+import { PITCH } from '../pitch'
 
 const SIZE = 90 // the sea goes on far behind the map
 const DOTS = 256
@@ -40,7 +41,23 @@ const FRAGMENT = `
   varying vec2 p;
   uniform float time;
   uniform sampler2D shore;
-  uniform vec3 deep, shallow, beach;
+  uniform vec3 deep, shallow, beach, foam;
+  uniform float pitch;
+  uniform vec2 half_map;
+  // A chalk line, by the distance to its middle.
+  float chalk(float d) {
+    return 1. - smoothstep(.02, .035, d);
+  }
+  // The outline of the pitch, and before each goal an area with an arc. Both halves are the same.
+  float lines(vec2 q) {
+    vec2 edge = half_map - ${PITCH.inset.toFixed(2)};
+    float area = edge.x - ${PITCH.deep.toFixed(2)};
+    float outline = chalk(abs(max(q.x - edge.x, q.y - edge.y)));
+    float front = chalk(abs(q.x - area)) * step(q.y, ${PITCH.wide.toFixed(2)});
+    float side = chalk(abs(q.y - ${PITCH.wide.toFixed(2)})) * step(area, q.x) * step(q.x, edge.x);
+    float arc = chalk(abs(length(q - vec2(edge.x, 0.)) - ${PITCH.arc.toFixed(2)})) * step(q.x, area);
+    return max(max(outline, front), max(side, arc));
+  }
   void main() {
     float d = texture2D(shore, clamp(p / ${SPAN.toFixed(1)} + .5, 0., 1.)).r * 2.;
     float wob = sin(p.x * 2.1 + time * .7) * sin(p.y * 2.7 - time * .5);
@@ -48,9 +65,14 @@ const FRAGMENT = `
     c = mix(c, deep, smoothstep(.35, .65, d + wob * .05));
     float ripple = sin(p.x * 5. + sin(p.y * 3. + time * .6) * 1.4 + time * .5)
       * sin(p.y * 7. + sin(p.x * 2.) * 1.2 - time * .4);
-    c += smoothstep(.8, 1., ripple) * .006;
+    c += smoothstep(.8, 1., ripple) * .006 * (1. - pitch);
     float ring = sin((d + wob * .05) * 16. - time * 1.1);
-    c = mix(c, vec3(.97, .94, .84), smoothstep(.72, .95, ring) * smoothstep(.5, .1, d) * .2);
+    c = mix(c, foam, smoothstep(.72, .95, ring) * smoothstep(.5, .1, d) * .2 * (1. - pitch));
+    if (pitch > 0.) {
+      float mown = step(fract((p.x + half_map.x) / ${(PITCH.stripe * 2).toFixed(2)}), .5);
+      float open = smoothstep(.5, .7, d);
+      c = mix(c, vec3(1.), max(mown * .035, lines(abs(p)) * .55) * open);
+    }
     gl_FragColor = vec4(c, 1.);
     #include <colorspace_fragment>
   }`
@@ -60,21 +82,24 @@ const flow = ({ uniforms }: THREE.ShaderMaterial, seconds: number) => {
   if (uniforms.time) uniforms.time.value += seconds
 }
 
-export function Water({ map }: { map: BoardMap }) {
+export function Water({ map, style }: { map: BoardMap; style: Style }) {
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
         uniforms: {
           time: { value: 0 },
           shore: { value: shore(map) },
-          deep: { value: new THREE.Color(SEA.deep) },
-          shallow: { value: new THREE.Color(SEA.shallow) },
-          beach: { value: new THREE.Color(SEA.shore) },
+          deep: { value: new THREE.Color(LOOKS[style].deep) },
+          shallow: { value: new THREE.Color(LOOKS[style].shallow) },
+          beach: { value: new THREE.Color(LOOKS[style].shore) },
+          foam: { value: new THREE.Color(LOOKS[style].foam) },
+          pitch: { value: LOOKS[style].pitch ? 1 : 0 },
+          half_map: { value: new THREE.Vector2(map.box.w / 2, map.box.h / 2) },
         },
         vertexShader: VERTEX,
         fragmentShader: FRAGMENT,
       }),
-    [map],
+    [map, style],
   )
   useEffect(
     () => () => {

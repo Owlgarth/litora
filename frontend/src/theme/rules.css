@@ -48,6 +48,10 @@
   .one-piece.high {
     height: 4.2em;
   }
+  .one-piece.modelled {
+    width: 3.7em;
+    height: 4em;
+  }
   .picture-row {
     display: flex;
     flex-wrap: wrap;
@@ -135,6 +139,10 @@
     width: 2.4em;
     height: 2em;
     vertical-align: middle;
+  }
+  table .one-piece.modelled {
+    width: 2.6em;
+    height: 2.8em;
   }
   .named,
   .cards {

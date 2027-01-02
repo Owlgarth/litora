@@ -4,6 +4,7 @@ import { Ground, HARBOR_OUT, Tile } from '../board/FlatBoard'
 import { boardMap, type BoardMap } from '../board/geometry'
 import type { Harbor } from '../board/harbors'
 import { PieceShape, type Piece } from '../board/pieces'
+import { LAND_SIZE } from '../board/sizes'
 import { FIGURE } from '../art/icons'
 import { seatColors } from '../game/colors'
 import { useSettings } from '../settings'
@@ -92,6 +93,7 @@ export function MiniMap({
   ...more
 }: Props) {
   const style = useSettings((settings) => settings.style)
+  const landSize = useSettings((settings) => LAND_SIZE[settings.padding])
   const { robber, pirate, merchant, children } = more
   const map = mapOf(spots)
   const land = [...map.hexes.values()].filter(({ sea }) => !sea)
@@ -109,16 +111,16 @@ export function MiniMap({
       style={{ ...COLORS, '--wide': width, '--high': height } as CSSProperties}
       aria-hidden
     >
-      <Ground map={map} harbors={harbors} sign={1} out={HARBOR_OUT} />
+      <Ground map={map} harbors={harbors} style={style} sign={1} out={HARBOR_OUT} />
       {spots.map(([q, r, terrain, number = null]) => {
         const id = hex(q, r)
         const { x, y } = where(id)
         if (terrain === 'sea') return null
         const tile = { id, terrain, number, island: null } as Parameters<typeof Tile>[0]['hex']
-        return <Tile key={id} hex={tile} x={x} y={y} style={style} blocked={robber === id} sign={1} />
+        return <Tile key={id} hex={tile} x={x} y={y} style={style} blocked={robber === id} sign={1} land={landSize} />
       })}
       {pieces.map((piece) => (
-        <PieceShape key={`${piece.kind}${piece.at}`} map={map} piece={piece} size={1} />
+        <PieceShape key={`${piece.kind}${piece.at}`} map={map} piece={piece} style={style} size={1} />
       ))}
       {robber && <g transform={`translate(${where(robber).x} ${where(robber).y - 0.42})`}>{FIGURE.bandit}</g>}
       {pirate && <g transform={at(pirate)}>{FIGURE.corsair}</g>}
@@ -171,13 +173,18 @@ const NOWHERE: BoardMap = {
   box: { x: 0, y: 0, w: 1, h: 1 },
 }
 /** One piece alone. */
-export const OnePiece = (piece: Omit<Piece, 'at' | 'seat'> & { seat?: number }) => (
-  <svg
-    className={`one-piece${piece.capital ? ' high' : ''}`}
-    viewBox={piece.capital ? '-.44 -.72 .88 1.08' : '-.44 -.36 .88 .72'}
-    style={COLORS}
-    aria-hidden
-  >
-    <PieceShape map={NOWHERE} piece={{ seat: 0, ...piece, at: 'here' }} size={1} />
-  </svg>
-)
+export function OnePiece(piece: Omit<Piece, 'at' | 'seat'> & { seat?: number }) {
+  const style = useSettings((settings) => settings.style)
+  // The models are taller than the shapes of "Drawn", and their shadows fall to the right.
+  const [name, viewBox] =
+    style !== 'Drawn'
+      ? ['modelled', '-.5 -.82 1.12 1.2']
+      : piece.capital
+        ? ['high', '-.44 -.72 .88 1.08']
+        : ['', '-.44 -.36 .88 .72']
+  return (
+    <svg className={`one-piece ${name}`} viewBox={viewBox} style={COLORS} aria-hidden>
+      <PieceShape map={NOWHERE} piece={{ seat: 0, ...piece, at: 'here' }} style={style} size={1} />
+    </svg>
+  )
+}

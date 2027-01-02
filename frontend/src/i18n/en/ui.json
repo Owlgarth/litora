@@ -548,6 +548,8 @@
     "style_Blocks": "Blocks",
     "tile": "Tile size",
     "piece": "Piece size",
+    "padding": "Tile padding",
+    "scenery": "Scenery size",
     "motion": "Animations",
     "motion_normal": "Normal",
     "motion_fast": "Fast",
@@ -561,7 +563,9 @@
     "ask_leave": "A bot plays on for you, and you cannot come back.",
     "ask_end": "The game ends for everybody, without a winner.",
     "give_to_bot": "Let a bot play for {{name}}",
-    "style_Engraved": "Engraved"
+    "style_Miniature": "Miniature",
+    "style_Fantasy": "Fantasy",
+    "style_Football": "Football"
   },
   "summary": {
     "title": "The result",

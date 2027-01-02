@@ -1,6 +1,12 @@
-// The pieces of the flat board, drawn in code. One unit is the side of a hex.
-import type { ReactNode } from 'react'
+// The pieces of the flat board, drawn in code. One unit is the side of a hex. "Drawn" has flat shapes; every other
+// style draws its models into pictures.
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import type { Style } from '../art/pictures'
 import type { BoardMap } from './geometry'
+import type { ModelStyle } from './models/looks'
+import { compose, type Wanted } from './models/piece'
+import { shield, type Shield } from './models/shield'
+import { sprite, type Box, type Sprite } from './models/sprite'
 
 export type PieceKind = 'road' | 'ship' | 'settlement' | 'city' | 'knight'
 export type Piece = {
@@ -101,29 +107,41 @@ export function pose(map: BoardMap, kind: PieceKind, id: string) {
 type Props = {
   map: BoardMap
   piece: Piece
+  style: Style
   /** How large it is drawn, in units of the map. */
   size: number
   ghost?: boolean
   dim?: boolean
   onHover?: (seat: number | null) => void
 }
-export function PieceShape({ map, piece, size, ghost, dim, onHover }: Props) {
+export function PieceShape(props: Props) {
+  const { style } = props
+  return style === 'Drawn' ? <DrawnShape {...props} /> : <ModelShape {...props} style={style} />
+}
+
+/** What every piece carries, however it looks: where a tap and the test robot find it, and whose it is. */
+const standing = ({ piece, ghost, dim, onHover }: Props) => ({
+  'data-id': ghost ? undefined : piece.at,
+  'data-seat': piece.seat,
+  'data-piece': piece.kind,
+  className: `flat-piece${piece.kind === 'knight' ? ' glide' : ''}${dim ? ' dim' : ''}`,
+  opacity: ghost ? 0.65 : 1,
+  onPointerEnter: (event: React.PointerEvent) => event.pointerType === 'mouse' && onHover?.(piece.seat),
+  onPointerLeave: (event: React.PointerEvent) => event.pointerType === 'mouse' && onHover?.(null),
+})
+
+function DrawnShape(props: Props) {
+  const { map, piece, size } = props
   const { x, y, angle } = pose(map, piece.kind, piece.at)
   const color = `var(--seat-${piece.seat})`
   return (
     <g
-      data-id={ghost ? undefined : piece.at}
-      data-seat={piece.seat}
-      data-piece={piece.kind}
-      className={`flat-piece${piece.kind === 'knight' ? ' glide' : ''}${dim ? ' dim' : ''}`}
+      {...standing(props)}
       style={{ transform: `translate(${x}px, ${y}px) rotate(${angle}deg)` }}
-      onPointerEnter={(event) => event.pointerType === 'mouse' && onHover?.(piece.seat)}
-      onPointerLeave={(event) => event.pointerType === 'mouse' && onHover?.(null)}
       fill={color}
       stroke={`var(--edge-${piece.seat})`}
       strokeWidth=".032"
       strokeLinejoin="round"
-      opacity={ghost ? 0.65 : 1}
     >
       <circle r=".22" fill="transparent" stroke="none" />
       {piece.kind !== 'road' && (
@@ -163,6 +181,150 @@ export function PieceShape({ map, piece, size, ghost, dim, onHover }: Props) {
           />
         )}
         {piece.canAct && <circle cx=".18" cy="-.18" r=".075" fill="#1c9a57" stroke="#fffaf0" />}
+      </g>
+    </g>
+  )
+}
+
+// ---- The styles with models ----
+const LARGE: Record<PieceKind, number> = { road: 1, ship: 1, settlement: 1.14, city: 1.05, knight: 1.08 }
+
+// A picture takes a moment to draw, and most pieces of a map look alike: each one is drawn once.
+const sprites = new Map<string, Sprite>()
+function spriteOf(style: ModelStyle, wanted: Wanted, team: string, edge: string): Sprite {
+  const key = JSON.stringify([style, wanted, team, edge])
+  const known = sprites.get(key) ?? sprite(style, compose(style, wanted), { team, edge })
+  sprites.set(key, known)
+  return known
+}
+const shields = new Map<string, string>()
+function shieldOf(style: ModelStyle, sign: Shield): string {
+  const key = JSON.stringify([style, sign])
+  const known = shields.get(key) ?? shield(style, sign).toDataURL()
+  shields.set(key, known)
+  return known
+}
+
+type Colors = { team: string; edge: string; mark: string }
+/** The colours of a player as the page holds them. A picture needs their values, not the names of the variables. */
+function useColors(seat: number) {
+  const element = useRef<SVGGElement>(null)
+  const [colors, setColors] = useState<Colors | null>(null)
+  useLayoutEffect(() => {
+    if (!element.current) return
+    const css = getComputedStyle(element.current)
+    const read = (name: string, otherwise: string) => css.getPropertyValue(`--${name}-${seat}`).trim() || otherwise
+    setColors({ team: read('seat', '#888888'), edge: read('edge', '#201b26'), mark: read('mark', '#201b26') })
+  }, [seat])
+  return [element, colors] as const
+}
+
+const scaled = ({ x, y, width, height }: Box, by: number): Box => ({
+  x: x * by,
+  y: y * by,
+  width: width * by,
+  height: height * by,
+})
+const around = (a: Box, b: Box): Box => {
+  const [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)]
+  return {
+    x,
+    y,
+    width: Math.max(a.x + a.width, b.x + b.width) - x,
+    height: Math.max(a.y + a.height, b.y + b.height) - y,
+  }
+}
+/** The sign of a Warden: on the ground while they rest, in front of them while they are active. */
+function signPlace(active: boolean, size: number): Box {
+  const wide = (active ? 0.4 : 0.42) * size
+  const [x, y] = active ? [0.075 * size, 0.08 * size] : [0, -0.05 * size]
+  return { x: x - wide / 2, y: y - wide / 2, width: wide, height: wide }
+}
+
+function ModelShape(props: Props & { style: ModelStyle }) {
+  const { map, piece, size, style } = props
+  const { x, y, angle } = pose(map, piece.kind, piece.at)
+  const [element, colors] = useColors(piece.seat)
+  const road = piece.kind === 'road'
+  const active = Boolean(piece.active)
+  const large = size * LARGE[piece.kind]
+
+  const wanted: Wanted = {
+    kind: piece.kind,
+    active,
+    wall: piece.wall,
+    capital: piece.capital,
+    // A road is drawn in its size: its length follows the Path, its width the size of the pieces.
+    ...(road ? { length: roadLength(size) / size, angle: (-angle * Math.PI) / 180 } : {}),
+    ...(piece.capital ? { size: Math.round(size * 100) / 100 } : {}),
+  }
+  const drawn = colors && spriteOf(style, wanted, colors.team, colors.edge)
+  const sign =
+    colors && piece.kind === 'knight'
+      ? shieldOf(style, {
+          color: colors.team,
+          mark: colors.mark,
+          edge: colors.edge,
+          level: piece.level ?? 1,
+          active,
+        })
+      : null
+  const picture = drawn && scaled(drawn.image, large)
+  const signed = signPlace(active, size)
+  let body = drawn ? scaled(drawn.body, large) : { x: -0.22, y: -0.22, width: 0.44, height: 0.44 }
+  if (sign) body = around(body, signed)
+  // The pictures take no taps: they are larger than what can be seen of a piece, and would cover its neighbours.
+  const half = roadLength(size) / 2
+
+  return (
+    <g ref={element} {...standing(props)} style={{ transform: `translate(${x}px, ${y}px)` }}>
+      {road ? (
+        <rect
+          x={-half}
+          y={-0.11 * size}
+          width={2 * half}
+          height={0.22 * size}
+          transform={`rotate(${angle})`}
+          fill="transparent"
+        />
+      ) : (
+        <ellipse
+          cx={body.x + body.width / 2}
+          cy={body.y + body.height / 2}
+          rx={body.width / 2}
+          ry={body.height / 2}
+          fill="transparent"
+        />
+      )}
+      <g>
+        {drawn && picture && (
+          <image
+            href={drawn.href}
+            {...picture}
+            pointerEvents="none"
+            // "Blocks" shows its squares.
+            style={style === 'Blocks' ? { imageRendering: 'pixelated' } : undefined}
+          />
+        )}
+        {sign && <image href={sign} {...signed} pointerEvents="none" />}
+        {piece.laidDown && (
+          <path
+            d={`M${-0.26 * large} ${body.y + body.height + 0.03 * size}H${0.26 * large}`}
+            stroke="#2b1f18"
+            strokeWidth={0.06 * size}
+            strokeDasharray=".09 .06"
+          />
+        )}
+        {piece.canAct && (
+          <circle
+            cx={0.2 * size}
+            cy={-0.24 * size}
+            r={0.075 * size}
+            fill="#1c9a57"
+            stroke="#fffaf0"
+            strokeWidth=".03"
+          />
+        )}
       </g>
     </g>
   )

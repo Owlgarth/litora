@@ -165,7 +165,8 @@ export function Marks({ map, hexes, pieces, targets = [], ghost, chosen, fresh =
             aria-label={label(id)}
             {...press(id, onPick)}
           >
-            {look === 'hex' ? <path d={TILE} /> : <circle className="hit" r=".34" />}
+            {look === 'hex' && <path d={TILE} transform={`scale(${scale.land})`} />}
+            {look !== 'hex' && <circle className="hit" r=".34" />}
             {look === 'path' && <rect x="-.27" y="-.075" width=".54" height=".15" rx=".05" />}
             {look === 'spot' && <circle className="ring" r=".19" />}
             {look === 'push' && <circle className="ring" r={around(0.36)} />}
