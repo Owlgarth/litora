@@ -1,4 +1,6 @@
 # The packaged program, built and played on all three systems: each one has to build its own.
+# A program for Linux needs a system at least as new as the one it was built on. So it is built on the oldest
+# that it is for, Ubuntu 24.04, and with the Python of uv instead of the one of that system.
 name: Package
 
 on:
@@ -14,11 +16,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        system: [ubuntu-latest, macos-latest, windows-latest]
+        system: [ubuntu-24.04, macos-latest, windows-latest]
     runs-on: ${{ matrix.system }}
     timeout-minutes: 20
     env:
       PYTHONIOENCODING: utf-8 # for what the proof prints on Windows. The packaged program does not read it
+      UV_PYTHON_PREFERENCE: only-managed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,4 +40,13 @@ jobs:
       - run: uv run --group package python ../tools/package.py
         working-directory: backend
       - run: uv run python ../tools/package_play.py
+        working-directory: backend
+      # The same program on systems with no Python and nothing of the build. SteamOS is made from Arch Linux.
+      - if: runner.os == 'Linux'
+        run: |
+          for system in ubuntu:24.04 archlinux:latest; do
+            echo "== $system"
+            docker pull --quiet "$system"
+            PACKAGE_SYSTEM=$system uv run python ../tools/package_play.py
+          done
         working-directory: backend

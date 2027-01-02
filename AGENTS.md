@@ -64,6 +64,10 @@ folder to a computer with the same system and processor, and `hexgame local` in 
 in the folder that the system has for the data of programs. Each system builds its own. `./dev.sh proof package` builds
 it and plays it, and `.github/workflows/package.yml` does that on Linux, macOS and Windows.
 
+The Linux package is for Ubuntu 24.04 and newer, and for Arch Linux and SteamOS on x86-64. It is built on Ubuntu 24.04
+with the Python of uv, and GitHub also plays it in containers of Ubuntu 24.04 and Arch Linux. A package built on a
+newer system may not start on an older one.
+
 ## Profiles
 
 Players sign up with a username, an email and a password, and sign in with the email and the password. Others see only

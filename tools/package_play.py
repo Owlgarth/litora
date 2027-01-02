@@ -1,7 +1,10 @@
 """The packaged program, moved to a folder of its own: everything that `proof local` checks, and that it has the page,
-the maps and the bots in it. Build it first: ./dev.sh package"""
+the maps and the bots in it. Build it first: ./dev.sh package
+
+On Linux, PACKAGE_SYSTEM=archlinux:latest runs the program in a container of that system, with Docker."""
 
 import asyncio
+import os
 import re
 import shutil
 import sys
@@ -10,7 +13,7 @@ from pathlib import Path
 
 import httpx
 from live_play import new_game
-from local_play import CHECKS, Home, run
+from local_play import CHECKS, HOSTILE, Home, run
 from package import EXECUTABLE, PROGRAM
 from server import Failed, Person, expect
 
@@ -35,6 +38,16 @@ async def everything_inside(home: Home) -> None:
     home.stop()
 
 
+def inside(system: str) -> list[str]:
+    """The start of a command that runs the program on another Linux, with the files, the network and the settings
+    that it would have here."""
+    names = [*HOSTILE, "BOT_MIN_THINK_MS", "BOT_MAX_THINK_MS"]
+    settings = [part for name in names for part in ("--env", name)]
+    temp, user = tempfile.gettempdir(), f"{os.getuid()}:{os.getgid()}"
+    container = ["docker", "run", "--rm", "--init", "--network", "host", "--volume", f"{temp}:{temp}", "--user", user]
+    return [*container, *settings, system]
+
+
 async def main() -> int:
     if not EXECUTABLE.is_file():
         print(f"There is no package in {PROGRAM}. Run: ./dev.sh package")
@@ -43,7 +56,8 @@ async def main() -> int:
     with tempfile.TemporaryDirectory(prefix="hexgame_package_") as folder:
         moved = Path(folder) / "program"
         shutil.copytree(PROGRAM, moved, symlinks=True)
-        Home.program = [str(moved / EXECUTABLE.name)]
+        system = os.environ.get("PACKAGE_SYSTEM")
+        Home.program = [*(inside(system) if system else []), str(moved / EXECUTABLE.name)]
         checks = [*CHECKS, ("the packaged program has the page, the maps and the bots in it", everything_inside)]
         return await run("package", checks)
 
