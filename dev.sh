@@ -120,6 +120,7 @@ up() {
     down
     start_db
     migrate
+    backend_run hexgame dev-user
     ! answers "$API_PORT/healthz" || die "another program uses port $API_PORT. Change API_PORT in .env"
     ! answers "$UI_PORT/" || die "another program uses port $UI_PORT. Change UI_PORT in .env"
     (start_backend) >tmp/backend.log 2>&1 &
@@ -299,6 +300,7 @@ case "$command" in
         load_env
         start_db
         migrate
+        backend_run hexgame dev-user
         start_backend
         ;;
     frontend)
