@@ -21,6 +21,7 @@ def main() -> int:
     show_game.add_argument("--step", type=int, help="show the whole position after this move")
     device = commands.add_parser("device-code", help="a code that signs somebody in, when no device of theirs is")
     device.add_argument("who", help="the email, or the username of the profile")
+    commands.add_parser("dev-user", help="make the profile for testing, if the test tools are on")
     local = commands.add_parser("local", help="play on this computer, without PostgreSQL and Docker")
     local.add_argument("--lan", action="store_true", help="others in your network can join")
     local.add_argument("--data", type=Path, help="the folder of the saved games")
@@ -56,6 +57,10 @@ def main() -> int:
         from hexgame.cli.accounts import device_code
 
         return asyncio.run(device_code(args.who))
+    if args.command == "dev-user":
+        from hexgame.cli.accounts import dev_user
+
+        return asyncio.run(dev_user())
     if args.command == "local":
         from hexgame.cli.local import serve
 

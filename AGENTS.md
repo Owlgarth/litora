@@ -55,6 +55,10 @@ programs. `./dev.sh proof local` checks it.
 
 ## Profiles
 
+For testing, `./dev.sh up` and `./dev.sh backend` make one profile in the database if it is not there: sign in with
+`dev@litora.local` and the password `litora-dev`. This happens only with `TEST_TOOLS=true`, also with `--lan`, and never
+with `./dev.sh local`.
+
 Players sign up with a username, an email and a password, and sign in with the email and the password. Others see only
 the username. Each username is used once, and friends can be asked by it. Invitations, friend requests and news of an accepted one are
 under the bell at the top of every page outside a game. The server sends no email. A signed-in device can
