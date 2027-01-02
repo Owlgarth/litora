@@ -9,7 +9,7 @@ export function readSeatColors(): SeatColors {
   const game = document.querySelector('.game')
   if (!game) return []
   const style = getComputedStyle(game)
-  return [0, 1, 2, 3].map((seat) => ({
+  return [0, 1, 2, 3, 4, 5].map((seat) => ({
     color: style.getPropertyValue(`--seat-${seat}`).trim() || '#888888',
     mark: style.getPropertyValue(`--mark-${seat}`).trim() || '#201b26',
     edge: style.getPropertyValue(`--edge-${seat}`).trim() || '#201b26',

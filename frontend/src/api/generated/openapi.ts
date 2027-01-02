@@ -984,7 +984,7 @@ export interface components {
          */
         GameChange: {
             /** Player Count */
-            player_count?: (3 | 4) | null;
+            player_count?: (3 | 4 | 5 | 6) | null;
             scenario_id?: components["schemas"]["MapName"] | null;
             timers?: components["schemas"]["Timers"] | null;
             /** Vp Target */
@@ -1265,7 +1265,7 @@ export interface components {
             lengths: number[];
         };
         /** @enum {string} */
-        MapName: "the_bay" | "four_corners" | "three_large_islands";
+        MapName: "the_bay" | "four_corners" | "three_large_islands" | "long_shore";
         /**
          * MapShape
          * @description The parts of the map that never change. The browser gets it once.
@@ -1535,6 +1535,16 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /**
+         * PlayersOut
+         * @description How many people can play on a map.
+         */
+        PlayersOut: {
+            /** Max */
+            max: number;
+            /** Min */
+            min: number;
+        };
         /** PresenceMessage */
         PresenceMessage: {
             /** Players */
@@ -1662,6 +1672,7 @@ export interface components {
             islands: {
                 [key: string]: number;
             };
+            players: components["schemas"]["PlayersOut"];
             shape: components["schemas"]["MapShape"];
             /** Vp Target */
             vp_target: number;

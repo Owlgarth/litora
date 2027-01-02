@@ -238,7 +238,7 @@
       "title": "Flota najeźdźców",
       "lead": "Najeźdźcy atakują wszystkich graczy razem. Kto pomaga najmniej, ten płaci.",
       "points": {
-        "1": "Flota przepływa 1 krok za każdym razem, gdy kość wydarzeń pokaże [ship] statek. Po 7 krokach atakuje od razu, jeszcze przed zbiorami.",
+        "1": "Flota przepływa 1 krok za każdym razem, gdy kość wydarzeń pokaże [ship] statek. Po 7 krokach atakuje od razu, jeszcze przed zbiorami. Przy 5 lub 6 graczach pierwszy atak następuje po 10 krokach.",
         "2": "[swords] **Ich siła** to liczba wszystkich miast na mapie. [shield] **Wasza obrona** to siła wszystkich aktywnych strażników wszystkich graczy razem.",
         "3": "**Jeśli najeźdźcy są silniejsi**, gracz z najsłabszą obroną traci miasto: znowu staje się ono wioską. Przy remisie każdy z nich traci po jednym. Stolice są bezpieczne, a kto nie ma innego miasta, tego to nie dotyczy.",
         "4": "**Jeśli obrona nie jest słabsza**, najlepszy obrońca dostaje [laurel] Wawrzyn bohatera, czyli 1 punkt. Przy remisie każdy z nich dobiera zamiast tego kartę postępu.",

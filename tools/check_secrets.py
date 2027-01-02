@@ -22,7 +22,8 @@ from hexgame.engine.rng import GameRng, seed_from
 from hexgame.engine.scenario import load_scenario
 from hexgame.engine.state import GameState, RulesConfig, SeatInfo
 
-MAPS = ("the_bay", "four_corners", "three_large_islands")
+MAPS = ("the_bay", "four_corners", "three_large_islands")  # for 3 or 4 players
+LARGE_MAP = "long_shore"  # for 5 or 6
 # Keys that must never appear anywhere in a view.
 FORBIDDEN_KEYS = {"seed", "flow", "counters", "decks_order", "answer"}
 
@@ -109,8 +110,10 @@ def check_event(event: Any, seat: int) -> list[str]:
 
 def play(number: int) -> tuple[int, list[str]]:
     rng, seed = random.Random(number), GameRng(seed_from(number))
-    seats = [SeatInfo("bot", "easy") for _ in range(3 + number % 2)]
-    state, _ = new_game(RulesConfig(), load_scenario(MAPS[number % 3]), seats, seed_from(number))
+    players = 3 + number % 4
+    seats = [SeatInfo("bot", "easy") for _ in range(players)]
+    scenario = load_scenario(MAPS[number % 3] if players <= 4 else LARGE_MAP)
+    state, _ = new_game(RulesConfig(**scenario.settings()), scenario, seats, seed_from(number))
     checked, moves = 0, 0
     while state.turn.phase != "GAME_OVER" and state.turn.number <= 60:
         seat, command = choose(state, rng)

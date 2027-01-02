@@ -1,0 +1,29 @@
+# What is different with 5 or 6 players. The words are explained in README.md.
+
+- id: CMP-02 a
+  says: With 6 players, the first one follows after the sixth. Turns work as with fewer players.
+  also: [TRN-01]
+  given: {players: 6, turn: {active: 5, number: 6}}
+  do: [{end_turn: {}}]
+  then: {phase: TURN_START, active: 0, turn: 7, events: [TurnEnded, TurnStarted]}
+
+- id: CMP-13 a
+  says: With 4 players, the bank has 19 of each resource. 2 Iron are in a hand.
+  also: [CMP-14]
+  given: {hands: {0: {ore: 2}}}
+  do: [{end_turn: {}}]
+  then: {bank: {brick: 19, lumber: 19, wool: 19, grain: 19, ore: 17, paper: 12, cloth: 12, coin: 12}}
+
+- id: CMP-13 b
+  says: With 5 players, the bank has 24 of each resource and 18 of each commodity.
+  also: [CMP-14]
+  given: {players: 5, hands: {4: {ore: 2, coin: 1}}}
+  do: [{end_turn: {}}]
+  then: {bank: {brick: 24, lumber: 24, wool: 24, grain: 24, ore: 22, paper: 18, cloth: 18, coin: 17}}
+
+- id: CMP-13 c
+  says: With 6 players, it is the same as with 5.
+  also: [CMP-14]
+  given: {players: 6, hands: {5: {grain: 4, paper: 2}}}
+  do: [{end_turn: {}}]
+  then: {bank: {brick: 24, lumber: 24, wool: 24, grain: 20, ore: 24, paper: 16, cloth: 18, coin: 18}}

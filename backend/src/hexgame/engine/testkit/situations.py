@@ -354,6 +354,24 @@ SITUATIONS: tuple[Situation, ...] = (
         ),
     ),
     Situation(
+        "six_players",
+        "building",
+        "Six players, as many as possible.",
+        "Look only: do you see all six at the left, and can you tell their colours apart?",
+        with_base(
+            {
+                "players": 6,
+                "config": {"barbarian_first_track_length": 10},
+                "raiders": 0,  # five bots roll before I am asked again, and no attack may come in between
+                "cities": {4: ["v:2:0:N"], 5: ["v:-2:2:N"]},
+                "settlements": {4: ["v:1:2:N"], 5: ["v:0:-2:N"]},
+                "roads": {4: ["s:2:0:NE", "s:1:2:NW"], 5: ["s:-2:2:NE", "s:0:-2:NE"]},
+                "hands": {4: {"wool": 3, "ore": 2}, 5: {"lumber": 1, "grain": 2}},
+                "levels": {4: {"politics": 1}, 5: {"trade": 3}},
+            }
+        ),
+    ),
+    Situation(
         "no_pieces_left",
         "building",
         "All your roads are built.",

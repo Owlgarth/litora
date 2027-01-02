@@ -152,3 +152,9 @@ def own_building(state: GameState, seat: int, vertex: int) -> bool:
     """Whether the seat has a building on a Crossing."""
     building = state.board.buildings.get(vertex)
     return building is not None and building.owner == seat
+
+
+def track_length(state: GameState) -> int:
+    """How many steps the Raiders need for the next attack. The map can give the first one its own number (BAR-01)."""
+    first = state.config.barbarian_first_track_length
+    return first if first and not state.attacks_count else state.config.barbarian_track_length

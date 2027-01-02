@@ -241,6 +241,8 @@ check() {
     [ ! -f tools/random_games.py ] || step "random games" proof random --games 20
     [ ! -f tools/check_secrets.py ] || step "secrets" proof secrets --games 20
     [ ! -f tools/bot_games.py ] || step "bots" proof bots --games 16
+    [ ! -f tools/bot_games.py ] || step "six bots" proof bots --games 8 --players 6
+    [ ! -f tools/random_games.py ] || step "random games of six" proof random --games 8 --map long_shore --players 6
     if [ "${1:-}" = "--all" ]; then
         export PROOF_DATABASE='' # whatever the shell says
         step "tables" tables_are_current

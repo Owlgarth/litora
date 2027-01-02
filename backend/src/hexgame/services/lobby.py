@@ -16,7 +16,7 @@ from hexgame.engine.version import ENGINE_VERSION
 from hexgame.services.accounts import CODE_LETTERS, new_code
 from hexgame.services.errors import ServiceError
 
-MAPS = ("the_bay", "four_corners", "three_large_islands")
+MAPS = ("the_bay", "four_corners", "three_large_islands", "long_shore")
 # A new player gets the first one that is free. The same names as ColorKey in the API.
 COLORS = (
     "yellow",
@@ -36,7 +36,7 @@ COLORS = (
     "burgundy",
     "olive",
 )
-BOT_NAMES = ("Ida", "Bo", "Nils", "Mara")  # by seat
+BOT_NAMES = ("Ida", "Bo", "Nils", "Mara", "Tove", "Emil")  # by seat
 NO_LIMITS: dict[str, Any] = {"turn_timeout_s": None, "decision_timeout_s": None, "trade_wait_s": 30}
 BOT_OPTIONS: dict[str, Any] = {"offers_per_turn": OFFERS_PER_TURN, "speed": "normal"}  # until the host changes them
 GAMES_IN_LIST = 50
@@ -216,21 +216,25 @@ async def change_options(
     player_count: int | None,
     timers: dict[str, Any] | None,
 ) -> tuple[Game, Seats]:
-    """The host changes the options that are not None."""
+    """The host changes the options that are not None. The map and the number of players always fit together (SEA-41): a
+    new map changes the number, and a new number the map, if it has to."""
     game, seats = await load_as_host(db, user, game_id)
     if scenario_id is not None and scenario_id != game.scenario_id:
         _use_map(game, scenario_id)
+        player_count = player_count or _nearest_count(scenario_id, game.player_count)
+    if player_count is not None and _nearest_count(game.scenario_id, player_count) != player_count:
+        _use_map(game, next(name for name in MAPS if _nearest_count(name, player_count) == player_count))
     if vp_target is not None:
         game.rules_config = game.rules_config | {"vp_target": vp_target}
     if timers is not None:
         game.timers = game.timers | timers
     if player_count is not None and player_count != game.player_count:
         game.player_count = player_count
-        if player_count == 4:
-            seats.append(_open_seat(game, 3))
-            db.add(seats[3])
-        else:
+        while len(seats) > player_count:
             await _remove_last_seat(db, seats)
+        while len(seats) < player_count:
+            seats.append(_open_seat(game, len(seats)))
+            db.add(seats[-1])
     await _saved(db, game)
     return game, seats
 
@@ -294,7 +298,13 @@ def _use_map(game: Game, name: str) -> None:
     """Keeps the whole map file, so that later changes of a map never touch old games."""
     data: dict[str, Any] = scenario(name).data
     game.scenario_id, game.scenario_version, game.scenario_def = name, data["version"], data
-    game.rules_config = {key: data[key] for key in ("vp_target", "barbarian_track_length", "island_bonus_vp")}
+    game.rules_config = scenario(name).settings()
+
+
+def _nearest_count(name: str, count: int) -> int:
+    """This number of players, or the nearest one that the map allows."""
+    allowed = scenario(name).data["players"]
+    return int(min(max(count, allowed["min"]), allowed["max"]))
 
 
 def use_bot_options(game: Game, changes: dict[str, Any]) -> None:
@@ -372,10 +382,10 @@ async def _move(db: AsyncSession, old: GameSeat, new: GameSeat) -> GameSeat:
 
 
 async def _remove_last_seat(db: AsyncSession, seats: Seats) -> None:
-    """From 4 to 3 seats. A person on the last one moves to an open seat, or takes the place of a bot."""
-    last = seats[3]
+    """A person on the last seat moves to an open one, or takes the place of a bot."""
+    last = seats[-1]
     if last.controller == "human":
-        free = [seat for seat in seats[:3] if seat.controller != "human"]
+        free = [seat for seat in seats[:-1] if seat.controller != "human"]
         if not free:
             raise ServiceError("GAME_FULL")
         await _move(db, last, min(free, key=lambda seat: seat.controller != "open"))

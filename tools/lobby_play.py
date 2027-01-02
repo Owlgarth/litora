@@ -145,16 +145,61 @@ async def options(server: Server) -> None:
         await ben.refused(method, place, body, 403, "FORBIDDEN")
     expect("a guest has changed nothing", await anna.do("GET", path), before)
     maps = await anna.do("GET", "/scenarios")
-    expect("three maps", [entry["id"] for entry in maps], ["the_bay", "four_corners", "three_large_islands"])
+    names = ["the_bay", "four_corners", "three_large_islands", "long_shore"]
+    expect("four maps", [entry["id"] for entry in maps], names)
     for entry in maps:
         text = json.dumps(entry)
         expect(f"{entry['id']} shows no terrain", [word for word in ("hills", "number", "gold") if word in text], [])
+        if entry["id"] == "long_shore":
+            expect("its players", entry["players"], {"min": 5, "max": 6})
+            expect("its harbors", (len(set(entry["harbors"])), entry["harbors_for_three"]), (11, entry["harbors"]))
+            continue
+        expect(f"players of {entry['id']}", entry["players"], {"min": 3, "max": 4})
         expect(f"{entry['id']} has 9 harbors", len(entry["harbors"]), 9)
         expect(
             f"{entry['id']} has 8 of them with 3 players",
             len(set(entry["harbors_for_three"]) & set(entry["harbors"])),
             8,
         )
+
+
+async def six_players(server: Server) -> None:
+    """The map and the number of players always fit together, and six people can play."""
+    names = ["Anna", "Ben", "Cleo", "Dora", "Emil", "Finn"]
+    people = [await Person(server, name).sign_in() for name in names]
+    anna = people[0]
+    game = await anna.do("POST", "/games")
+    path = f"/games/{game['id']}"
+
+    def chosen(game: Json) -> tuple[object, ...]:
+        return game["scenario_id"], game["player_count"], len(game["seats"])
+
+    expect("five need the large map", chosen(await anna.do("PATCH", path, {"player_count": 5})), ("long_shore", 5, 5))
+    six = await anna.do("PATCH", path, {"player_count": 6})
+    expect("six play there too", chosen(six), ("long_shore", 6, 6))
+    expect("the new seats are open", [seat["controller"] for seat in six["seats"][4:]], ["open", "open"])
+    small = await anna.do("PATCH", path, {"scenario_id": "four_corners"})
+    expect("a small map has at most four", chosen(small), ("four_corners", 4, 4))
+    expect("the large one at least five", chosen(await anna.do("PATCH", path, {"scenario_id": "long_shore"}))[1], 5)
+    expect("three get the first map", chosen(await anna.do("PATCH", path, {"player_count": 3})), ("the_bay", 3, 3))
+    await anna.do("PATCH", path, {"player_count": 7}, status=422)
+    await anna.do("PATCH", path, {"player_count": 6})
+    for number in range(1, 6):
+        await anna.do("PUT", f"{path}/seats/{number}", {"type": "open"})
+    await people[1].do("POST", f"/games/code/{game['invite_code']}/join", {"seat": 5})
+    four = await anna.do("PATCH", path, {"player_count": 4})
+    expect("Ben comes along from the last seat", ("Ben" in seats(four), chosen(four)), (True, ("the_bay", 4, 4)))
+    await anna.do("PATCH", path, {"player_count": 6})
+    for person in people[2:]:
+        await person.do("POST", f"/games/code/{game['invite_code']}/join", {})
+    full = await anna.do("GET", path)
+    expect("everybody has a seat", sorted(str(name) for name in seats(full)), names)
+    expect("all colours are different", len({seat["color_key"] for seat in full["seats"]}), 6)
+    for change in ({"player_count": 5}, {"player_count": 4}, {"scenario_id": "the_bay"}):
+        await anna.refused("PATCH", path, change, 409, "GAME_FULL")
+    expect("nobody is sent away", await anna.do("GET", path), full)
+    await anna.do("POST", f"{path}/start")
+    expect("the game runs", (await people[5].do("GET", path))["status"], "in_progress")
 
 
 async def leaving(server: Server) -> None:
@@ -532,6 +577,7 @@ CHECKS: list[tuple[str, Callable[[Server], Awaitable[None]], Json]] = [
     ("9 friends", friends, {}),
     ("10 invitations", invitations, {}),
     ("11 the played games", history, {}),
+    ("12 five and six players", six_players, {}),
 ]
 
 

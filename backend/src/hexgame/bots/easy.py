@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from hexgame.bots.answers import answer, best_robber_hex, is_good_trade, usefulness
 from hexgame.bots.building import setup_road, targets
-from hexgame.bots.cards import PLANS, best_city, raiders_are_near
+from hexgame.bots.cards import PLANS, best_city
 from hexgame.bots.policy import BotInput
 from hexgame.bots.values import Position, can_settle, card_value, position_of, spot_value, vertices_of
 from hexgame.engine.commands import (
@@ -48,6 +48,7 @@ from hexgame.engine.words import Cards
 
 ALMOST_WON = 2  # points that are missing
 ENOUGH_KNIGHTS = 3  # the sum of my levels
+RAIDERS_COMING = 4  # steps. From here on, a weak defence comes before Villages and Cities
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,16 +190,17 @@ def _improvements(game: Position) -> list[Purchase]:
 def _knights(game: Position, knights: KnightActions) -> list[Purchase]:
     raiders, found = game.view["barbarians"], []
     weak = raiders["defence"] <= raiders["strength"]
+    danger = weak and raiders["length"] - raiders["position"] <= RAIDERS_COMING
     if resting := knights["activate"]["vertices"]:
         level = {knight["vertex"]: knight["level"] for knight in game.view["board"]["knights"]}
         strongest = max(resting, key=lambda vertex: level[vertex])
-        value = 25 if weak and raiders_are_near(game) else 5
-        found.append(Purchase(value, COST_ACTIVATE, ActivateKnight(strongest)))
+        found.append(Purchase(25 if danger else 5, COST_ACTIVATE, ActivateKnight(strongest)))
     places = knights["recruit"]["vertices"]
     if places and game.view["players"][game.seat]["knights_total"] < ENOUGH_KNIGHTS:
         # Not where a village could stand later, if there is another place.
         vertex = min(places, key=lambda vertex: (can_settle(game, vertex), spot_value(game, vertex)))
-        found.append(Purchase(15 if weak else 6, COST_RECRUIT, RecruitKnight(vertex)))
+        value = 22 if danger else 15 if weak else 6
+        found.append(Purchase(value, COST_RECRUIT, RecruitKnight(vertex)))
     return found
 
 

@@ -10,12 +10,18 @@ from hexgame.engine.state import Topology
 from hexgame.engine.topology import build_topology
 from hexgame.engine.words import Json
 
+FROM_THE_MAP = ("vp_target", "barbarian_track_length", "barbarian_first_track_length", "island_bonus_vp")
+
 
 @dataclass(frozen=True, slots=True)
 class Scenario:
     id: str
     data: Json
     topo: Topology
+
+    def settings(self) -> Json:
+        """The settings of a game that its map decides."""
+        return {key: self.data[key] for key in FROM_THE_MAP if key in self.data}
 
 
 def load_scenario(name: str) -> Scenario:

@@ -95,3 +95,18 @@
   given: {hands: {0: {wool: 4}, 1: {ore: 1}}}
   do: [{seat: 1, propose_trade: {give: {ore: 1}, receive: {wool: 1}}}]
   does: {respond_trade: {offer_id: "t:1", response: accept}}
+
+- id: easy 18
+  says: The Raiders need 4 more steps and the defence is weak, so it recruits a Warden instead of building a City.
+  given: {settlements: {0: ["c:0:0:N"]}, cities: {0: ["c:-1:0:N"]}, roads: {0: ["s:0:0:NW"]}, raiders: 3, hands: {0: {grain: 2, ore: 3, wool: 1}}}
+  does: {recruit_knight: {vertex: "v:0:-1:S"}}
+
+- id: easy 19
+  says: They need 5 more steps. There is still time, and it builds the City.
+  given: {settlements: {0: ["c:0:0:N"]}, cities: {0: ["c:-1:0:N"]}, roads: {0: ["s:0:0:NW"]}, raiders: 2, hands: {0: {grain: 2, ore: 3, wool: 1}}}
+  does: {build_city: {vertex: "v:0:0:N"}}
+
+- id: easy 20
+  says: They need 4 more steps, but the defence is stronger than they are. It builds the City.
+  given: {settlements: {0: ["c:0:0:N"]}, cities: {0: ["c:-1:0:N"]}, roads: {0: ["s:0:0:NW", "s:0:0:NE"]}, knights: {0: {"c:0:0:NW": "2 active"}}, raiders: 3, hands: {0: {grain: 2, ore: 3, wool: 1}}}
+  does: {build_city: {vertex: "v:0:0:N"}}

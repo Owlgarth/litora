@@ -100,6 +100,8 @@ def to_canonical_json(state: GameState) -> bytes:
     """Serialize a state without its immutable topology."""
     # The topology is large, so it is skipped before the conversion and not removed after it.
     plain = {entry.name: to_plain(getattr(state, entry.name)) for entry in fields(state) if entry.name != "topo"}
+    # A setting without a value is left out, so that a new one does not change the hash of older saved games.
+    plain["config"] = {key: value for key, value in cast(Json, plain["config"]).items() if value is not None}
     return json.dumps(plain, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 

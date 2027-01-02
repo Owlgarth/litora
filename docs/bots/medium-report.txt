@@ -3,93 +3,93 @@ Medium bot. The commands and their results, one after another.
 ./dev.sh proof bots --games 1000 --bots medium,easy,easy,easy --at-least 55
 
 finished within the limit       1000 of 1000 (100 %)
-turns until somebody won        half of the games within 84.0
-wins per seat                   [265, 234, 244, 257]
-points of the last player       5.2 on average
-raiders win                     21 % of the attacks
-cards played per game           49.0, 23 of 23 kinds
-offers accepted                 8463 of 36933
-time to choose                  95 % within 0.7 ms, longest 81 ms
-SettlementBuilt per game        9.1
-CityBuilt per game              6.3
-CityImproved per game           27.1
+turns until somebody won        half of the games within 83.0
+wins per seat                   [257, 250, 233, 260]
+points of the last player       5.3 on average
+raiders win                     18 % of the attacks
+cards played per game           50.1, 23 of 23 kinds
+offers accepted                 8777 of 37228
+time to choose                  95 % within 0.9 ms, longest 365 ms
+SettlementBuilt per game        8.9
+CityBuilt per game              6.2
+CityImproved per game           27.4
 MetropolisAssigned per game     2.5
-RoadBuilt per game              18.0
-ShipBuilt per game              5.4
+RoadBuilt per game              17.7
+ShipBuilt per game              5.3
 KnightRecruited per game        9.1
-HexDiscovered per game          3.3
+HexDiscovered per game          3.1
 IslandBonusAwarded per game     1.2
-LongestRouteChanged per game    22.4
-BankTraded per game             40.1
-medium                          wins 60.0 % of the games, 13.3 points, 13 offers per game
-  the_bay                       61 %
+LongestRouteChanged per game    22.1
+BankTraded per game             40.3
+medium                          wins 59.0 % of the games, 13.3 points, 13 offers per game
+  the_bay                       59 %
   four_corners                  60 %
-  three_large_islands           59 %
-easy                            wins 40.0 % of the games, 8.4 points, 0 offers per game
-  the_bay                       39 %
+  three_large_islands           58 %
+easy                            wins 41.0 % of the games, 8.5 points, 0 offers per game
+  the_bay                       41 %
   four_corners                  40 %
-  three_large_islands           41 %
+  three_large_islands           42 %
 1000 games, 0 problems
 
 ./dev.sh proof bots --games 1000 --bots medium,easy,easy,easy --offers 0 --at-least 37
 
 finished within the limit       1000 of 1000 (100 %)
 turns until somebody won        half of the games within 90.0
-wins per seat                   [246, 243, 247, 264]
-points of the last player       5.3 on average
-raiders win                     22 % of the attacks
-cards played per game           52.0, 23 of 23 kinds
+wins per seat                   [251, 231, 249, 269]
+points of the last player       5.4 on average
+raiders win                     18 % of the attacks
+cards played per game           53.1, 23 of 23 kinds
 offers accepted                 0 of 0
-time to choose                  95 % within 0.7 ms, longest 40 ms
-SettlementBuilt per game        9.5
-CityBuilt per game              6.7
-CityImproved per game           26.7
-MetropolisAssigned per game     2.4
-RoadBuilt per game              18.7
-ShipBuilt per game              6.2
+time to choose                  95 % within 0.7 ms, longest 271 ms
+SettlementBuilt per game        9.2
+CityBuilt per game              6.5
+CityImproved per game           27.2
+MetropolisAssigned per game     2.5
+RoadBuilt per game              18.3
+ShipBuilt per game              5.9
 KnightRecruited per game        9.2
-HexDiscovered per game          3.8
-IslandBonusAwarded per game     1.4
-LongestRouteChanged per game    23.4
-BankTraded per game             46.1
-medium                          wins 39.9 % of the games, 11.4 points, 0 offers per game
-  the_bay                       39 %
-  four_corners                  40 %
-  three_large_islands           41 %
-easy                            wins 60.1 % of the games, 9.2 points, 0 offers per game
-  the_bay                       61 %
-  four_corners                  60 %
-  three_large_islands           59 %
+HexDiscovered per game          3.5
+IslandBonusAwarded per game     1.3
+LongestRouteChanged per game    23.1
+BankTraded per game             46.2
+medium                          wins 38.3 % of the games, 11.6 points, 0 offers per game
+  the_bay                       40 %
+  four_corners                  38 %
+  three_large_islands           37 %
+easy                            wins 61.7 % of the games, 9.2 points, 0 offers per game
+  the_bay                       60 %
+  four_corners                  62 %
+  three_large_islands           63 %
 1000 games, 0 problems
 
 ./dev.sh proof bots --games 500 --bots easy,medium,medium,medium --at-least 5
 
 finished within the limit       500 of 500 (100 %)
 turns until somebody won        half of the games within 80.0
-wins per seat                   [129, 128, 124, 119]
-points of the last player       6.3 on average
-raiders win                     22 % of the attacks
-cards played per game           51.6, 23 of 23 kinds
-offers accepted                 8074 of 53519
-time to choose                  95 % within 1.1 ms, longest 63 ms
-SettlementBuilt per game        9.6
+wins per seat                   [130, 119, 124, 127]
+points of the last player       6.2 on average
+raiders win                     21 % of the attacks
+cards played per game           52.0, 23 of 23 kinds
+offers accepted                 8315 of 54248
+time to choose                  95 % within 1.4 ms, longest 240 ms
+SettlementBuilt per game        9.5
 CityBuilt per game              7.5
 CityImproved per game           29.7
 MetropolisAssigned per game     2.7
-RoadBuilt per game              17.8
-ShipBuilt per game              5.3
-KnightRecruited per game        8.9
-HexDiscovered per game          2.7
+RoadBuilt per game              17.6
+ShipBuilt per game              5.5
+KnightRecruited per game        8.8
+HexDiscovered per game          2.9
 IslandBonusAwarded per game     1.3
 LongestRouteChanged per game    22.4
-BankTraded per game             35.8
-easy                            wins 7.2 % of the games, 7.7 points, 0 offers per game
-  the_bay                       7 %
-  four_corners                  7 %
+BankTraded per game             35.7
+easy                            wins 8.2 % of the games, 7.7 points, 0 offers per game
+  the_bay                       10 %
+  four_corners                  6 %
   three_large_islands           8 %
-medium                          wins 92.8 % of the games, 11.2 points, 12 offers per game
-  the_bay                       93 %
-  four_corners                  93 %
+medium                          wins 91.8 % of the games, 11.2 points, 13 offers per game
+  the_bay                       90 %
+  four_corners                  94 %
   three_large_islands           92 %
 500 games, 0 problems
 

@@ -17,6 +17,7 @@ from hexgame.engine.engine import Done
 from hexgame.engine.events import TestSituationLoaded, TestStateChanged
 from hexgame.engine.invariants import check_invariants
 from hexgame.engine.new_game import empty_state
+from hexgame.engine.queries import track_length
 from hexgame.engine.serialize import to_canonical_json
 from hexgame.engine.state import GameState, SeatInfo
 from hexgame.engine.testkit.builder import practice_board
@@ -152,7 +153,7 @@ def change(state: GameState, name: str, data: Json) -> Done:
             refuse_unless(any(state.cards[card] == kind for deck in state.decks.values() for card in deck))
             checked = {"card_type": kind}
         case "raiders":
-            refuse_unless(_is_number(data.get("position"), 0, state.config.barbarian_track_length - 1))
+            refuse_unless(_is_number(data.get("position"), 0, track_length(state) - 1))
             checked = {"position": data["position"]}
         case "knights":
             refuse_unless(seat_is_right and type(data.get("active")) is bool)

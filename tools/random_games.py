@@ -190,8 +190,8 @@ def to_command(data: Json) -> Command:
 
 def play(number: int, args: argparse.Namespace) -> tuple[str, list[str], Counter[str]]:
     rng, seed = random.Random(number), GameRng(seed_from(number))
-    seats = [SeatInfo("bot", "easy") for _ in range(args.players)]
-    state, _ = new_game(RulesConfig(), load_scenario(args.map), seats, seed_from(number))
+    seats, scenario = [SeatInfo("bot", "easy") for _ in range(args.players)], load_scenario(args.map)
+    state, _ = new_game(RulesConfig(**scenario.settings()), scenario, seats, seed_from(number))
     seen: Counter[str] = Counter()
     history: list[Json] = []
     try:

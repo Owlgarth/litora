@@ -34,7 +34,7 @@ from hexgame.services.live import LiveGame
 
 router = APIRouter(tags=["games"])
 
-SeatNumber = Annotated[int, Path(ge=0, le=3)]
+SeatNumber = Annotated[int, Path(ge=0, le=5)]
 
 
 def game_out(game: Game, seats: list[GameSeat], user: User, online: set[UUID]) -> GameOut:
@@ -90,10 +90,11 @@ def _maps() -> list[ScenarioOut]:
             ScenarioOut.model_validate(
                 {
                     "id": name,
+                    "players": data["players"],
                     "vp_target": data["vp_target"],
                     "shape": map_shape(scenario.topo),
                     "islands": {hex_id(entry): entry["island"] for entry in data["hexes"]},
-                    "harbors": _harbors(data, 4),
+                    "harbors": _harbors(data, data["players"]["max"]),
                     "harbors_for_three": _harbors(data, 3),
                 }
             )

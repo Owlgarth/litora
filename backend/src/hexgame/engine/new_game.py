@@ -5,7 +5,7 @@ from dataclasses import asdict, dataclass
 from typing import cast
 
 from hexgame.engine.apply import apply_event
-from hexgame.engine.constants import CARDS_IN_GAME, PIPS, SUPPLY, TRACKS, card_ids
+from hexgame.engine.constants import PIPS, SUPPLY, TRACKS, card_ids, cards_in_game
 from hexgame.engine.events import BoardGenerated, DecksShuffled, Event, GameCreated, PhaseStarted, SeatOrderSet
 from hexgame.engine.rng import GameRng
 from hexgame.engine.scenario import Scenario, hex_id
@@ -302,7 +302,7 @@ def empty_state(scenario: Scenario, seats: list[SeatInfo], config: RulesConfig) 
             pirate_entry_hex=topo.hex_index[hex_id(pirate)],
             home_islands=list(cast(list[int], scenario.data["setup"]["allowed_islands"])),
         ),
-        bank=dict(CARDS_IN_GAME),
+        bank=cards_in_game(len(seats)),
         decks=deck_ids,
         cards=cards,
         turn=TurnState(),

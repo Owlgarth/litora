@@ -19,6 +19,38 @@
     at: {"c:0:0:NE": knight 1 level 1}
     events: [BarbarianAdvanced, DefenderRewarded, BarbarianAttackResolved, KnightsDeactivatedAll, RobberActivated, PirateActivated, ResourcesProduced]
 
+- id: BAR-01 b
+  says: On a map with 10 steps before the first attack, the 7th step is only a step.
+  also: [DIC-03]
+  given:
+    config: {barbarian_first_track_length: 10}
+    turn: {phase: TURN_START}
+    raiders: 6
+    cities: {1: ["c:0:0:N"]}
+  do: [{roll: [1, 1, ship]}]
+  then: {raiders: 7, attacks: 0, at: {"c:0:0:N": city 1}, events: [BarbarianAdvanced]}
+
+- id: BAR-01 c
+  says: There, the 10th step attacks.
+  given:
+    config: {barbarian_first_track_length: 10}
+    turn: {phase: TURN_START}
+    raiders: 9
+    cities: {1: ["c:0:0:N"]}
+  do: [{roll: [1, 1, ship]}]
+  then: {raiders: 0, attacks: 1, at: {"c:0:0:N": settlement 1}}
+
+- id: BAR-01 d
+  says: There, the second attack comes after 7 steps again.
+  given:
+    config: {barbarian_first_track_length: 10}
+    turn: {phase: TURN_START}
+    attacks: 1
+    raiders: 6
+    cities: {1: ["c:0:0:N"]}
+  do: [{roll: [1, 1, ship]}]
+  then: {raiders: 0, attacks: 2, at: {"c:0:0:N": settlement 1}}
+
 - id: BAR-05 a
   says: Equal strength. The defenders win, and the best one gets a Laurel.
   also: [BAR-03, BAR-04, BAR-13, BAR-17]

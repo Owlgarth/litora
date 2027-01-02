@@ -13,6 +13,7 @@ export const GOALS = {
     first_foreign_island: ['build_settlement'],
     longest_route_changes: ['build_road'],
     'crowded_board stock': ['tap:stock'],
+    six_players: ['end_turn'],
   },
   dice: {
     big_harvest: ['roll_dice', 'end_turn'],

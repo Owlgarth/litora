@@ -27,11 +27,12 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--map", default="the_bay")
     parser.add_argument("--seed", type=int, default=1)
-    parser.add_argument("--players", type=int, choices=[3, 4], default=4)
+    parser.add_argument("--players", type=int, choices=[3, 4, 5, 6])
     parser.add_argument("--all", action="store_true")
     args = parser.parse_args()
-    seats = [SeatInfo("human")] * args.players
-    state, _ = new_game(RulesConfig(), load_scenario(args.map), seats, seed_from(args.seed))
+    scenario = load_scenario(args.map)
+    seats = [SeatInfo("human")] * (args.players or scenario.data["players"]["max"])
+    state, _ = new_game(RulesConfig(), scenario, seats, seed_from(args.seed))
     board, topo = state.board, state.topo
     places = {}
     for index, name in enumerate(topo.hex_ids):

@@ -26,7 +26,7 @@ type BotLevel = Literal["easy", "medium", "ai"]  # hard comes with its bot
 type BotEffort = Literal["low", "medium", "high", "max"]  # how hard an AI bot thinks
 type BotSpeed = Literal["fast", "normal", "slow"]
 type TradeWait = Literal[15, 30, 45, 60]  # seconds
-type MapName = Literal["the_bay", "four_corners", "three_large_islands"]
+type MapName = Literal["the_bay", "four_corners", "three_large_islands", "long_shore"]
 type Seconds = Annotated[int, Field(ge=120, le=3600)] | None
 type ColorKey = Literal[
     "yellow",
@@ -99,7 +99,7 @@ class DeviceCodeIn(Strict):
 
 
 class JoinGame(Strict):
-    seat: Annotated[int, Field(ge=0, le=3)] | None = None
+    seat: Annotated[int, Field(ge=0, le=5)] | None = None
 
 
 class SeatChange(Strict):
@@ -113,7 +113,7 @@ class SeatColorChange(Strict):
 
 
 class MySeatChange(Strict):
-    seat: Annotated[int, Field(ge=0, le=3)] | None = None
+    seat: Annotated[int, Field(ge=0, le=5)] | None = None
     color_key: ColorKey | None = None
 
 
@@ -127,7 +127,7 @@ class GameChange(Strict):
     """Only the fields that are there are changed."""
 
     scenario_id: MapName | None = None
-    player_count: Literal[3, 4] | None = None
+    player_count: Literal[3, 4, 5, 6] | None = None
     vp_target: Annotated[int, Field(ge=10, le=25)] | None = None
     timers: Timers | None = None
 
@@ -310,14 +310,22 @@ class LessonOut(BaseModel):
     command: Json | None  # the only move that is possible then. None: only to read
 
 
+class PlayersOut(BaseModel):
+    """How many people can play on a map."""
+
+    min: int
+    max: int
+
+
 class ScenarioOut(BaseModel):
     """What everybody may see of a map before the start: land, sea and harbor places."""
 
     id: MapName
+    players: PlayersOut
     vp_target: int
     shape: MapShape
     islands: dict[str, int]  # land hex to island
-    harbors: list[str]  # edges, with 4 players
+    harbors: list[str]  # edges, with as many players as possible
     harbors_for_three: list[str]
 
 

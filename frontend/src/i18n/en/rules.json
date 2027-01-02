@@ -234,7 +234,7 @@
       "title": "The Raider fleet",
       "lead": "The Raiders attack all players together. Whoever helps least pays for it.",
       "points": {
-        "1": "The fleet sails 1 step whenever the Event die shows a [ship] ship. After 7 steps it attacks at once, before the harvest.",
+        "1": "The fleet sails 1 step whenever the Event die shows a [ship] ship. After 7 steps it attacks at once, before the harvest. With 5 or 6 players, the first attack comes after 10 steps.",
         "2": "[swords] **Their strength** is the number of all Cities on the map. [shield] **Your defence** is the strength of all Wardens that are awake, of all players together.",
         "3": "**If the Raiders are stronger**, the player with the weakest defence loses a City: it becomes a Village again. In a tie, each of them loses one. Capitals are safe, and whoever has no other City is left out.",
         "4": "**If the defence is at least as strong**, the best defender gets a [laurel] Hero's Laurel, which is 1 point. In a tie, each of them draws a progress card instead.",
