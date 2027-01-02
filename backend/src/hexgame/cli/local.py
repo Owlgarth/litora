@@ -1,6 +1,7 @@
 """Litora on one computer, without the development tools. One command finds the folder of the saved games, brings the
 tables up to date, takes a free port, and serves the page and the game. This is what the installed version starts."""
 
+import io
 import os
 import socket
 import sqlite3
@@ -39,6 +40,14 @@ def take_folder(folder: Path) -> sqlite3.Connection | None:
         lock.close()
         return None
     return lock
+
+
+def speak_utf8() -> None:
+    """Windows gives a program that another one reads only the letters of one language. The name of a folder can have
+    others, and printing it would stop the server."""
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8")
 
 
 def answers(port: int) -> bool:
@@ -86,6 +95,7 @@ class Server(uvicorn.Server):
 
 
 def serve(data: Path | None, page: Path | None, port: int | None, *, lan: bool) -> int:
+    speak_utf8()
     folder = (data or data_folder()).resolve()
     page = (page or PAGE).resolve()
     if not (page / "index.html").is_file():

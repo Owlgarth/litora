@@ -53,6 +53,21 @@ Ctrl+C stops it. The saved games stay in `tmp/local/`.
 The command behind it is `hexgame local`. Without `--data`, it saves in the folder that the system has for the data of
 programs. `./dev.sh proof local` checks it.
 
+## The packaged program
+
+```bash
+./dev.sh package
+```
+
+puts the server with Python, its libraries and the built page into `tmp/package/hexgame/`. It needs nothing else: copy the
+folder to a computer with the same system and processor, and `hexgame local` in it plays as above, with the saved games
+in the folder that the system has for the data of programs. Each system builds its own. `./dev.sh proof package` builds
+it and plays it, and `.github/workflows/package.yml` does that on Linux, macOS and Windows.
+
+The Linux package is for Ubuntu 24.04 and newer, and for Arch Linux and SteamOS on x86-64. It is built on Ubuntu 24.04
+with the Python of uv, and GitHub also plays it in containers of Ubuntu 24.04 and Arch Linux. A package built on a
+newer system may not start on an older one.
+
 ## Profiles
 
 For testing, `./dev.sh up` and `./dev.sh backend` make one profile in the database if it is not there: sign in with
